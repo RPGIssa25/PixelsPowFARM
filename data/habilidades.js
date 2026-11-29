@@ -1,5 +1,6 @@
 export const HABILIDADES = {
     agricultura: {
+        nftEfectos: ["cosecha"],
         nombre: "Agricultura",
         icono: "🌱",
         descripcion: "Plantar y cosechar cultivos. Mejora la probabilidad de obtener 2 cultivos al cosechar.",
@@ -10,6 +11,7 @@ export const HABILIDADES = {
         mejora: "probabilidadCultivoExtra"
     },
     tala: {
+        nftEfectos: ["madera"],
         nombre: "Leñador",
         icono: "🪓",
         descripcion: "Talar árboles. Mejora la probabilidad de obtener más madera.",
@@ -20,6 +22,7 @@ export const HABILIDADES = {
         mejora: "probabilidadMaderaExtra"
     },
     mineria: {
+        nftEfectos: ["mineria"],
         nombre: "Minería",
         icono: "⛏️",
         descripcion: "Minar. Mejora la probabilidad de obtener más minerales.",
@@ -30,6 +33,7 @@ export const HABILIDADES = {
         mejora: "probabilidadMineralExtra"
     },
     cocina: {
+        nftEfectos: ["cocina"],
         nombre: "Cocina",
         icono: "🧑‍🍳",
         descripcion: "Cocinar en parrilla, horno y demás estaciones de cocina. Cada receta da XP.",
@@ -40,6 +44,7 @@ export const HABILIDADES = {
         mejora: "desbloqueoRecetas"
     },
     carpinteria: {
+        nftEfectos: [],
         nombre: "Carpintería",
         icono: "🪚",
         descripcion: "Fabricar en la Mesa. Cada fabricación da XP.",
@@ -50,6 +55,7 @@ export const HABILIDADES = {
         mejora: "desbloqueoRecetas"
     },
     ganaderia: {
+        nftEfectos: ["animales", "pollo"],
         nombre: "Ganadería",
         icono: "🐄",
         descripcion: "Cuidar animales. Mejora la probabilidad de obtener más huevos, leche y carne.",
@@ -60,6 +66,7 @@ export const HABILIDADES = {
         mejora: "probabilidadProductoExtra"
     },
     fruticultura: {
+        nftEfectos: [],
         nombre: "Fruticultura",
         icono: "🍎",
         descripcion: "Recolectar frutas. Mejora la probabilidad de obtener más frutas.",

@@ -1416,6 +1416,7 @@ function activarNFT(id) {
     estado[`nft_${id}`] = 1;
     if (nft.efecto.tipo === 'pollo') estado.nftPollo = 1;
     notificar(`¡Tienes el NFT ${nft.nombre}! (modo prueba)`);
+    actualizarHabilidadesUI();
     actualizarUI();
 }
 
@@ -2275,6 +2276,13 @@ function actualizarHabilidadesUI() {
         beneficio.textContent = textoBeneficio(id);
 
         tarjeta.append(encabezado, barra, experiencia, beneficio);
+
+        nftsDeHabilidad(id).forEach(texto => {
+            const linea = document.createElement('div');
+            linea.className = 'profile-skill-beneficio profile-skill-nft';
+            linea.textContent = `NFT ${texto}`;
+            tarjeta.appendChild(linea);
+        });
         lista.appendChild(tarjeta);
     });
 }
@@ -2322,6 +2330,26 @@ function probabilidadExtra(nivelHabilidad) {
 
 function calcularExtra(nivelHabilidad) {
     return Math.random() < probabilidadExtra(nivelHabilidad);
+}
+
+// Texto corto de lo que hace un NFT ya activo, para mostrarlo en el perfil.
+function textoEfectoNFT(nft) {
+    const { tipo, valor } = nft.efecto;
+    const porcentaje = `${valor > 0 ? '+' : ''}${Math.round(valor * 100)}%`;
+    if (tipo === 'cosecha') return `+${valor} cultivo en cada cosecha`;
+    if (tipo === 'madera') return `${porcentaje} de madera al talar`;
+    if (tipo === 'mineria') return `${porcentaje} de minerales`;
+    if (tipo === 'cocina') return `${porcentaje} de tiempo de cocción`;
+    if (tipo === 'animales') return `${porcentaje} de tiempo de producción`;
+    if (tipo === 'pollo') return `${porcentaje} de sus productos cambian a pollo`;
+    return nft.descripcion;
+}
+
+// NFT activos que afectan a esta habilidad. Se suman a su beneficio, no lo reemplazan.
+function nftsDeHabilidad(id) {
+    const tipos = HABILIDADES[id].nftEfectos ?? [];
+    return NFTS.filter(nft => nft.implementado && estado[`nft_${nft.id}`] > 0 && tipos.includes(nft.efecto.tipo))
+        .map(nft => `${nft.icono} ${nft.nombre}: ${textoEfectoNFT(nft)}`);
 }
 
 // Texto del beneficio actual (y del siguiente nivel) para la tarjeta de la habilidad.
