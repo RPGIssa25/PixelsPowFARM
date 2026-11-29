@@ -30,9 +30,10 @@
 }
 .stat { margin-bottom: 5px; font-size: 14px; }
 
+/* --- PANEL DE NPCs CORREGIDO --- */
 #npc-panel {
     position: absolute;
-    top: 300px;
+    top: 380px; /* Bajamos el panel para que no choque con las estadísticas */
     left: 10px;
     display: flex;
     flex-direction: column;
@@ -131,8 +132,9 @@
 .inv-item .name { font-weight: bold; }
 .inv-item .count { font-size: 10px; color: #ccc; }
 
+/* --- MODALES CORREGIDOS --- */
 #modal-pedido, #modal-fabricacion, #modal-tienda {
-    display: none;
+    display: none; /* Ocultos por defecto */
     position: absolute;
     top: 50%;
     left: 50%;
@@ -175,3 +177,17 @@
     background: rgba(255,255,255,0.05);
     border-radius: 5px;
 }
+
+/* --- BOTÓN DE CERRAR MODAL --- */
+.close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 24px;
+    cursor: pointer;
+    color: #e74c3c;
+    background: none;
+    border: none;
+    font-weight: bold;
+}
+.close-btn:hover { color: #c0392b; }

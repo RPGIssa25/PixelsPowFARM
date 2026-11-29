@@ -81,10 +81,10 @@ const TIEMPO_RECARGA_MINA = MINAS.metal.tiempoRecarga;
 let tiemposMina = {}; 
 
 // Para árboles frutales
-let arbolesFrutalesVacios = {}; // Guarda cuándo se recolectó un árbol frutal
+let arbolesFrutalesVacios = {}; 
 
 // --- SISTEMA DE EXPANSIÓN ---
-let expansionActual = 0; // Índice de la expansión actual
+let expansionActual = 0; 
 
 let pedidosActivos = [];
 let pedidoSeleccionado = null;
@@ -182,25 +182,24 @@ function abrirModalFab(tipo, fila, col) {
     
     if (tipo === 'horno') {
         document.getElementById('modal-fab-titulo').innerText = "Horno de Panadería";
-        document.getElementById('modal-fab-recipe').innerText = "Receta: 2 Trigo → 1 Pan";
+        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 2 Trigo → 1 Pan";
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo`;
     } else if (tipo === 'parrilla') {
         document.getElementById('modal-fab-titulo').innerText = "Parrillera";
-        document.getElementById('modal-fab-recipe').innerText = "Receta: 1 Zanahoria + 1 Madera → 1 Carne Asada";
+        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 1 Zanahoria + 1 Madera → 1 Carne Asada";
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.zanahoria} Zanahoria, ${estado.madera} Madera`;
     } else if (tipo === 'mesa') {
         document.getElementById('modal-fab-titulo').innerText = "Mesa de Carpintería";
-        document.getElementById('modal-fab-recipe').innerText = "Receta: 3 Madera → 1 Tabla";
+        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 3 Madera → 1 Tabla";
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera`;
     } else if (tipo === 'fundicion') {
-        // --- NUEVO MENÚ DE FUNDICIÓN ---
         document.getElementById('modal-fab-titulo').innerText = "Horno de Fundición";
         document.getElementById('modal-fab-recipe').innerHTML = `
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div>
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div>
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>
         `;
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera, ${estado.metal} Metal, ${estado.hierro || 0} Hierro`;
+        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera, ${estado.metal} Metal, ${estado.ingoteHierro || 0} Hierro`;
     }
     modal.style.display = 'block';
 }
@@ -327,9 +326,8 @@ function dibujar() {
                 mapa[f][c] = 60;
                 delete tiemposMina[llave];
             }
-            // Recarga de árboles frutales
             if ((mapa[f][c] === 70 || mapa[f][c] === 71) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.manzano.tiempo) {
-                mapa[f][c] = 70; // Volver a tener fruta
+                mapa[f][c] = 70;
                 delete arbolesFrutalesVacios[llave];
             }
         }
@@ -369,13 +367,13 @@ function dibujar() {
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                 } 
                 else if (tipo === 3) { ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 25, 10, 10); }
-                else if (tipo === 70) { // Manzano con fruta
+                else if (tipo === 70) { 
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 4, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.arc(x + 25, y + 15, 4, 0, Math.PI * 2); ctx.fill();
                 }
-                else if (tipo === 71) { // Manzano vacío
+                else if (tipo === 71) { 
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
@@ -537,7 +535,7 @@ canvas.addEventListener('mousedown', (e) => {
 
         if (e.button === 0 && herramientaSeleccionada === "cesta") {
             if (tipoActual === 70) {
-                mapa[fila][col] = 71; // El árbol se queda vacío
+                mapa[fila][col] = 71; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.manzana += 1;
                 ganarXP(2); actualizarUI();
@@ -606,7 +604,6 @@ canvas.addEventListener('mousedown', (e) => {
 
                 mapa[expansionFila][expansionCol] = 0;
                 
-                // Mover el botón a la siguiente ubicación
                 expansionActual++;
                 if (EXPANSIONES[expansionActual]) {
                     let sigFila = expansionFila + 3; 
