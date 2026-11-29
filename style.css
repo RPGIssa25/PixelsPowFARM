@@ -702,3 +702,16 @@
     font-weight: bold;
     cursor: pointer;
 }
+
+/* Botón de reinicio de partida (para pruebas) */
+#modal-profile .btn-reiniciar {
+    display: block;
+    margin: 16px auto 0;
+    padding: 8px 14px;
+    border: 2px solid #ef5350;
+    border-radius: 5px;
+    background: #7f1d1d;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}

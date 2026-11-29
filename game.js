@@ -296,6 +296,8 @@ let misionesProgreso = {};
 const tiempoRecargaPanal = 3600000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
 let almacenamientoLocalDisponible = true;
+// Mientras se reinicia la partida no se guarda nada, para no volver a escribir el progreso viejo.
+let reiniciandoPartida = false;
 
 // --- SISTEMA DE EXPANSIÓN ---
 let expansionActual = 0; 
@@ -377,7 +379,7 @@ function actualizarNPCs() {
 }
 
 function guardarProgresoLocal() {
-    if (!almacenamientoLocalDisponible) return;
+    if (!almacenamientoLocalDisponible || reiniciandoPartida) return;
 
     try {
         localStorage.setItem(claveProgresoLocal, JSON.stringify({
@@ -1709,6 +1711,19 @@ function abrirPerfil() {
     document.getElementById('modal-profile').style.display = 'block';
 }
 
+// Borra todo el progreso guardado en este navegador y empieza una partida nueva.
+async function reiniciarPartida() {
+    const confirmada = await preguntar('¿Borrar todo el progreso y empezar una partida nueva? Esto no se puede deshacer.');
+    if (!confirmada) return;
+    reiniciandoPartida = true;
+    try {
+        localStorage.removeItem(claveProgresoLocal);
+    } catch (error) {
+        console.error('No se pudo borrar el progreso local.', error);
+    }
+    location.reload();
+}
+
 function cerrarPerfil() {
     document.getElementById('modal-profile').style.display = 'none';
 }
@@ -2137,6 +2152,7 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
+    reiniciarPartida,
     abrirMisiones,
     cerrarMisiones,
     cambiarZoom,
