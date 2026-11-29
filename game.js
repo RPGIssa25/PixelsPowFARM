@@ -40,7 +40,10 @@ let estado = {
     zanahoria: 0,
     pan: 0,
     tablas: 0,
-    comidaAnimal: 0,
+    comidaGallina: 0,
+    comidaCerdo: 0,
+    comidaVaca: 0,
+    maiz: 0,
     huevo: 0,
     leche: 0,
     carne: 0,
@@ -67,7 +70,9 @@ const objetosEquipables = [
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
-    { id: 'comida-animal', nombre: ESTACIONES.comidaAnimal.nombre, icono: ESTACIONES.comidaAnimal.icono, tipo: 'inventario', estado: 'comidaAnimal' }
+    { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
+    { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
+    { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
 ];
 const recursosMochila = [
     { nombre: 'Trigo', icono: '🌾', id: 'txt-wheat', estado: 'trigo' },
@@ -87,7 +92,10 @@ const recursosMochila = [
     { nombre: 'Arándano', icono: '🫐', id: 'txt-blueberry', estado: 'arandano' },
     { nombre: 'Coco', icono: '🥥', id: 'txt-coconut', estado: 'coco' },
     { nombre: 'Miel', icono: '🍯', id: 'txt-honey', estado: 'miel' },
-    { nombre: 'Comida Animal', icono: ESTACIONES.comidaAnimal.icono, id: 'txt-animal-feed', estado: 'comidaAnimal' },
+    { nombre: 'Comida de Gallina', icono: ESTACIONES.comidas.comidaGallina.icono, id: 'txt-comida-gallina', estado: 'comidaGallina' },
+    { nombre: 'Comida de Cerdo', icono: ESTACIONES.comidas.comidaCerdo.icono, id: 'txt-comida-cerdo', estado: 'comidaCerdo' },
+    { nombre: 'Comida de Vaca', icono: ESTACIONES.comidas.comidaVaca.icono, id: 'txt-comida-vaca', estado: 'comidaVaca' },
+    { nombre: 'Maíz', icono: '🌽', id: 'txt-maiz', estado: 'maiz' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
@@ -102,6 +110,11 @@ Object.entries(ANIMALES).forEach(([tipo, animal]) => {
 });
 const hotbar = [null, null, null, null, null];
 let animalesEnMapa = [];
+const comidaPorAnimal = {
+    gallina: 'comidaGallina',
+    cerdo: 'comidaCerdo',
+    vaca: 'comidaVaca'
+};
 
 const FILAS = 12;
 const COLUMNAS = 20;
@@ -286,10 +299,48 @@ function abrirModalFab(tipo, fila, col) {
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
     } else if (tipo === 'molino') {
         document.getElementById('modal-fab-titulo').innerText = ESTACIONES.molino.nombre;
-        document.getElementById('modal-fab-recipe').innerText = `${ESTACIONES.molino.receta.trigo} Trigo → ${ESTACIONES.molino.receta.comidadAnimal} Comida Animal`;
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo, ${estado.comidaAnimal} Comida Animal`;
+        fabricacionSeleccionada.receta = ESTACIONES.molino.recetas[0]?.id;
+        renderizarRecetasMolino();
     }
     modal.style.display = 'block';
+}
+
+function renderizarRecetasMolino() {
+    const contenedor = document.getElementById('modal-fab-recipe');
+    contenedor.replaceChildren();
+    const recetaSeleccionada = ESTACIONES.molino.recetas.find(receta => receta.id === fabricacionSeleccionada?.receta);
+
+    ESTACIONES.molino.recetas.forEach(receta => {
+        const opcion = document.createElement('div');
+        opcion.className = `recipe-option${receta.id === recetaSeleccionada?.id ? ' selected' : ''}`;
+        const descripcion = document.createElement('span');
+        const ingredientes = Object.entries(receta.ingredientes)
+            .map(([id, cantidad]) => `${cantidad} ${id === 'maiz' ? 'Maíz' : id[0].toUpperCase() + id.slice(1)}`)
+            .join(' + ');
+        descripcion.textContent = `${receta.icono} ${receta.nombre}: ${ingredientes}`;
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.textContent = 'Seleccionar';
+        boton.addEventListener('click', () => seleccionarRecetaMolino(receta.id));
+        opcion.append(descripcion, boton);
+        contenedor.appendChild(opcion);
+    });
+
+    if (recetaSeleccionada) {
+        const stock = Object.entries(recetaSeleccionada.ingredientes)
+            .map(([id]) => `${id === 'maiz' ? 'Maíz' : id[0].toUpperCase() + id.slice(1)}: ${estado[id]}`)
+            .join(', ');
+        document.getElementById('modal-fab-stock').innerText = `Ingredientes — ${stock}`;
+    } else {
+        document.getElementById('modal-fab-stock').innerText = 'Selecciona una receta.';
+    }
+}
+
+function seleccionarRecetaMolino(idReceta) {
+    if (fabricacionSeleccionada?.tipo !== 'molino' ||
+        !ESTACIONES.molino.recetas.some(receta => receta.id === idReceta)) return;
+    fabricacionSeleccionada.receta = idReceta;
+    renderizarRecetasMolino();
 }
 
 function seleccionarRecetaFundicion(tipo) {
@@ -351,13 +402,21 @@ function fabricar() {
             else { alert("Necesitas 3 Oro."); }
         }
     } else if (tipo === 'molino') {
-        const recetaMolino = ESTACIONES.molino.receta;
-        if (estado.trigo >= recetaMolino.trigo) {
-            estado.trigo -= recetaMolino.trigo;
-            estado.comidaAnimal += recetaMolino.comidadAnimal;
+        const recetaMolino = ESTACIONES.molino.recetas.find(item => item.id === receta);
+        if (!recetaMolino) return;
+        const tieneIngredientes = Object.entries(recetaMolino.ingredientes)
+            .every(([ingrediente, cantidad]) => estado[ingrediente] >= cantidad);
+        if (tieneIngredientes) {
+            Object.entries(recetaMolino.ingredientes).forEach(([ingrediente, cantidad]) => {
+                estado[ingrediente] -= cantidad;
+            });
+            estado[recetaMolino.id] += 1;
             exito = true;
         } else {
-            alert(`Necesitas ${recetaMolino.trigo} Trigo.`);
+            const faltantes = Object.entries(recetaMolino.ingredientes)
+                .filter(([ingrediente, cantidad]) => estado[ingrediente] < cantidad)
+                .map(([ingrediente, cantidad]) => `${cantidad} ${ingrediente === 'maiz' ? 'Maíz' : ingrediente}`);
+            alert(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
         }
     }
 
@@ -366,7 +425,7 @@ function fabricar() {
         if (tipo === 'fundicion') {
             actualizarModalFabStock();
         } else if (tipo === 'molino') {
-            document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo, ${estado.comidaAnimal} Comida Animal`;
+            renderizarRecetasMolino();
         } else {
             cerrarModalFab();
         }
@@ -417,21 +476,24 @@ function abrirMochila() {
 
 function renderizarRecursosMochila() {
     const lista = document.getElementById('backpack-resources-list');
-    lista.replaceChildren();
 
     recursosMochila.forEach(recurso => {
         const cantidad = estado[recurso.estado];
-        if (cantidad <= 0) return;
-
-        const item = document.createElement('div');
-        item.className = 'backpack-resource-item';
-        const nombre = document.createElement('span');
-        nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
-        const contador = document.createElement('span');
-        contador.id = recurso.id;
-        contador.textContent = cantidad;
-        item.append(nombre, contador);
-        lista.appendChild(item);
+        let item = lista.querySelector(`[data-resource="${recurso.estado}"]`);
+        if (!item) {
+            item = document.createElement('div');
+            item.className = 'backpack-resource-item';
+            item.dataset.resource = recurso.estado;
+            const nombre = document.createElement('span');
+            nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
+            const contador = document.createElement('span');
+            contador.id = recurso.id;
+            item.append(nombre, contador);
+            lista.appendChild(item);
+        }
+        item.hidden = cantidad <= 0;
+        const contador = document.getElementById(recurso.id);
+        if (contador) contador.textContent = cantidad;
     });
 }
 
@@ -959,14 +1021,17 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
-        if (e.button === 0 && animalEnCasilla && herramientaSeleccionada === 'comida-animal') {
-            if (estado.comidaAnimal > 0) {
+        if (e.button === 0 && animalEnCasilla && comidaPorAnimal[herramientaSeleccionada]) {
+            const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
+            if (herramientaSeleccionada !== comidaRequerida) {
+                alert('Esta comida no es para este animal.');
+            } else if (estado[herramientaSeleccionada] > 0) {
                 animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
-                estado.comidaAnimal -= 1;
-                retirarSiAgotado('comida-animal');
+                estado[herramientaSeleccionada] -= 1;
+                retirarSiAgotado(herramientaSeleccionada);
                 actualizarUI();
             } else {
-                alert('No tienes Comida Animal.');
+                alert(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
             }
             return;
         }
