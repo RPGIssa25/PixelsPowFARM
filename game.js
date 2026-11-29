@@ -511,7 +511,7 @@ function generarPedido() {
             producto: receta.nombre,
             icono: receta.icono,
             cantidad,
-            recompensa: Math.round(receta.precio * 1.5 * cantidad * multiplicador)
+            recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador)
         };
     } else {
         const tiposDisponibles = tiposDePedido.filter(tipo => productoDisponible(tipo.id));
@@ -2155,7 +2155,7 @@ function calcularProgreso(f, c, tipo) {
 
 // Experiencia necesaria para pasar del nivel actual al siguiente. Cada nivel cuesta más que el anterior.
 function xpParaSubirNivel(nivel) {
-    return 25 * nivel * nivel + 25 * nivel;
+    return 35 * nivel * nivel + 35 * nivel;
 }
 
 function ganarXP(cantidad) {
