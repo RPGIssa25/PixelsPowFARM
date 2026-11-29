@@ -953,6 +953,7 @@ async function intentarExpandirGranja() {
 
 sincronizarTerrenoExpandido();
 asegurarPersonaje();
+fijarMolinoYPersonaje();
 while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
     pedidosActivos.push(generarPedido());
 }
@@ -1293,36 +1294,40 @@ function procesarTrabajos() {
 }
 
 // Dibuja el tiempo restante arriba de la casilla y una barra de progreso abajo (mismo formato que los cultivos).
-function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs) {
+function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     const restante = Math.max(0, restanteMs);
     const texto = formatoRestante(restante);
+    const yCaja = arriba ? y - 26 : y + 5;
+    const yBarra = arriba ? y - 8 : y + 33;
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const ancho = Math.max(30, ctx.measureText(texto).width + 6);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(x + 20 - ancho / 2, y + 5, ancho, 12);
+    ctx.fillRect(x + 20 - ancho / 2, yCaja, ancho, 12);
     ctx.fillStyle = '#fff';
-    ctx.fillText(texto, x + 20, y + 11);
+    ctx.fillText(texto, x + 20, yCaja + 6);
     if (duracionMs) {
         const progreso = Math.min(1, Math.max(0, 1 - restante / duracionMs));
         ctx.fillStyle = '#222';
-        ctx.fillRect(x + 5, y + 33, 30, 4);
+        ctx.fillRect(x + 5, yBarra, 30, 4);
         ctx.fillStyle = '#2ecc71';
-        ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
+        ctx.fillRect(x + 5, yBarra, 30 * progreso, 4);
     }
 }
 
 // Etiqueta de texto corto (por ejemplo "Listo" o "Sin comida") sobre una casilla.
-function dibujarEtiquetaTexto(x, y, texto, colorFondo) {
+// arriba = true: la etiqueta va sobre la casilla, encima de la cabeza del animal.
+function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
+    const yCaja = arriba ? y - 26 : y + 5;
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const ancho = Math.max(30, ctx.measureText(texto).width + 6);
     ctx.fillStyle = colorFondo;
-    ctx.fillRect(x + 20 - ancho / 2, y + 5, ancho, 12);
+    ctx.fillRect(x + 20 - ancho / 2, yCaja, ancho, 12);
     ctx.fillStyle = '#fff';
-    ctx.fillText(texto, x + 20, y + 11);
+    ctx.fillText(texto, x + 20, yCaja + 6);
 }
 
 // Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
@@ -1365,12 +1370,12 @@ function dibujarTemporizadores() {
         const y = offsetY + animal.fila * TAMANO_CUADRO;
         if (!definicion) return;
         if (animal.productoListo) {
-            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32');
+            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', true);
         } else if (animal.comida <= 0 || animal.agua <= 0) {
-            dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828');
+            dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828', true);
         } else {
             const restante = tiempoProduccionAnimal(definicion) - (ahora - animal.tiempoProduccion);
-            dibujarEtiquetaTiempo(x, y, restante, tiempoProduccionAnimal(definicion));
+            dibujarEtiquetaTiempo(x, y, restante, tiempoProduccionAnimal(definicion), true);
         }
     });
 
@@ -1551,6 +1556,23 @@ function pedirPlatoAleatorio() {
 }
 
 // Pone al personaje en la zona de inicio si todavía no está en el mapa (por ejemplo, en partidas viejas).
+// Posición fija dentro de la land: el molino en el centro y el personaje a su derecha.
+// Se aplica en cada carga, así también corrige partidas guardadas. Si la casilla está ocupada, no se mueve.
+const POSICION_FIJA = { 54: [5, 8], 90: [5, 9] };
+
+function fijarMolinoYPersonaje() {
+    Object.entries(POSICION_FIJA).forEach(([tipo, [filaFija, colFija]]) => {
+        const numero = Number(tipo);
+        if (mapa[filaFija][colFija] !== numero && mapa[filaFija][colFija] !== 0) return;
+        for (let f = 0; f < FILAS; f++) {
+            for (let c = 0; c < COLUMNAS; c++) {
+                if (mapa[f][c] === numero && !(f === filaFija && c === colFija)) mapa[f][c] = 0;
+            }
+        }
+        mapa[filaFija][colFija] = numero;
+    });
+}
+
 function asegurarPersonaje() {
     if (mapa.some(fila => fila.includes(90))) return;
     for (let fila = zonaInicioFila; fila < zonaInicioFila + 6; fila++) {
@@ -2602,7 +2624,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else {
