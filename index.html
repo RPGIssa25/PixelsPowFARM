@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Fase 1</title>
+    <title>PixelPlow - Fase 2</title>
     <style>
         body {
             margin: 0;
@@ -47,10 +47,12 @@
             border-radius: 10px;
             display: flex;
             gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
         }
         .inv-item {
-            width: 60px;
-            height: 60px;
+            width: 70px;
+            height: 70px;
             background: #8b5a2b;
             border: 2px solid #5a3819;
             border-radius: 5px;
@@ -62,6 +64,7 @@
             cursor: pointer;
             font-size: 12px;
             text-align: center;
+            padding: 5px;
         }
         .inv-item:hover {
             background: #a06b35;
@@ -70,6 +73,9 @@
             border-color: #f1c40f;
             box-shadow: 0 0 10px #f1c40f;
         }
+        .inv-item .icon { font-size: 24px; margin-bottom: 2px; }
+        .inv-item .name { font-weight: bold; }
+        .inv-item .count { font-size: 10px; color: #ccc; }
     </style>
 </head>
 <body>
@@ -81,16 +87,32 @@
         <div class="stat">💰 Dinero: <span id="txt-money">100</span></div>
         <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
         <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
+        <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
+        <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
     </div>
 
     <div id="inventory">
-        <div class="inv-item selected" id="btn-parcela">
-            <span style="font-size: 24px;">🟫</span>
-            <span>Parcela</span>
+        <div class="inv-item selected" id="tool-parcela" onclick="seleccionarHerramienta('parcela')">
+            <span class="icon">🟫</span>
+            <span class="name">Parcela</span>
+            <span class="count" id="count-parcela">4</span>
+        </div>
+        <div class="inv-item" id="tool-trigo" onclick="seleccionarHerramienta('trigo')">
+            <span class="icon">🌾</span>
+            <span class="name">Trigo</span>
+            <span class="count" id="count-trigo">5</span>
+        </div>
+        <div class="inv-item" id="tool-zanahoria" onclick="seleccionarHerramienta('zanahoria')">
+            <span class="icon">🥕</span>
+            <span class="name">Zanahoria</span>
+            <span class="count" id="count-zanahoria">3</span>
         </div>
     </div>
 
     <script>
+        // ==========================================
+        // CONFIGURACIÓN Y ESTADO
+        // ==========================================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         
@@ -98,13 +120,24 @@
         canvas.height = window.innerHeight;
 
         const TAMANO_CUADRO = 40;
-        let dinero = 100;
-        let madera = 0;
-        let parcelasInventario = 4;
+        
+        let estado = {
+            dinero: 100,
+            madera: 0,
+            parcelas: 4,
+            semillasTrigo: 5,
+            semillasZanahoria: 3,
+            trigo: 0,
+            zanahoria: 0
+        };
 
         const FILAS = 12;
         const COLUMNAS = 20;
         
+        // Matriz del mapa. 
+        // 0 = pasto, 1 = parcela vacía, 2 = árbol, 
+        // 10 = trigo creciendo, 11 = trigo listo, 
+        // 20 = zanahoria creciendo, 21 = zanahoria lista.
         let mapa = [];
         for (let f = 0; f < FILAS; f++) {
             let fila = [];
@@ -114,13 +147,35 @@
             mapa.push(fila);
         }
 
+        // Tiempos de crecimiento (en milisegundos)
+        const tiempoCrecimiento = {
+            trigo: 5000,     // 5 segundos
+            zanahoria: 8000  // 8 segundos
+        };
+
+        // Colocar 4 árboles
         mapa[2][3] = 2;
         mapa[5][15] = 2;
         mapa[8][5] = 2;
         mapa[10][18] = 2;
 
+        // Guardamos el momento en que se plantó cada cultivo
+        let tiemposPlantado = {};
+
         let herramientaSeleccionada = "parcela";
 
+        // ==========================================
+        // LÓGICA DE SELECCIÓN
+        // ==========================================
+        function seleccionarHerramienta(herramienta) {
+            document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
+            document.getElementById('tool-' + herramienta).classList.add('selected');
+            herramientaSeleccionada = herramienta;
+        }
+
+        // ==========================================
+        // DIBUJADO
+        // ==========================================
         function dibujar() {
             ctx.fillStyle = "#2c3e50";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -137,17 +192,19 @@
                     
                     let tipo = mapa[f][c];
 
-                    if (tipo === 1) {
-                        ctx.fillStyle = "#6d4c41";
+                    // Fondo del cuadro
+                    if (tipo === 1 || tipo >= 10) {
+                        ctx.fillStyle = "#6d4c41"; // Tierra (parcela o cultivo)
                     } else {
-                        ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                        ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342"; // Pasto
                     }
                     ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-
                     ctx.strokeStyle = "rgba(0,0,0,0.1)";
                     ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
+                    // Dibujar elementos según el tipo
                     if (tipo === 2) {
+                        // Árbol
                         ctx.fillStyle = "#5d4037";
                         ctx.fillRect(x + 15, y + 20, 10, 20);
                         ctx.fillStyle = "#2e7d32";
@@ -158,11 +215,51 @@
                         ctx.beginPath();
                         ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2);
                         ctx.fill();
+                    } 
+                    else if (tipo === 10) {
+                        // Trigo creciendo
+                        let progreso = calcularProgreso(f, c, "trigo");
+                        ctx.fillStyle = "#a5d6a7";
+                        ctx.fillRect(x + 10, y + 10, 20, 20 * progreso); // Crece hacia arriba
+                    }
+                    else if (tipo === 11) {
+                        // Trigo listo (amarillo)
+                        ctx.fillStyle = "#f1c40f";
+                        ctx.fillRect(x + 10, y + 10, 20, 20);
+                        ctx.fillStyle = "#e67e22";
+                        ctx.fillRect(x + 15, y + 15, 10, 10);
+                    }
+                    else if (tipo === 20) {
+                        // Zanahoria creciendo
+                        let progreso = calcularProgreso(f, c, "zanahoria");
+                        ctx.fillStyle = "#81c784";
+                        ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
+                    }
+                    else if (tipo === 21) {
+                        // Zanahoria lista (naranja)
+                        ctx.fillStyle = "#e67e22";
+                        ctx.beginPath();
+                        ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = "#2e7d32";
+                        ctx.fillRect(x + 18, y + 8, 4, 8);
                     }
                 }
             }
         }
 
+        function calcularProgreso(f, c, tipo) {
+            let llave = f + "-" + c;
+            if (!tiemposPlantado[llave]) return 0;
+            let transcurrido = Date.now() - tiemposPlantado[llave];
+            let total = tiempoCrecimiento[tipo];
+            let progreso = transcurrido / total;
+            return Math.min(progreso, 1); // Máximo 100%
+        }
+
+        // ==========================================
+        // CONTROLES DEL RATÓN
+        // ==========================================
         canvas.addEventListener('mousedown', (e) => {
             const rect = canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
@@ -177,20 +274,68 @@
             const fila = Math.floor((mouseY - offsetY) / TAMANO_CUADRO);
 
             if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
-                
+                let tipoActual = mapa[fila][col];
+
+                // CLIC IZQUIERDO: Colocar parcela o plantar
                 if (e.button === 0) {
-                    if (herramientaSeleccionada === "parcela" && parcelasInventario > 0) {
-                        if (mapa[fila][col] === 0) {
+                    if (herramientaSeleccionada === "parcela" && estado.parcelas > 0) {
+                        if (tipoActual === 0) {
                             mapa[fila][col] = 1;
-                            parcelasInventario--;
+                            estado.parcelas--;
+                            actualizarUI();
+                        }
+                    } 
+                    else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0) {
+                        if (tipoActual === 1) {
+                            mapa[fila][col] = 10;
+                            tiemposPlantado[fila + "-" + col] = Date.now();
+                            estado.semillasTrigo--;
+                            actualizarUI();
+                        }
+                    }
+                    else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0) {
+                        if (tipoActual === 1) {
+                            mapa[fila][col] = 20;
+                            tiemposPlantado[fila + "-" + col] = Date.now();
+                            estado.semillasZanahoria--;
                             actualizarUI();
                         }
                     }
                 } 
+                // CLIC DERECHO: Talar o Cosechar
                 else if (e.button === 2) {
-                    if (mapa[fila][col] === 2) {
+                    if (tipoActual === 2) {
                         mapa[fila][col] = 0;
-                        madera += 5;
+                        estado.madera += 5;
+                        actualizarUI();
+                    }
+                    else if (tipoActual === 10) {
+                        // Trigo creciendo -> verificar si ya está listo
+                        let progreso = calcularProgreso(fila, col, "trigo");
+                        if (progreso >= 1) {
+                            mapa[fila][col] = 11;
+                            actualizarUI();
+                        }
+                    }
+                    else if (tipoActual === 11) {
+                        // Cosechar trigo
+                        mapa[fila][col] = 1;
+                        estado.trigo += 1;
+                        delete tiemposPlantado[fila + "-" + col];
+                        actualizarUI();
+                    }
+                    else if (tipoActual === 20) {
+                        let progreso = calcularProgreso(fila, col, "zanahoria");
+                        if (progreso >= 1) {
+                            mapa[fila][col] = 21;
+                            actualizarUI();
+                        }
+                    }
+                    else if (tipoActual === 21) {
+                        // Cosechar zanahoria
+                        mapa[fila][col] = 1;
+                        estado.zanahoria += 1;
+                        delete tiemposPlantado[fila + "-" + col];
                         actualizarUI();
                     }
                 }
@@ -199,17 +344,23 @@
 
         canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
+        // ==========================================
+        // ACTUALIZACIÓN DE UI Y BUCLE
+        // ==========================================
         function actualizarUI() {
-            document.getElementById('txt-money').innerText = dinero;
-            document.getElementById('txt-wood').innerText = madera;
-            document.getElementById('txt-parcelas').innerText = parcelasInventario;
+            document.getElementById('txt-money').innerText = estado.dinero;
+            document.getElementById('txt-wood').innerText = estado.madera;
+            document.getElementById('txt-parcelas').innerText = estado.parcelas;
+            document.getElementById('txt-wheat').innerText = estado.trigo;
+            document.getElementById('txt-carrot').innerText = estado.zanahoria;
 
-            if (parcelasInventario === 0) {
-                document.getElementById('btn-parcela').classList.remove('selected');
-                herramientaSeleccionada = null;
-            } else {
-                document.getElementById('btn-parcela').classList.add('selected');
-                herramientaSeleccionada = "parcela";
+            document.getElementById('count-parcela').innerText = estado.parcelas;
+            document.getElementById('count-trigo').innerText = estado.semillasTrigo;
+            document.getElementById('count-zanahoria').innerText = estado.semillasZanahoria;
+
+            // Deseleccionar si no hay recursos
+            if (estado.parcelas === 0 && herramientaSeleccionada === "parcela") {
+                seleccionarHerramienta(null);
             }
         }
 
