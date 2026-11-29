@@ -1523,6 +1523,20 @@ function abrirTienda() {
         contenedorItems.appendChild(item);
     });
 
+    encabezado('🏭 Estaciones');
+    objetosEquipables.filter(objeto => ESTACIONES_EN_TIENDA.includes(objeto.id)).forEach(objeto => {
+        const item = document.createElement('div');
+        item.className = 'shop-item';
+        const detalle = document.createElement('span');
+        detalle.textContent = `${objeto.icono} ${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
+        const boton = document.createElement('button');
+        boton.className = 'btn-comprar';
+        boton.textContent = 'Comprar';
+        boton.addEventListener('click', () => comprarEstacion(objeto.id));
+        item.append(detalle, boton);
+        contenedorItems.appendChild(item);
+    });
+
     encabezado('🐔 Animales');
     Object.entries(ANIMALES).forEach(([tipo, animal]) => {
         const item = document.createElement('div');
@@ -1558,6 +1572,22 @@ function abrirTienda() {
 
 // Precio de prueba en monedas. El precio real en $POW queda pendiente (wallet y revisión legal).
 const PRECIO_NFT_PRUEBA = 10;
+
+// Estaciones que se venden en la tienda. La primera unidad se compra con monedas; las siguientes irán en POW.
+// Por ahora todas cuestan monedas para pruebas.
+const ESTACIONES_EN_TIENDA = ['horno', 'parrilla', 'mesa', 'fundicion', 'pozo', 'lecheria', 'prensa', 'licuadora', 'conserva'];
+const PRECIO_ESTACION_PRUEBA = 50;
+
+function comprarEstacion(id) {
+    const objeto = objetosEquipables.find(item => item.id === id);
+    if (!objeto || !ESTACIONES_EN_TIENDA.includes(id)) return;
+    if (estado.dinero < PRECIO_ESTACION_PRUEBA) { notificar(`Necesitas ${PRECIO_ESTACION_PRUEBA} monedas para comprar ${objeto.nombre}.`); return; }
+    estado.dinero -= PRECIO_ESTACION_PRUEBA;
+    estado[objeto.estado] += 1;
+    notificar(`¡Compraste ${objeto.nombre}! Ya la puedes colocar.`);
+    actualizarUI();
+    abrirTienda();
+}
 
 function comprarNFT(id) {
     const nft = NFTS.find(item => item.id === id);
