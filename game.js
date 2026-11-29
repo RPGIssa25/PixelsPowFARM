@@ -1145,12 +1145,29 @@ function abrirTienda() {
         const item = document.createElement('div');
         item.className = 'shop-item';
         const detalle = document.createElement('span');
-        detalle.textContent = `Semilla de ${cultivo.nombre} ${cultivo.icono} (${cultivo.costo} monedas)`;
+        detalle.textContent = `Semilla de ${cultivo.nombre} ${cultivo.icono} · ${cultivo.costo} c/u`;
+
+        const cantidadInput = document.createElement('input');
+        cantidadInput.type = 'number';
+        cantidadInput.min = '1';
+        cantidadInput.max = '999';
+        cantidadInput.value = '1';
+        cantidadInput.className = 'input-cantidad';
+        cantidadInput.setAttribute('aria-label', `Cantidad de semillas de ${cultivo.nombre}`);
+
+        const total = document.createElement('span');
+        total.className = 'total-semillas';
+        const leerCantidad = () => Math.min(999, Math.max(1, Math.floor(Number(cantidadInput.value) || 1)));
+        const actualizarTotal = () => { total.textContent = `Total: ${leerCantidad() * cultivo.costo} monedas`; };
+        cantidadInput.addEventListener('input', actualizarTotal);
+        cantidadInput.addEventListener('change', () => { cantidadInput.value = leerCantidad(); actualizarTotal(); });
+        actualizarTotal();
+
         const boton = document.createElement('button');
         boton.className = 'btn-comprar';
         boton.textContent = 'Comprar';
-        boton.addEventListener('click', () => comprarSemilla(tipo));
-        item.append(detalle, boton);
+        boton.addEventListener('click', () => comprarSemilla(tipo, leerCantidad()));
+        item.append(detalle, cantidadInput, total, boton);
         contenedorItems.appendChild(item);
     });
 
@@ -1182,18 +1199,21 @@ function comprarAnimal(tipo) {
     actualizarUI();
 }
 
-function comprarSemilla(tipo) {
+function comprarSemilla(tipo, cantidad = 1) {
     const cultivo = CULTIVOS[tipo];
     if (!cultivo) return;
+    const unidades = Math.min(999, Math.max(1, Math.floor(cantidad)));
+    const total = cultivo.costo * unidades;
 
     const estadoSemillas = `semillas${tipo[0].toUpperCase()}${tipo.slice(1)}`;
-    if (estado.dinero < cultivo.costo) {
-        notificar(`Necesitas ${cultivo.costo} monedas.`);
+    if (estado.dinero < total) {
+        notificar(`Necesitas ${total} monedas para ${unidades} semillas de ${cultivo.nombre}.`);
         return;
     }
 
-    estado.dinero -= cultivo.costo;
-    estado[estadoSemillas] += 1;
+    estado.dinero -= total;
+    estado[estadoSemillas] += unidades;
+    notificar(`¡Compraste ${unidades} semillas de ${cultivo.nombre} por ${total} monedas!`);
     actualizarUI();
 }
 

@@ -715,3 +715,23 @@
     font-weight: bold;
     cursor: pointer;
 }
+
+/* Tienda de semillas con cantidad */
+#modal-tienda .shop-item {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#modal-tienda .input-cantidad {
+    width: 64px;
+    padding: 4px;
+    border: none;
+    border-radius: 4px;
+    text-align: center;
+}
+
+#modal-tienda .total-semillas {
+    min-width: 110px;
+    font-weight: bold;
+    color: #f1c40f;
+}
