@@ -533,6 +533,8 @@ const SPRITES_NPC = {
 let contadorPedidos = 0;
 // Platillos pedidos hace poco: un NPC no vuelve a pedir uno de estos (ni uno que ya está pidiendo otro NPC).
 const platillosRecientes = [];
+// Últimos ítems básicos pedidos: un NPC no vuelve a pedir uno de estos si hay alternativas.
+const basicosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
 const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
 const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
@@ -604,7 +606,10 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados) {
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad: item.cantidad + extraCantidad, recompensa: Math.round(item.recompensa * multiplicador) };
     };
     const hacerBasico = () => {
-        const item = elegir(basicosDisponibles);
+        const alternativas = basicosDisponibles.filter(opcion => !basicosRecientes.includes(opcion.id));
+        const item = elegir(alternativas.length > 0 ? alternativas : basicosDisponibles);
+        basicosRecientes.push(item.id);
+        if (basicosRecientes.length > 3) basicosRecientes.shift();
         const cantidad = item.cantidad + extraCantidad;
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad, recompensa: Math.round(item.recompensa * multiplicador * (cantidad / item.cantidad)) };
     };
