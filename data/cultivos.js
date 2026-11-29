@@ -94,5 +94,21 @@
         costo: 45,
         icono: "🧅", 
         semilla: "cebolla" 
+    },
+    avena: {
+        nombre: "Avena",
+        tiempo: 1380000,
+        precio: 120,
+        costo: 30,
+        icono: "🌾",
+        semilla: "avena"
+    },
+    cafe: {
+        nombre: "Café",
+        tiempo: 1560000,
+        precio: 160,
+        costo: 40,
+        icono: "☕",
+        semilla: "cafe"
     }
 };

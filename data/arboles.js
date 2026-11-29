@@ -46,5 +46,13 @@
         cantidad: 1,
         icono: "🫒",
         esFrutal: true
+    },
+    mango: {
+        nombre: "Mango",
+        tiempo: 2400000,
+        recompensa: "mango",
+        cantidad: 1,
+        icono: "🥭",
+        esFrutal: true
     }
 };

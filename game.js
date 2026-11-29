@@ -110,6 +110,12 @@ let estado = {
     aderezo: 0,
     salsa: 0,
     aceituna: 0,
+    avena: 0,
+    cafe: 0,
+    mango: 0,
+    pollo: 0,
+    semillasAvena: 0,
+    semillasCafe: 0,
     maiz: 0,
     huevo: 0,
     leche: 0,
@@ -153,7 +159,9 @@ const cultivosMapa = {
     fresa: { creciendo: 42, listo: 43 },
     canaAzucar: { creciendo: 44, listo: 45 },
     calabaza: { creciendo: 46, listo: 47 },
-    cebolla: { creciendo: 48, listo: 49 }
+    cebolla: { creciendo: 48, listo: 49 },
+    avena: { creciendo: 83, listo: 84 },
+    cafe: { creciendo: 85, listo: 86 }
 };
 const cultivoCreciendoPorId = Object.fromEntries(
     Object.entries(cultivosMapa).map(([tipo, ids]) => [ids.creciendo, tipo])
@@ -229,6 +237,8 @@ const recursosMochila = [
     { nombre: 'Aderezo', icono: '🥫', id: 'txt-aderezo', estado: 'aderezo' },
     { nombre: 'Salsa', icono: '🍅', id: 'txt-salsa', estado: 'salsa' },
     { nombre: 'Aceituna', icono: '🫒', id: 'txt-aceituna', estado: 'aceituna' },
+    { nombre: 'Mango', icono: '🥭', id: 'txt-mango', estado: 'mango' },
+    { nombre: 'Pollo', icono: '🍗', id: 'txt-pollo', estado: 'pollo' },
     { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
@@ -381,6 +391,10 @@ const EXPANSION_PARA_PRODUCTO = {
     banano: 5,
     arandano: 6,
     coco: 8,
+    aceituna: 10,
+    avena: 10,
+    cafe: 11,
+    mango: 11,
     miel: 7,
     metal: 1,
     ingoteMetal: 1,
@@ -656,7 +670,8 @@ function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
         banano: 72,
         arandano: 74,
         coco: 76,
-        olivo: 79
+        olivo: 79,
+        mango: 87
     }[recompensas.arbolFrutal];
     const mina = {
         metal: 60,
@@ -799,7 +814,7 @@ const TITULOS_ESTACION = {
     licuadora: 'Licuadora',
     conserva: 'Conserva'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceite: 'Aceite', aderezo: 'Aderezo', salsa: 'Salsa', aceituna: 'Aceituna' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceite: 'Aceite', aderezo: 'Aderezo', salsa: 'Salsa', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 // Recetas de cocina que van en una estación (por defecto, la parrilla).
@@ -1063,7 +1078,7 @@ function dibujarTemporizadores() {
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
-    const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco', 82: 'olivo' };
+    const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco', 82: 'olivo', 89: 'mango' };
     const minasVacias = { 61: 'metal', 62: 'hierro', 63: 'cobre', 65: 'oro' };
 
     for (let f = 0; f < FILAS; f++) {
@@ -1361,6 +1376,7 @@ function abrirTienda() {
     contenedorItems.replaceChildren();
 
     Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
+        if (!productoDisponible(tipo)) return;
         const item = document.createElement('div');
         item.className = 'shop-item';
         const detalle = document.createElement('span');
@@ -1421,6 +1437,7 @@ function comprarAnimal(tipo) {
 function comprarSemilla(tipo, cantidad = 1) {
     const cultivo = CULTIVOS[tipo];
     if (!cultivo) return;
+    if (!productoDisponible(tipo)) { notificar('Esta semilla se desbloquea en una expansión avanzada.'); return; }
     const unidades = Math.min(999, Math.max(1, Math.floor(cantidad)));
     const total = cultivo.costo * unidades;
 
@@ -1717,6 +1734,10 @@ function dibujar() {
                 mapa[f][c] = 79;
                 delete arbolesFrutalesVacios[llave];
             }
+            if ((mapa[f][c] === 87 || mapa[f][c] === 89) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.mango.tiempo) {
+                mapa[f][c] = 87;
+                delete arbolesFrutalesVacios[llave];
+            }
         }
     }
 
@@ -1742,7 +1763,7 @@ function dibujar() {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
                 else if (tipo >= 50 && tipo <= 58) ctx.fillStyle = "#8d6e63";
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
-                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82 || tipo === 87 || tipo === 89) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -1792,6 +1813,11 @@ function dibujar() {
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 87 || tipo === 89) {
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 17, y + 22, 6, 18);
+                    ctx.fillStyle = tipo === 87 ? "#43a047" : "#7cb342"; ctx.beginPath(); ctx.arc(x + 20, y + 16, 16, 0, Math.PI * 2); ctx.fill();
+                    if (tipo === 87) { ctx.fillStyle = "#ffb300"; [[14, 12], [25, 10], [20, 21]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, 3, 0, Math.PI * 2); ctx.fill(); }); }
                 }
                 else if (tipo === 79 || tipo === 82) {
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 17, y + 22, 6, 18);
@@ -2058,7 +2084,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else {
@@ -2093,7 +2119,7 @@ function manejarAccion(e) {
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
-            } else if ([70, 71, 72, 73, 74, 75, 76, 78, 79, 82].includes(tipoActual)) {
+            } else if ([70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
                 notificar("Los árboles frutales no se pueden talar.");
             } else { notificar("Usa el hacha en un árbol."); }
             return;
@@ -2175,7 +2201,8 @@ function manejarAccion(e) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
-                    estado[definicion.producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
+                    const producto = definicion.productoAlternativo && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
+                    estado[producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
                     ganarXPHabilidad('ganaderia', 'recolectar'); registrarMision('recolectar');
@@ -2223,13 +2250,19 @@ function manejarAccion(e) {
                 estado.aceituna += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
+            } else if (tipoActual === 87) {
+                mapa[fila][col] = 89;
+                arbolesFrutalesVacios[llave] = Date.now();
+                estado.mango += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
                 mapa[fila][col] = 78; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
-            } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78 || tipoActual === 82) {
+            } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78 || tipoActual === 82 || tipoActual === 89) {
                 notificar("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
             } else {
                 notificar("Usa la cesta en un árbol frutal.");

@@ -8,5 +8,6 @@
     { id: 7, nivel: 8, madera: 160, monedas: 110, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: null, mina: null, panales: 2, animales: [] } },
     { id: 8, nivel: 9, madera: 200, monedas: 140, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: 'coco', mina: null, panales: 1, animales: [] } },
     { id: 9, nivel: 10, madera: 250, monedas: 180, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: 'coco', mina: 'oro', panales: 1, animales: [] } },
-    { id: 10, nivel: 12, madera: 300, monedas: 250, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: 'olivo', mina: 'oro', panales: 2, animales: [] } }
+    { id: 10, nivel: 12, madera: 300, monedas: 250, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: 'olivo', mina: 'oro', panales: 2, animales: [] } },
+    { id: 11, nivel: 14, madera: 400, monedas: 320, recompensas: { parcelas: 0, arboles: 0, arbolFrutal: 'mango', mina: null, panales: 0, animales: [] } }
 ];

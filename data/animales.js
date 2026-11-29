@@ -4,6 +4,7 @@ export const ANIMALES = {
         precio: 50,
         tiempoProduccion: 1800000, // 30 minutos
         producto: "huevo",
+        productoAlternativo: { producto: "pollo", probabilidad: 0.1 },
         icono: "🐔",
         iconoProducto: "🥚"
     },
