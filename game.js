@@ -4,6 +4,7 @@ import { MINAS } from './data/minas.js';
 import { EXPANSIONES } from './data/expansion.js';
 import { ANIMALES } from './data/animales.js';
 import { ESTACIONES } from './data/estaciones.js';
+import { HABILIDADES } from './data/habilidades.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -73,6 +74,16 @@ let estado = {
     parrillas: 1,
     mesas: 1,
     fundiciones: 1
+};
+
+const habilidadesJugador = {
+    agricultura: { nivel: 1, xp: 0 },
+    tala: { nivel: 1, xp: 0 },
+    mineria: { nivel: 1, xp: 0 },
+    cocina: { nivel: 1, xp: 0 },
+    carpinteria: { nivel: 1, xp: 0 },
+    ganaderia: { nivel: 1, xp: 0 },
+    fruticultura: { nivel: 1, xp: 0 }
 };
 
 const cultivosMapa = {
@@ -482,6 +493,11 @@ function fabricar() {
     }
 
     if (exito) {
+        if (tipo === 'horno' || tipo === 'parrilla') {
+            ganarXPHabilidad('cocina', 'cocinar');
+        } else if (tipo === 'mesa') {
+            ganarXPHabilidad('carpinteria', 'fabricar');
+        }
         actualizarUI();
         if (tipo === 'fundicion') {
             actualizarModalFabStock();
@@ -1035,6 +1051,64 @@ function ganarXP(cantidad) {
     actualizarUI();
 }
 
+function ganarXPHabilidad(habilidad, accion) {
+    const definicion = HABILIDADES[habilidad];
+    const jugador = habilidadesJugador[habilidad];
+    const xpGanada = definicion?.xpPorAccion[accion];
+    if (!definicion || !jugador || !xpGanada || jugador.nivel >= definicion.maxNivel) return;
+
+    jugador.xp += xpGanada;
+    while (jugador.nivel < definicion.maxNivel &&
+        jugador.xp >= definicion.xpParaSubir(jugador.nivel)) {
+        jugador.xp -= definicion.xpParaSubir(jugador.nivel);
+        jugador.nivel += 1;
+        alert(`¡Has subido al nivel ${jugador.nivel} de ${definicion.nombre}!`);
+    }
+
+    actualizarHabilidadesUI();
+}
+
+function actualizarHabilidadesUI() {
+    const lista = document.getElementById('backpack-skills-list');
+    if (!lista) return;
+    lista.replaceChildren();
+
+    Object.entries(HABILIDADES).forEach(([id, definicion]) => {
+        const habilidad = habilidadesJugador[id];
+        const requisito = habilidad.nivel < definicion.maxNivel
+            ? definicion.xpParaSubir(habilidad.nivel)
+            : 0;
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'backpack-skill';
+
+        const encabezado = document.createElement('div');
+        encabezado.className = 'backpack-skill-header';
+        const nombre = document.createElement('span');
+        nombre.textContent = `${definicion.icono} ${definicion.nombre}`;
+        const nivel = document.createElement('strong');
+        nivel.textContent = `Nivel ${habilidad.nivel}`;
+        encabezado.append(nombre, nivel);
+
+        const barra = document.createElement('progress');
+        barra.className = 'backpack-skill-progress';
+        barra.max = requisito || 1;
+        barra.value = requisito ? habilidad.xp : 1;
+
+        const experiencia = document.createElement('div');
+        experiencia.className = 'backpack-skill-xp';
+        const xpActual = document.createElement('span');
+        xpActual.textContent = requisito ? `${habilidad.xp} / ${requisito} XP` : 'Nivel máximo';
+        experiencia.appendChild(xpActual);
+
+        tarjeta.append(encabezado, barra, experiencia);
+        lista.appendChild(tarjeta);
+    });
+}
+
+function calcularExtra(nivelHabilidad) {
+    return Math.random() < (nivelHabilidad / 100) * 0.5;
+}
+
 canvas.addEventListener('mousedown', (e) => {
     const rect = canvas.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
@@ -1082,7 +1156,11 @@ canvas.addEventListener('mousedown', (e) => {
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2 || tipoActual === 70 || tipoActual === 71 || tipoActual === 72 || tipoActual === 73 || tipoActual === 74 || tipoActual === 75 || tipoActual === 76 || tipoActual === 78) {
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
-                estado.madera += 10; ganarXP(1); actualizarUI();
+                const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
+                estado.madera += maderaExtra ? 20 : 10;
+                if (maderaExtra) alert("¡Has obtenido madera extra!");
+                ganarXPHabilidad('tala', 'talar');
+                ganarXP(1); actualizarUI();
             } else { alert("Usa el hacha en un árbol."); }
             return;
         }
@@ -1091,19 +1169,35 @@ canvas.addEventListener('mousedown', (e) => {
             if (tipoActual === 60) {
                 mapa[fila][col] = 61; 
                 tiemposMina[llave] = Date.now(); 
-                estado.metal += 1; ganarXP(2); actualizarUI();
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                estado.metal += mineralExtra ? 2 : 1;
+                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                ganarXPHabilidad('mineria', 'minar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
                 mapa[fila][col] = 62; 
                 tiemposMina[llave] = Date.now(); 
-                estado.hierro += 1; ganarXP(2); actualizarUI();
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                estado.hierro += mineralExtra ? 2 : 1;
+                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                ganarXPHabilidad('mineria', 'minar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
                 mapa[fila][col] = 63; 
                 tiemposMina[llave] = Date.now(); 
-                estado.cobre += 1; ganarXP(2); actualizarUI();
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                estado.cobre += mineralExtra ? 2 : 1;
+                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                ganarXPHabilidad('mineria', 'minar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
                 mapa[fila][col] = 65; 
                 tiemposMina[llave] = Date.now(); 
-                estado.oro += 1; ganarXP(2); actualizarUI();
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                estado.oro += mineralExtra ? 2 : 1;
+                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                ganarXPHabilidad('mineria', 'minar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 61 || tipoActual === 62 || tipoActual === 63 || tipoActual === 65) {
                 // Inactiva
             } else {
@@ -1113,7 +1207,7 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
-        if (e.button === 0 && animalEnCasilla && comidaPorAnimal[herramientaSeleccionada]) {
+        if (e.button === 0 && animalEnCasilla && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
             const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
             if (herramientaSeleccionada !== comidaRequerida) {
                 alert('Esta comida no es para este animal.');
@@ -1121,6 +1215,7 @@ canvas.addEventListener('mousedown', (e) => {
                 animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
                 estado[herramientaSeleccionada] -= 1;
                 retirarSiAgotado(herramientaSeleccionada);
+                ganarXPHabilidad('ganaderia', 'alimentar');
                 actualizarUI();
             } else {
                 alert(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
@@ -1142,9 +1237,10 @@ canvas.addEventListener('mousedown', (e) => {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
-                    estado[definicion.producto] += 1;
+                    estado[definicion.producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
+                    ganarXPHabilidad('ganaderia', 'recolectar');
                     actualizarUI();
                 } else {
                     alert(`${definicion.nombre} todavía no tiene producto listo.`);
@@ -1155,22 +1251,26 @@ canvas.addEventListener('mousedown', (e) => {
             if (tipoActual === 70) {
                 mapa[fila][col] = 71; 
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.manzana += 1;
+                estado.manzana += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 72) {
                 mapa[fila][col] = 73; 
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.banano += 1;
+                estado.banano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 74) {
                 mapa[fila][col] = 75; 
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.arandano += 1;
+                estado.arandano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
                 mapa[fila][col] = 78; 
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.coco += 1;
+                estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78) {
                 alert("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
@@ -1193,9 +1293,10 @@ canvas.addEventListener('mousedown', (e) => {
             const tipoCultivo = cultivoListoPorId[tipoActual];
             if (tipoCultivo) {
                 mapa[fila][col] = 1;
-                estado[tipoCultivo] += 1;
+                estado[tipoCultivo] += calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1;
                 delete tiemposPlantado[llave];
                 delete cultivosRegados[llave];
+                ganarXPHabilidad('agricultura', 'cosechar');
                 ganarXP(2);
                 actualizarUI();
             }
@@ -1338,6 +1439,7 @@ canvas.addEventListener('mousedown', (e) => {
                 const estadoSemillas = `semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`;
                 estado[estadoSemillas] -= 1;
                 retirarSiAgotado(herramientaSeleccionada);
+                ganarXPHabilidad('agricultura', 'plantar');
                 ganarXP(1);
                 actualizarUI();
             }
@@ -1352,6 +1454,7 @@ function actualizarUI() {
     renderizarHotbar();
     renderizarMochila();
     actualizarContadoresProductos();
+    actualizarHabilidadesUI();
     const contadores = {
         'txt-energy': `${estado.energia} / ${estado.energiaMaxima}`,
         'txt-money': estado.dinero,

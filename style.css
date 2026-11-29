@@ -236,10 +236,37 @@
  }
 
  #backpack-resources-list,
- #backpack-equipment-list {
+ #backpack-equipment-list,
+ #backpack-skills-list {
      display: grid;
      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
      gap: 10px;
+ }
+
+ #modal-backpack h3 {
+     color: #f1c40f;
+ }
+
+ .backpack-skill {
+     padding: 10px;
+     border-radius: 6px;
+     background: rgba(255, 255, 255, 0.08);
+     color: white;
+     text-align: left;
+ }
+
+ .backpack-skill-header,
+ .backpack-skill-xp {
+     display: flex;
+     justify-content: space-between;
+     gap: 8px;
+ }
+
+ .backpack-skill-progress {
+     width: 100%;
+     height: 10px;
+     margin: 6px 0;
+     accent-color: #2ecc71;
  }
 
  .backpack-resource-item {
