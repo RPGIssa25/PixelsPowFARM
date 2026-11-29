@@ -215,9 +215,19 @@ mapa[7][8] = 2;
 mapa[5][10] = 99;
 mapa[3][6] = 54;
 
-const expansionFila = 4;
-const expansionCol = 13;
-mapa[expansionFila][expansionCol] = 77;
+const zonasExpansion = [
+    { fila: 3, col: 12, puerta: { fila: 4, col: 12 } },
+    { fila: 3, col: 15, puerta: { fila: 4, col: 15 } },
+    { fila: 6, col: 15, puerta: { fila: 6, col: 16 } },
+    { fila: 6, col: 12, puerta: { fila: 6, col: 13 } },
+    { fila: 0, col: 12, puerta: { fila: 2, col: 13 } },
+    { fila: 0, col: 15, puerta: { fila: 2, col: 16 } },
+    { fila: 9, col: 12, puerta: { fila: 9, col: 13 } },
+    { fila: 9, col: 15, puerta: { fila: 9, col: 16 } },
+    { fila: 3, col: 3, puerta: { fila: 4, col: 5 } },
+    { fila: 6, col: 3, puerta: { fila: 6, col: 4 } }
+];
+mapa[zonasExpansion[0].puerta.fila][zonasExpansion[0].puerta.col] = 77;
 
 const tiempoCrecimiento = { 
     trigo: CULTIVOS.trigo.tiempo, 
@@ -426,6 +436,96 @@ function cargarProgresoLocal() {
 }
 
 const progresoLocalCargado = cargarProgresoLocal();
+function sincronizarTerrenoExpandido() {
+    for (let fila = 0; fila < FILAS; fila++) {
+        for (let col = 0; col < COLUMNAS; col++) {
+            if (mapa[fila][col] === 77) mapa[fila][col] = 0;
+        }
+    }
+
+    for (let indice = 0; indice < expansionActual; indice++) {
+        const zona = zonasExpansion[indice];
+        for (let fila = zona.fila; fila < zona.fila + 3; fila++) {
+            for (let col = zona.col; col < zona.col + 3; col++) {
+                if (mapa[fila][col] === 88) mapa[fila][col] = 0;
+            }
+        }
+    }
+
+    const siguienteZona = zonasExpansion[expansionActual];
+    if (siguienteZona) {
+        mapa[siguienteZona.puerta.fila][siguienteZona.puerta.col] = 77;
+    }
+}
+
+function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
+    const objetos = [
+        ...Array(recompensas.parcelas || 0).fill(1),
+        ...Array(recompensas.arboles || 0).fill(2)
+    ];
+    const arbolFrutal = {
+        manzano: 70,
+        banano: 72,
+        arandano: 74,
+        coco: 76
+    }[recompensas.arbolFrutal];
+    const mina = {
+        metal: 60,
+        hierro: 64,
+        cobre: 66,
+        oro: 68
+    }[recompensas.mina];
+    if (arbolFrutal) objetos.push(arbolFrutal);
+    if (mina) objetos.push(mina);
+
+    const espacios = [];
+    for (let fila = zona.fila; fila < zona.fila + 3; fila++) {
+        for (let col = zona.col; col < zona.col + 3; col++) {
+            espacios.push([fila, col]);
+        }
+    }
+    if (objetos.length > espacios.length) return false;
+
+    espacios.forEach(([fila, col]) => { mapaGranja[fila][col] = 0; });
+    objetos.forEach(tipo => {
+        const [fila, col] = espacios.shift();
+        mapaGranja[fila][col] = tipo;
+    });
+    return true;
+}
+
+function intentarExpandirGranja() {
+    const exp = EXPANSIONES[expansionActual];
+    const zona = zonasExpansion[expansionActual];
+    if (!exp || !zona) {
+        alert("¡Felicidades! Has completado las 10 expansiones.");
+        return;
+    }
+
+    if (estado.nivel < exp.nivel) { alert("Necesitas Nivel " + exp.nivel + "."); return; }
+    if (estado.madera < exp.madera) { alert("Necesitas " + exp.madera + " Madera."); return; }
+    if (estado.dinero < exp.monedas) { alert("Necesitas " + exp.monedas + " Monedas."); return; }
+
+    if (!confirm(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`)) return;
+    if (!desbloquearZonaExpansion(mapa, zona, exp.recompensas)) {
+        alert("No hay espacio suficiente para las recompensas de esta expansión.");
+        return;
+    }
+
+    estado.madera -= exp.madera;
+    estado.dinero -= exp.monedas;
+    expansionActual++;
+
+    const siguienteZona = zonasExpansion[expansionActual];
+    if (siguienteZona) {
+        mapa[siguienteZona.puerta.fila][siguienteZona.puerta.col] = 77;
+    }
+
+    actualizarUI();
+    alert(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
+}
+
+sincronizarTerrenoExpandido();
 if (!progresoLocalCargado || pedidosActivos.length === 0) {
     pedidosActivos.push(generarPedido());
     pedidosActivos.push(generarPedido());
@@ -1285,6 +1385,11 @@ canvas.addEventListener('mousedown', (e) => {
         let tipoActual = mapa[fila][col];
         let llave = fila + "-" + col;
 
+        if (e.button === 0 && tipoActual === 77) {
+            intentarExpandirGranja();
+            return;
+        }
+
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
@@ -1473,66 +1578,6 @@ canvas.addEventListener('mousedown', (e) => {
         }
         if (e.button === 0 && tipoActual === 54) {
             abrirModalFab('molino', fila, col);
-            return;
-        }
-
-        if (e.button === 0 && tipoActual === 77) {
-            const exp = EXPANSIONES[expansionActual];
-            if (!exp) { alert("¡Felicidades! Has completado todas las expansiones."); return; }
-            
-            if (estado.nivel < exp.nivel) { alert("Necesitas Nivel " + exp.nivel + "."); return; }
-            if (estado.madera < exp.madera) { alert("Necesitas " + exp.madera + " Madera."); return; }
-            if (estado.dinero < exp.monedas) { alert("Necesitas " + exp.monedas + " Monedas."); return; }
-
-            if (confirm(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`)) {
-                estado.madera -= exp.madera; estado.dinero -= exp.monedas;
-                for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
-                    for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
-                        if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) mapa[f][c] = 0;
-                    }
-                }
-                
-                let posFila = expansionFila;
-                let posCol = expansionCol - 1;
-
-                for (let i = 0; i < exp.recompensas.parcelas; i++) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { mapa[posFila][posCol] = 1; posFila++; }
-                }
-                for (let i = 0; i < exp.recompensas.arboles; i++) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { mapa[posFila][posCol] = 2; posFila++; }
-                }
-                if (exp.recompensas.arbolFrutal) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { 
-                        if (exp.recompensas.arbolFrutal === 'manzano') mapa[posFila][posCol] = 70;
-                        else if (exp.recompensas.arbolFrutal === 'banano') mapa[posFila][posCol] = 72;
-                        else if (exp.recompensas.arbolFrutal === 'arandano') mapa[posFila][posCol] = 74;
-                        else if (exp.recompensas.arbolFrutal === 'coco') mapa[posFila][posCol] = 76;
-                        posFila++; 
-                    }
-                }
-                if (exp.recompensas.mina) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { 
-                        if (exp.recompensas.mina === 'metal') mapa[posFila][posCol] = 60;
-                        else if (exp.recompensas.mina === 'hierro') mapa[posFila][posCol] = 64;
-                        else if (exp.recompensas.mina === 'cobre') mapa[posFila][posCol] = 66;
-                        else if (exp.recompensas.mina === 'oro') mapa[posFila][posCol] = 68;
-                        posFila++; 
-                    }
-                }
-
-                mapa[expansionFila][expansionCol] = 0;
-                
-                expansionActual++;
-                if (EXPANSIONES[expansionActual]) {
-                    let sigFila = expansionFila + 3; 
-                    let sigCol = expansionCol + 3;
-                    if (sigFila < FILAS && sigCol < COLUMNAS) {
-                        mapa[sigFila][sigCol] = 77;
-                    }
-                }
-
-                actualizarUI(); alert("¡Granja expandida!");
-            }
             return;
         }
 
