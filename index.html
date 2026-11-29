@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Tienda y Panel</title>
+    <title>PixelPlow - Herramientas y Fundición</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,6 +14,7 @@
         <h3>Estadísticas</h3>
         <div class="stat">💰 Dinero: <span id="txt-money">100</span></div>
         <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
+        <div class="stat">🪨 Carbón: <span id="txt-charcoal">0</span></div>
         <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
         <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
         <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
@@ -24,7 +25,6 @@
         </div>
     </div>
 
-    <!-- Panel Derecho de Edificios -->
     <div id="building-panel">
         <div class="building-icon" onclick="abrirTienda()">
             <span>🏪</span>
@@ -38,7 +38,6 @@
 
     <div id="npc-panel"></div>
 
-    <!-- Modal NPCs -->
     <div id="modal-pedido">
         <h2 id="modal-npc-name">Granjero</h2>
         <p id="modal-npc-text">Quiero 2 Trigo</p>
@@ -46,16 +45,14 @@
         <button class="btn-cerrar" onclick="cerrarModal()">Cerrar</button>
     </div>
 
-    <!-- Modal Fabricación -->
     <div id="modal-fabricacion">
-        <h2 id="modal-fab-titulo">Horno de Panadería</h2>
-        <p id="modal-fab-recipe">Receta: 2 Trigo → 1 Pan</p>
-        <p id="modal-fab-stock">Tienes: 0 Trigo</p>
+        <h2 id="modal-fab-titulo">Horno</h2>
+        <p id="modal-fab-recipe">Receta</p>
+        <p id="modal-fab-stock">Tienes: 0</p>
         <button class="btn-entregar" onclick="fabricar()">Fabricar</button>
         <button class="btn-cerrar" onclick="cerrarModalFab()">Cerrar</button>
     </div>
 
-    <!-- Modal Tienda -->
     <div id="modal-tienda">
         <h2>🏪 Tienda de Semillas</h2>
         <p>Compra semillas para seguir plantando.</p>
@@ -75,6 +72,19 @@
             <span class="icon">✋</span>
             <span class="name">Mover</span>
         </div>
+        <div class="inv-item" id="tool-hacha" onclick="seleccionarHerramienta('hacha')">
+            <span class="icon">🪓</span>
+            <span class="name">Hacha</span>
+        </div>
+        <div class="inv-item" id="tool-regadera" onclick="seleccionarHerramienta('regadera')">
+            <span class="icon">🚰</span>
+            <span class="name">Regadera</span>
+        </div>
+        <div class="inv-item" id="tool-tijera" onclick="seleccionarHerramienta('tijera')">
+            <span class="icon">✂️</span>
+            <span class="name">Tijera</span>
+        </div>
+        
         <div class="inv-item selected" id="tool-parcela" onclick="seleccionarHerramienta('parcela')">
             <span class="icon">🟫</span>
             <span class="name">Parcela</span>
@@ -92,7 +102,7 @@
         </div>
         <div class="inv-item" id="tool-horno" onclick="seleccionarHerramienta('horno')">
             <span class="icon">🍞</span>
-            <span class="name">Horno</span>
+            <span class="name">Horno Pan</span>
             <span class="count" id="count-horno">1</span>
         </div>
         <div class="inv-item" id="tool-parrilla" onclick="seleccionarHerramienta('parrilla')">
@@ -104,6 +114,11 @@
             <span class="icon">🪚</span>
             <span class="name">Mesa</span>
             <span class="count" id="count-mesa">1</span>
+        </div>
+        <div class="inv-item" id="tool-fundicion" onclick="seleccionarHerramienta('fundicion')">
+            <span class="icon">🏭</span>
+            <span class="name">Fundición</span>
+            <span class="count" id="count-fundicion">1</span>
         </div>
     </div>
 
