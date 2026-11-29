@@ -38,5 +38,13 @@
         cantidad: 1, 
         icono: "🥥",
         esFrutal: true
+    },
+    olivo: {
+        nombre: "Olivo",
+        tiempo: 2700000,
+        recompensa: "aceituna",
+        cantidad: 1,
+        icono: "🫒",
+        esFrutal: true
     }
 };

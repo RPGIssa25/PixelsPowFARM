@@ -103,6 +103,13 @@ let estado = {
     queso: 0,
     yogurt: 0,
     lecherias: 1,
+    prensas: 1,
+    licuadoras: 1,
+    conservas: 1,
+    aceite: 0,
+    aderezo: 0,
+    salsa: 0,
+    aceituna: 0,
     maiz: 0,
     huevo: 0,
     leche: 0,
@@ -170,6 +177,9 @@ const objetosEquipables = [
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
     { id: 'lecheria', nombre: 'Lechería', icono: '🧀', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
+    { id: 'prensa', nombre: 'Prensa', icono: '🫒', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
+    { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
+    { id: 'conserva', nombre: 'Conserva', icono: '🫙', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
@@ -215,6 +225,10 @@ const recursosMochila = [
     { nombre: 'Mantequilla', icono: '🧈', id: 'txt-mantequilla', estado: 'mantequilla' },
     { nombre: 'Queso', icono: '🧀', id: 'txt-queso', estado: 'queso' },
     { nombre: 'Yogur', icono: '🍶', id: 'txt-yogurt', estado: 'yogurt' },
+    { nombre: 'Aceite', icono: '🫗', id: 'txt-aceite', estado: 'aceite' },
+    { nombre: 'Aderezo', icono: '🥫', id: 'txt-aderezo', estado: 'aderezo' },
+    { nombre: 'Salsa', icono: '🍅', id: 'txt-salsa', estado: 'salsa' },
+    { nombre: 'Aceituna', icono: '🫒', id: 'txt-aceituna', estado: 'aceituna' },
     { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
@@ -313,6 +327,9 @@ let arbolesFrutalesVacios = {};
 let panalesVacios = {};
 // Trabajos en curso de cada estación (horno, parrillera, mesa, fundición, molino), por posición de la casilla.
 let trabajosEstaciones = {};
+// Hasta qué momento está encendida cada parrilla (clave = casilla). Se enciende con 1 carbón + 1 aceite.
+let combustibleEstaciones = {};
+const DURACION_COMBUSTIBLE = 1800000; // 30 minutos
 // Progreso de cada misión: { clave del periodo, valor, reclamada }.
 let misionesProgreso = {};
 // Pedido activo del personaje (un platillo que quiere comer), o null.
@@ -465,6 +482,7 @@ function guardarProgresoLocal() {
             arbolesFrutalesVacios,
             panalesVacios,
             trabajosEstaciones,
+            combustibleEstaciones,
             misionesProgreso,
             personajePedido,
             expansionActual,
@@ -580,6 +598,10 @@ function cargarProgresoLocal() {
         ));
     }
 
+    if (progreso.combustibleEstaciones && typeof progreso.combustibleEstaciones === 'object') {
+        combustibleEstaciones = Object.fromEntries(Object.entries(progreso.combustibleEstaciones).filter(([, fin]) => Number.isFinite(fin)));
+    }
+
     if (Number.isInteger(progreso.expansionActual)) {
         expansionActual = Math.max(0, Math.min(Object.keys(EXPANSIONES).length, progreso.expansionActual));
     }
@@ -633,7 +655,8 @@ function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
         manzano: 70,
         banano: 72,
         arandano: 74,
-        coco: 76
+        coco: 76,
+        olivo: 79
     }[recompensas.arbolFrutal];
     const mina = {
         metal: 60,
@@ -771,15 +794,32 @@ const TITULOS_ESTACION = {
     mesa: 'Mesa de Carpintería',
     fundicion: 'Horno de Fundición',
     molino: 'Molino',
-    lecheria: 'Lechería'
+    lecheria: 'Lechería',
+    prensa: 'Prensa',
+    licuadora: 'Licuadora',
+    conserva: 'Conserva'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceite: 'Aceite', aderezo: 'Aderezo', salsa: 'Salsa', aceituna: 'Aceituna' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
+// Recetas de cocina que van en una estación (por defecto, la parrilla).
+function recetasDeEstacion(estacion) {
+    return RECETAS_COCINA.filter(receta => (receta.estacion ?? 'parrilla') === estacion).map(receta => ({
+        id: receta.id,
+        nombre: receta.nombre,
+        icono: receta.icono,
+        ingredientes: receta.ingredientes,
+        salida: { [receta.id]: 1 },
+        duracion: duracionCocina(receta),
+        nivelRequerido: receta.nivelRequerido
+    }));
+}
+
 const RECETAS_ESTACION = {
     horno: [
         { id: 'pan', nombre: 'Pan', icono: '🍞', ingredientes: { harina: 1 }, salida: { pan: 1 }, duracion: 10 * MINUTO },
-        { id: 'masa', nombre: 'Masa', icono: '🫓', ingredientes: { harina: 2 }, salida: { masa: 1 }, duracion: 5 * MINUTO }
+        { id: 'masa', nombre: 'Masa', icono: '🫓', ingredientes: { harina: 2 }, salida: { masa: 1 }, duracion: 5 * MINUTO },
+        ...recetasDeEstacion('horno')
     ],
     lecheria: [
         { id: 'mantequilla', nombre: 'Mantequilla', icono: '🧈', ingredientes: { leche: 2 }, salida: { mantequilla: 1 }, duracion: 10 * MINUTO },
@@ -804,15 +844,15 @@ const RECETAS_ESTACION = {
         salida: { [receta.id]: 1 },
         duracion: receta.duracionMinutos * MINUTO
     })),
-    parrilla: RECETAS_COCINA.map(receta => ({
-        id: receta.id,
-        nombre: receta.nombre,
-        icono: receta.icono,
-        ingredientes: receta.ingredientes,
-        salida: { [receta.id]: 1 },
-        duracion: duracionCocina(receta),
-        nivelRequerido: receta.nivelRequerido
-    }))
+    parrilla: recetasDeEstacion('parrilla'),
+    prensa: [
+        { id: 'aceiteMaiz', nombre: 'Aceite de maíz', icono: '🫗', ingredientes: { maiz: 3 }, salida: { aceite: 1 }, duracion: 10 * MINUTO },
+        { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', ingredientes: { aceituna: 2 }, salida: { aceite: 1 }, duracion: 15 * MINUTO },
+        { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', ingredientes: { aceite: 1, oregano: 1 }, salida: { aderezo: 1 }, duracion: 5 * MINUTO },
+        { id: 'salsa', nombre: 'Salsa de tomate', icono: '🍅', ingredientes: { tomate: 2, cebolla: 1 }, salida: { salsa: 1 }, duracion: 10 * MINUTO }
+    ],
+    licuadora: recetasDeEstacion('licuadora'),
+    conserva: recetasDeEstacion('conserva'),
 };
 
 function formatoTiempo(ms) {
@@ -849,7 +889,7 @@ function abrirModalFab(tipo, fila, col) {
     fabricacionSeleccionada = { tipo, fila, col, receta: null };
     const primera = RECETAS_ESTACION[tipo].find(estaDesbloqueada);
     fabricacionSeleccionada.receta = primera?.id ?? null;
-    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo];
+    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo] + (tipo === 'parrilla' ? (parrillaEncendida(`${fila}-${col}`) ? ' 🔥 encendida' : ' 🧊 apagada') : '');
     renderizarEstacion();
     document.getElementById('modal-fabricacion').style.display = 'block';
 }
@@ -913,6 +953,10 @@ function cerrarModalFab() {
 }
 
 // Empieza a preparar la receta elegida. Los ingredientes se gastan al empezar.
+function parrillaEncendida(llave) {
+    return (combustibleEstaciones[llave] ?? 0) > Date.now();
+}
+
 function fabricar() {
     if (!fabricacionSeleccionada) return;
     const { tipo, fila, col, receta: idReceta } = fabricacionSeleccionada;
@@ -935,6 +979,17 @@ function fabricar() {
     if (faltantes.length > 0) {
         notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
         return;
+    }
+
+    if (tipo === 'parrilla' && !parrillaEncendida(llave)) {
+        if (estado.carbon < 1 || estado.aceite < 1) {
+            notificar('La parrilla está apagada. Necesitas 1 carbón y 1 aceite para encenderla.');
+            return;
+        }
+        estado.carbon -= 1;
+        estado.aceite -= 1;
+        combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE;
+        notificar('¡Encendiste la parrilla por 30 minutos!');
     }
 
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
@@ -1008,7 +1063,7 @@ function dibujarTemporizadores() {
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
-    const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco' };
+    const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco', 82: 'olivo' };
     const minasVacias = { 61: 'metal', 62: 'hierro', 63: 'cobre', 65: 'oro' };
 
     for (let f = 0; f < FILAS; f++) {
@@ -1658,6 +1713,10 @@ function dibujar() {
                 mapa[f][c] = 76;
                 delete arbolesFrutalesVacios[llave];
             }
+            if ((mapa[f][c] === 79 || mapa[f][c] === 82) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.olivo.tiempo) {
+                mapa[f][c] = 79;
+                delete arbolesFrutalesVacios[llave];
+            }
         }
     }
 
@@ -1681,9 +1740,9 @@ function dibujar() {
                 ctx.fillText("+", x + 20, y + 20);
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
-                else if (tipo >= 50 && tipo <= 55) ctx.fillStyle = "#8d6e63";
+                else if (tipo >= 50 && tipo <= 58) ctx.fillStyle = "#8d6e63";
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
-                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -1734,6 +1793,11 @@ function dibujar() {
                     ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
                 }
+                else if (tipo === 79 || tipo === 82) {
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 17, y + 22, 6, 18);
+                    ctx.fillStyle = tipo === 79 ? "#6b8e23" : "#8a9a5b"; ctx.beginPath(); ctx.arc(x + 20, y + 16, 15, 0, Math.PI * 2); ctx.fill();
+                    if (tipo === 79) { ctx.fillStyle = "#2f2f2f"; [[14, 12], [24, 10], [20, 20], [27, 18]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, 2.5, 0, Math.PI * 2); ctx.fill(); }); }
+                }
                 else if (tipo === 78) { 
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
@@ -1751,7 +1815,7 @@ function dibujar() {
                 else if (tipo === 90) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧑‍🌾", x + 20, y + 20); }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
-                else if (tipo === 55) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧀", x + 20, y + 20); }
+                else if (tipo >= 55 && tipo <= 58) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText({ 55: "🧀", 56: "🫒", 57: "🥤", 58: "🫙" }[tipo], x + 20, y + 20); }
                 else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
                 
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
@@ -1994,7 +2058,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else {
@@ -2010,6 +2074,7 @@ function manejarAccion(e) {
                         if (tiemposTocon[llaveVieja]) { tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja]; delete tiemposTocon[llaveVieja]; }
                         if (cultivosRegados[llaveVieja]) { cultivosRegados[llaveNueva] = true; delete cultivosRegados[llaveVieja]; }
                         if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
+                        if (combustibleEstaciones[llaveVieja]) { combustibleEstaciones[llaveNueva] = combustibleEstaciones[llaveVieja]; delete combustibleEstaciones[llaveVieja]; }
                         if (trabajosEstaciones[llaveVieja]) { trabajosEstaciones[llaveNueva] = trabajosEstaciones[llaveVieja]; delete trabajosEstaciones[llaveVieja]; }
                         if (arbolesFrutalesVacios[llaveVieja]) { arbolesFrutalesVacios[llaveNueva] = arbolesFrutalesVacios[llaveVieja]; delete arbolesFrutalesVacios[llaveVieja]; }
                         objetoMoviendose = null;
@@ -2028,7 +2093,7 @@ function manejarAccion(e) {
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
-            } else if ([70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
+            } else if ([70, 71, 72, 73, 74, 75, 76, 78, 79, 82].includes(tipoActual)) {
                 notificar("Los árboles frutales no se pueden talar.");
             } else { notificar("Usa el hacha en un árbol."); }
             return;
@@ -2152,13 +2217,19 @@ function manejarAccion(e) {
                 estado.arandano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
+            } else if (tipoActual === 79) {
+                mapa[fila][col] = 82;
+                arbolesFrutalesVacios[llave] = Date.now();
+                estado.aceituna += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
                 mapa[fila][col] = 78; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
-            } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78) {
+            } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78 || tipoActual === 82) {
                 notificar("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
             } else {
                 notificar("Usa la cesta en un árbol frutal.");
@@ -2211,8 +2282,9 @@ function manejarAccion(e) {
             abrirModalFab('molino', fila, col);
             return;
         }
-        if (e.button === 0 && tipoActual === 55) {
-            abrirModalFab('lecheria', fila, col);
+        const estacionDeCasilla = { 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' }[tipoActual];
+        if (e.button === 0 && estacionDeCasilla) {
+            abrirModalFab(estacionDeCasilla, fila, col);
             return;
         }
 
@@ -2282,6 +2354,9 @@ function manejarAccion(e) {
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
             else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; retirarDeHotbar('fundicion'); actualizarUI(); }
             else if (herramientaSeleccionada === "lecheria" && estado.lecherias > 0 && tipoActual === 0) { mapa[fila][col] = 55; estado.lecherias--; retirarDeHotbar('lecheria'); actualizarUI(); }
+            else if (herramientaSeleccionada === "prensa" && estado.prensas > 0 && tipoActual === 0) { mapa[fila][col] = 56; estado.prensas--; retirarDeHotbar('prensa'); actualizarUI(); }
+            else if (herramientaSeleccionada === "licuadora" && estado.licuadoras > 0 && tipoActual === 0) { mapa[fila][col] = 57; estado.licuadoras--; retirarDeHotbar('licuadora'); actualizarUI(); }
+            else if (herramientaSeleccionada === "conserva" && estado.conservas > 0 && tipoActual === 0) { mapa[fila][col] = 58; estado.conservas--; retirarDeHotbar('conserva'); actualizarUI(); }
             else if (cultivosMapa[herramientaSeleccionada] && estado[`semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`] > 0 && tipoActual === 1) {
                 if (!gastarEnergia(1)) return;
                 mapa[fila][col] = cultivosMapa[herramientaSeleccionada].creciendo;

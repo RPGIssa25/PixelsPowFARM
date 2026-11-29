@@ -60,41 +60,59 @@ export const RECETAS_COCINA = [
 
     // Nivel 6-7: cocina avanzada, 3 a 4 ingredientes y cantidades mayores
     { id: 'cerdoCalabaza', nombre: 'Cerdo con calabaza', icono: '🍖', nivelRequerido: 6, ingredientes: { carne: 2, calabaza: 1, cebolla: 1 }, precio: 200 },
-    { id: 'pastelManzana', nombre: 'Pastel de manzana', icono: '🥧', nivelRequerido: 6, ingredientes: { manzana: 2, arandano: 1, pan: 1 }, precio: 210 },
+    { id: 'pastelManzana', estacion: 'horno', nombre: 'Pastel de manzana', icono: '🥧', nivelRequerido: 6, ingredientes: { manzana: 2, arandano: 1, pan: 1 }, precio: 210 },
     { id: 'ensaladaTropical', nombre: 'Ensalada tropical', icono: '🥗', nivelRequerido: 6, ingredientes: { banano: 1, coco: 1, arandano: 1, lechuga: 1 }, precio: 200 },
     { id: 'sopaCalabaza', nombre: 'Sopa de calabaza', icono: '🥣', nivelRequerido: 6, ingredientes: { calabaza: 2, cebolla: 1, leche: 1 }, precio: 190 },
-    { id: 'mermeladaFresa', nombre: 'Mermelada de fresa', icono: '🫙', nivelRequerido: 6, ingredientes: { fresa: 3, canaAzucar: 2 }, precio: 180 },
+    { id: 'mermeladaFresa', estacion: 'conserva', nombre: 'Mermelada de fresa', icono: '🫙', nivelRequerido: 6, ingredientes: { fresa: 3, canaAzucar: 2 }, precio: 180 },
     { id: 'hamburguesa', nombre: 'Hamburguesa', icono: '🍔', nivelRequerido: 7, ingredientes: { pan: 1, carne: 1, tomate: 1, lechuga: 1 }, precio: 230 },
     { id: 'tacosCarne', nombre: 'Tacos de carne', icono: '🌮', nivelRequerido: 7, ingredientes: { carne: 2, maiz: 2, cebolla: 1, oregano: 1 }, precio: 250 },
     { id: 'arrozConLeche', nombre: 'Arroz con leche', icono: '🍚', nivelRequerido: 7, ingredientes: { arroz: 2, leche: 2, canaAzucar: 1 }, precio: 260 },
-    { id: 'pastelZanahoria', nombre: 'Pastel de zanahoria y coco', icono: '🍰', nivelRequerido: 7, ingredientes: { zanahoria: 2, coco: 1, huevo: 2, canaAzucar: 1 }, precio: 280 },
+    { id: 'pastelZanahoria', estacion: 'horno', nombre: 'Pastel de zanahoria y coco', icono: '🍰', nivelRequerido: 7, ingredientes: { zanahoria: 2, coco: 1, huevo: 2, canaAzucar: 1 }, precio: 280 },
 
     // Nivel 8-11: cocina experta, 4 o 5 ingredientes distintos
     { id: 'parrilladaMixta', nombre: 'Parrillada mixta', icono: '🍢', nivelRequerido: 8, ingredientes: { carne: 2, pepino: 1, tomate: 1, cebolla: 1, oregano: 1 }, precio: 420 },
     { id: 'festinGranja', nombre: 'Festín de la granja', icono: '🍽️', nivelRequerido: 8, ingredientes: { carne: 2, calabaza: 1, maiz: 1, arroz: 1, cebolla: 1 }, precio: 450 },
-    { id: 'batidoFrutas', nombre: 'Batido de frutas', icono: '🥤', nivelRequerido: 9, ingredientes: { banano: 1, fresa: 2, leche: 2, coco: 1 }, precio: 400 },
-    { id: 'pizzaGranja', nombre: 'Pizza de la granja', icono: '🍕', nivelRequerido: 9, ingredientes: { pan: 2, tomate: 2, huevo: 1, cebolla: 1, oregano: 1 }, precio: 480 },
+    { id: 'batidoFrutas', estacion: 'licuadora', nombre: 'Batido de frutas', icono: '🥤', nivelRequerido: 9, ingredientes: { banano: 1, fresa: 2, leche: 2, coco: 1 }, precio: 400 },
+    { id: 'pizzaGranja', estacion: 'horno', nombre: 'Pizza de la granja', icono: '🍕', nivelRequerido: 9, ingredientes: { pan: 2, tomate: 2, huevo: 1, cebolla: 1, oregano: 1 }, precio: 480 },
     { id: 'crepasManzana', nombre: 'Crepas de manzana', icono: '🥞', nivelRequerido: 9, ingredientes: { manzana: 2, huevo: 2, leche: 2, canaAzucar: 1 }, precio: 440 },
 
     // Nivel 12+: cocina maestra, cantidades grandes y 5 o 6 ingredientes
     { id: 'granAsado', nombre: 'Gran asado de cerdo', icono: '🍖', nivelRequerido: 12, ingredientes: { carne: 4, calabaza: 2, cebolla: 2, oregano: 1 }, precio: 900 },
     { id: 'paellaGranja', nombre: 'Paella de la granja', icono: '🥘', nivelRequerido: 12, ingredientes: { arroz: 3, carne: 2, pepino: 1, tomate: 2, cebolla: 1, oregano: 1 }, precio: 1000 },
-    { id: 'pastelCumple', nombre: 'Pastel de cumpleaños', icono: '🎂', nivelRequerido: 13, ingredientes: { pan: 2, leche: 2, huevo: 3, fresa: 2, canaAzucar: 2 }, precio: 1100 },
+    { id: 'pastelCumple', estacion: 'horno', nombre: 'Pastel de cumpleaños', icono: '🎂', nivelRequerido: 13, ingredientes: { pan: 2, leche: 2, huevo: 3, fresa: 2, canaAzucar: 2 }, precio: 1100 },
     { id: 'banqueteTropical', nombre: 'Banquete tropical', icono: '🌴', nivelRequerido: 14, ingredientes: { carne: 3, banano: 2, coco: 1, arandano: 2, lechuga: 2 }, precio: 1200 },
 
     // Recetas con harina (masa), mantequilla, queso, yogur y miel
     { id: 'panMantequillaMiel', nombre: 'Pan con mantequilla y miel', icono: '🍯', nivelRequerido: 3, ingredientes: { pan: 1, mantequilla: 1, miel: 1 }, precio: 90 },
-    { id: 'galletasMantequilla', nombre: 'Galletas de mantequilla', icono: '🍪', nivelRequerido: 4, ingredientes: { masa: 1, mantequilla: 1, azucar: 1 }, precio: 100 },
-    { id: 'batidoFresa', nombre: 'Batido de fresa', icono: '🥤', nivelRequerido: 4, ingredientes: { leche: 2, fresa: 2, azucar: 1 }, precio: 110 },
+    { id: 'galletasMantequilla', estacion: 'horno', nombre: 'Galletas de mantequilla', icono: '🍪', nivelRequerido: 4, ingredientes: { masa: 1, mantequilla: 1, azucar: 1 }, precio: 100 },
+    { id: 'batidoFresa', estacion: 'licuadora', nombre: 'Batido de fresa', icono: '🥤', nivelRequerido: 4, ingredientes: { leche: 2, fresa: 2, azucar: 1 }, precio: 110 },
     { id: 'ensaladaQueso', nombre: 'Ensalada con queso', icono: '🥗', nivelRequerido: 4, ingredientes: { lechuga: 2, tomate: 1, queso: 1 }, precio: 100 },
-    { id: 'quesadilla', nombre: 'Quesadilla', icono: '🫓', nivelRequerido: 5, ingredientes: { masa: 1, queso: 1, carne: 1 }, precio: 150 },
+    { id: 'quesadilla', estacion: 'horno', nombre: 'Quesadilla', icono: '🫓', nivelRequerido: 5, ingredientes: { masa: 1, queso: 1, carne: 1 }, precio: 150 },
     { id: 'yogurFresaArandano', nombre: 'Yogur con fresa y arándano', icono: '🍓', nivelRequerido: 5, ingredientes: { yogurt: 1, fresa: 1, arandano: 1 }, precio: 140 },
-    { id: 'batidoCoco', nombre: 'Batido de coco', icono: '🥥', nivelRequerido: 5, ingredientes: { leche: 2, coco: 1, azucar: 1 }, precio: 150 },
+    { id: 'batidoCoco', estacion: 'licuadora', nombre: 'Batido de coco', icono: '🥥', nivelRequerido: 5, ingredientes: { leche: 2, coco: 1, azucar: 1 }, precio: 150 },
     { id: 'pancakes', nombre: 'Pancakes con mantequilla y miel', icono: '🥞', nivelRequerido: 6, ingredientes: { masa: 1, huevo: 1, leche: 1, mantequilla: 1, miel: 1 }, precio: 220 },
-    { id: 'pizzaQueso', nombre: 'Pizza de tomate y queso', icono: '🍕', nivelRequerido: 6, ingredientes: { masa: 1, tomate: 2, queso: 1, oregano: 1 }, precio: 230 },
-    { id: 'batidoArandano', nombre: 'Batido de arándano y miel', icono: '🫐', nivelRequerido: 7, ingredientes: { leche: 2, arandano: 2, miel: 1 }, precio: 230 },
-    { id: 'pizzaCarne', nombre: 'Pizza de carne y queso', icono: '🍕', nivelRequerido: 8, ingredientes: { masa: 1, carne: 1, queso: 1, tomate: 1, cebolla: 1 }, precio: 380 },
-    { id: 'tartaQuesoFresa', nombre: 'Tarta de queso y fresa', icono: '🍰', nivelRequerido: 9, ingredientes: { masa: 1, queso: 2, fresa: 2, azucar: 1 }, precio: 460 }
+    { id: 'pizzaQueso', estacion: 'horno', nombre: 'Pizza de tomate y queso', icono: '🍕', nivelRequerido: 6, ingredientes: { masa: 1, salsa: 1, queso: 1, oregano: 1 }, precio: 230 },
+    { id: 'batidoArandano', estacion: 'licuadora', nombre: 'Batido de arándano y miel', icono: '🫐', nivelRequerido: 7, ingredientes: { leche: 2, arandano: 2, miel: 1 }, precio: 230 },
+    { id: 'pizzaCarne', estacion: 'horno', nombre: 'Pizza de carne y queso', icono: '🍕', nivelRequerido: 8, ingredientes: { masa: 1, carne: 1, queso: 1, tomate: 1, cebolla: 1 }, precio: 380 },
+    { id: 'tartaQuesoFresa', estacion: 'horno', nombre: 'Tarta de queso y fresa', icono: '🍰', nivelRequerido: 9, ingredientes: { masa: 1, queso: 2, fresa: 2, azucar: 1 }, precio: 460 },
+    // Variedad: desayunos, postres, batidos, salados, acompañantes y ahumados
+    { id: 'huevosRevueltosQueso', nombre: 'Huevos revueltos con queso', icono: '🍳', nivelRequerido: 3, ingredientes: { huevo: 2, queso: 1 }, precio: 70 },
+    { id: 'sandwichHuevoQueso', nombre: 'Sándwich de huevo y queso', icono: '🥪', nivelRequerido: 3, ingredientes: { pan: 1, huevo: 1, queso: 1 }, precio: 75 },
+    { id: 'tortillasMaiz', nombre: 'Tortillas de maíz', icono: '🫓', nivelRequerido: 2, estacion: 'horno', ingredientes: { masa: 1, maiz: 1 }, precio: 55 },
+    { id: 'sopaMaiz', nombre: 'Sopa de maíz', icono: '🥣', nivelRequerido: 4, ingredientes: { maiz: 3, leche: 1 }, precio: 100 },
+    { id: 'flanLeche', nombre: 'Flan de leche y huevo', icono: '🍮', nivelRequerido: 4, estacion: 'horno', ingredientes: { leche: 2, huevo: 2, azucar: 1 }, precio: 120 },
+    { id: 'horchataArroz', nombre: 'Horchata de arroz', icono: '🥛', nivelRequerido: 4, estacion: 'licuadora', ingredientes: { arroz: 2, leche: 1, azucar: 1 }, precio: 120 },
+    { id: 'ensaladaAderezo', nombre: 'Ensalada con aderezo', icono: '🥗', nivelRequerido: 4, ingredientes: { lechuga: 2, tomate: 1, aderezo: 1 }, precio: 110 },
+    { id: 'encurtidoPepino', nombre: 'Encurtido de pepino', icono: '🥒', nivelRequerido: 3, estacion: 'conserva', ingredientes: { pepino: 3, oregano: 1 }, precio: 80 },
+    { id: 'pancakesBanano', nombre: 'Pancakes de banano', icono: '🥞', nivelRequerido: 5, ingredientes: { masa: 1, banano: 2, huevo: 1 }, precio: 160 },
+    { id: 'ensaladaPepinoYogur', nombre: 'Ensalada de pepino y yogur', icono: '🥒', nivelRequerido: 5, ingredientes: { pepino: 2, yogurt: 1 }, precio: 120 },
+    { id: 'carneAhumada', nombre: 'Carne ahumada', icono: '🥓', nivelRequerido: 5, ingredientes: { carne: 2, oregano: 1 }, precio: 170 },
+    { id: 'quesoAhumado', nombre: 'Queso ahumado', icono: '🧀', nivelRequerido: 5, ingredientes: { queso: 2, oregano: 1 }, precio: 160 },
+    { id: 'empanadasCarneQueso', nombre: 'Empanadas de carne y queso', icono: '🥟', nivelRequerido: 6, estacion: 'horno', ingredientes: { masa: 1, carne: 1, queso: 1 }, precio: 210 },
+    { id: 'pureCalabaza', nombre: 'Puré de calabaza', icono: '🎃', nivelRequerido: 6, ingredientes: { calabaza: 2, mantequilla: 1, leche: 1 }, precio: 190 },
+    { id: 'batidoBananoMiel', nombre: 'Batido de banano y miel', icono: '🍌', nivelRequerido: 6, estacion: 'licuadora', ingredientes: { leche: 2, banano: 2, miel: 1 }, precio: 210 },
+    { id: 'tartaManzanaCanela', nombre: 'Tarta de manzana y canela', icono: '🥧', nivelRequerido: 7, estacion: 'horno', ingredientes: { masa: 1, manzana: 2, azucar: 1 }, precio: 250 },
+    { id: 'tamalesCarne', nombre: 'Tamales de maíz con carne', icono: '🫔', nivelRequerido: 8, ingredientes: { masa: 1, maiz: 2, carne: 2 }, precio: 400 }
 ];
 
 // Cuántos platillos pide un NPC según la dificultad de la receta.
