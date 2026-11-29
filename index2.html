@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelPlow - Tienda y Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="ui-panel">
+        <h3>Estadísticas</h3>
+        <div class="stat">💰 Dinero: <span id="txt-money">100</span></div>
+        <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
+        <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
+        <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
+        <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
+        <div class="stat">🍞 Pan: <span id="txt-bread">0</span></div>
+        <div class="stat">🪵 Tablas: <span id="txt-planks">0</span></div>
+        <div class="stat" style="color: #f1c40f; margin-top: 10px; border-top: 1px solid #555; padding-top: 5px;">
+            ⭐ Nivel: <span id="txt-level">1</span> (<span id="txt-xp">0</span>/10 XP)
+        </div>
+    </div>
+
+    <!-- Panel Derecho de Edificios -->
+    <div id="building-panel">
+        <div class="building-icon" onclick="abrirTienda()">
+            <span>🏪</span>
+            <span class="label">Semillas</span>
+        </div>
+        <div class="building-icon" onclick="abrirMercadoP2P()">
+            <span>🤝</span>
+            <span class="label">Mercado P2P</span>
+        </div>
+    </div>
+
+    <div id="npc-panel"></div>
+
+    <!-- Modal NPCs -->
+    <div id="modal-pedido">
+        <h2 id="modal-npc-name">Granjero</h2>
+        <p id="modal-npc-text">Quiero 2 Trigo</p>
+        <button class="btn-entregar" onclick="entregarPedido()">Entregar</button>
+        <button class="btn-cerrar" onclick="cerrarModal()">Cerrar</button>
+    </div>
+
+    <!-- Modal Fabricación -->
+    <div id="modal-fabricacion">
+        <h2 id="modal-fab-titulo">Horno de Panadería</h2>
+        <p id="modal-fab-recipe">Receta: 2 Trigo → 1 Pan</p>
+        <p id="modal-fab-stock">Tienes: 0 Trigo</p>
+        <button class="btn-entregar" onclick="fabricar()">Fabricar</button>
+        <button class="btn-cerrar" onclick="cerrarModalFab()">Cerrar</button>
+    </div>
+
+    <!-- Modal Tienda -->
+    <div id="modal-tienda">
+        <h2>🏪 Tienda de Semillas</h2>
+        <p>Compra semillas para seguir plantando.</p>
+        <div class="shop-item">
+            <span>Semilla de Trigo 🌾 (10 monedas)</span>
+            <button class="btn-comprar" onclick="comprarSemilla('trigo')">Comprar</button>
+        </div>
+        <div class="shop-item">
+            <span>Semilla de Zanahoria 🥕 (15 monedas)</span>
+            <button class="btn-comprar" onclick="comprarSemilla('zanahoria')">Comprar</button>
+        </div>
+        <button class="btn-cerrar" onclick="cerrarTienda()">Cerrar</button>
+    </div>
+
+    <div id="inventory">
+        <div class="inv-item" id="tool-mover" onclick="seleccionarHerramienta('mover')">
+            <span class="icon">✋</span>
+            <span class="name">Mover</span>
+        </div>
+        <div class="inv-item selected" id="tool-parcela" onclick="seleccionarHerramienta('parcela')">
+            <span class="icon">🟫</span>
+            <span class="name">Parcela</span>
+            <span class="count" id="count-parcela">4</span>
+        </div>
+        <div class="inv-item" id="tool-trigo" onclick="seleccionarHerramienta('trigo')">
+            <span class="icon">🌾</span>
+            <span class="name">Trigo</span>
+            <span class="count" id="count-trigo">5</span>
+        </div>
+        <div class="inv-item" id="tool-zanahoria" onclick="seleccionarHerramienta('zanahoria')">
+            <span class="icon">🥕</span>
+            <span class="name">Zanahoria</span>
+            <span class="count" id="count-zanahoria">3</span>
+        </div>
+        <div class="inv-item" id="tool-horno" onclick="seleccionarHerramienta('horno')">
+            <span class="icon">🍞</span>
+            <span class="name">Horno</span>
+            <span class="count" id="count-horno">1</span>
+        </div>
+        <div class="inv-item" id="tool-parrilla" onclick="seleccionarHerramienta('parrilla')">
+            <span class="icon">🍖</span>
+            <span class="name">Parrilla</span>
+            <span class="count" id="count-parrilla">1</span>
+        </div>
+        <div class="inv-item" id="tool-mesa" onclick="seleccionarHerramienta('mesa')">
+            <span class="icon">🪚</span>
+            <span class="name">Mesa</span>
+            <span class="count" id="count-mesa">1</span>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
