@@ -1,7 +1,7 @@
  export const ARBOLES = {
     normal: { 
         nombre: "Árbol", 
-        tiempo: 15000, 
+        tiempo: 1800000, 
         recompensa: "madera", 
         cantidad: 10, 
         icono: "🌲",
@@ -9,7 +9,7 @@
     },
     manzano: { 
         nombre: "Manzano", 
-        tiempo: 25000,
+        tiempo: 2400000,
         recompensa: "manzana", 
         cantidad: 1, 
         icono: "🍎",
@@ -17,7 +17,7 @@
     },
     banano: { 
         nombre: "Banano", 
-        tiempo: 30000,
+        tiempo: 3000000,
         recompensa: "banano", 
         cantidad: 1, 
         icono: "🍌",
@@ -25,7 +25,7 @@
     },
     arandano: { 
         nombre: "Arándano", 
-        tiempo: 20000,
+        tiempo: 2100000,
         recompensa: "arandano", 
         cantidad: 1, 
         icono: "🫐",
@@ -33,7 +33,7 @@
     },
     coco: { 
         nombre: "Coco", 
-        tiempo: 35000,
+        tiempo: 3600000,
         recompensa: "coco", 
         cantidad: 1, 
         icono: "🥥",

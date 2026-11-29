@@ -1,7 +1,7 @@
  export const CULTIVOS = {
     trigo: { 
         nombre: "Trigo", 
-        tiempo: 10000, 
+        tiempo: 240000, 
         precio: 15, 
         costo: 10,
         icono: "🌾", 
@@ -9,7 +9,7 @@
     },
     lechuga: { 
         nombre: "Lechuga", 
-        tiempo: 12000, 
+        tiempo: 300000, 
         precio: 18, 
         costo: 12,
         icono: "🥬", 
@@ -17,7 +17,7 @@
     },
     zanahoria: { 
         nombre: "Zanahoria", 
-        tiempo: 15000, 
+        tiempo: 360000, 
         precio: 25, 
         costo: 15,
         icono: "🥕", 
@@ -25,7 +25,7 @@
     },
     tomate: { 
         nombre: "Tomate", 
-        tiempo: 20000, 
+        tiempo: 480000, 
         precio: 35, 
         costo: 20,
         icono: "🍅", 
@@ -33,7 +33,7 @@
     },
     pepino: { 
         nombre: "Pepino", 
-        tiempo: 22000, 
+        tiempo: 600000, 
         precio: 38, 
         costo: 22,
         icono: "🥒", 
@@ -41,7 +41,7 @@
     },
     maiz: { 
         nombre: "Maíz", 
-        tiempo: 25000, 
+        tiempo: 720000, 
         precio: 45, 
         costo: 25,
         icono: "🌽", 
@@ -49,7 +49,7 @@
     },
     arroz: { 
         nombre: "Arroz", 
-        tiempo: 30000, 
+        tiempo: 840000, 
         precio: 55, 
         costo: 30,
         icono: "🍚", 
@@ -57,7 +57,7 @@
     },
     oregano: { 
         nombre: "Orégano", 
-        tiempo: 35000, 
+        tiempo: 960000, 
         precio: 65, 
         costo: 35,
         icono: "🌿", 
@@ -65,7 +65,7 @@
     },
     fresa: { 
         nombre: "Fresa", 
-        tiempo: 40000, 
+        tiempo: 1080000, 
         precio: 80, 
         costo: 40,
         icono: "🍓", 
@@ -73,7 +73,7 @@
     },
     canaAzucar: { 
         nombre: "Caña de Azúcar", 
-        tiempo: 50000, 
+        tiempo: 1200000, 
         precio: 100, 
         costo: 50,
         icono: "🎋", 
@@ -81,7 +81,7 @@
     },
     calabaza: { 
         nombre: "Calabaza", 
-        tiempo: 70000, 
+        tiempo: 1320000, 
         precio: 150, 
         costo: 70,
         icono: "🎃", 
@@ -89,7 +89,7 @@
     },
     cebolla: { 
         nombre: "Cebolla", 
-        tiempo: 85000, 
+        tiempo: 1500000, 
         precio: 180, 
         costo: 85,
         icono: "🧅", 

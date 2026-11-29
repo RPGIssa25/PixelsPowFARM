@@ -2,7 +2,7 @@ export const ANIMALES = {
     gallina: {
         nombre: "Gallina",
         precio: 50,
-        tiempoProduccion: 30000, // 30 segundos
+        tiempoProduccion: 1800000, // 30 minutos
         producto: "huevo",
         icono: "🐔",
         iconoProducto: "🥚"
@@ -10,7 +10,7 @@ export const ANIMALES = {
     vaca: {
         nombre: "Vaca",
         precio: 100,
-        tiempoProduccion: 45000, // 45 segundos
+        tiempoProduccion: 2700000, // 45 minutos
         producto: "leche",
         icono: "🐄",
         iconoProducto: "🥛"
@@ -18,7 +18,7 @@ export const ANIMALES = {
     cerdo: {
         nombre: "Cerdo",
         precio: 150,
-        tiempoProduccion: 60000, // 60 segundos
+        tiempoProduccion: 3600000, // 60 minutos
         producto: "carne",
         icono: "🐖",
         iconoProducto: "🥩"

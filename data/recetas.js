@@ -83,3 +83,13 @@ export function cantidadPedidoPlato(receta) {
     if (receta.nivelRequerido <= 11) return 3;
     return 4;
 }
+
+// Tiempo que tarda cada platillo en la parrillera (en ms), según su nivel.
+export function duracionCocina(receta) {
+    const minutos = receta.nivelRequerido <= 3 ? 5
+        : receta.nivelRequerido <= 5 ? 10
+        : receta.nivelRequerido <= 7 ? 20
+        : receta.nivelRequerido <= 11 ? 40
+        : 90;
+    return minutos * 60000;
+}

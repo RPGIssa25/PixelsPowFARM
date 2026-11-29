@@ -5,7 +5,7 @@ import { EXPANSIONES } from './data/expansion.js';
 import { ANIMALES } from './data/animales.js';
 import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
-import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato } from './data/recetas.js';
+import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -287,8 +287,10 @@ let cultivosRegados = {};
 let tiemposMina = {}; 
 let arbolesFrutalesVacios = {}; 
 let panalesVacios = {};
-// Un panal lleno (casilla 80) se vuelve a llenar tras este tiempo (en ms) de haber sido cosechado (casilla 81).
-const tiempoRecargaPanal = 30000;
+// Trabajos en curso de cada estación (horno, parrillera, mesa, fundición, molino), por posición de la casilla.
+let trabajosEstaciones = {};
+// Un panal lleno (casilla 80) se vuelve a llenar tras 1 hora (en ms) de haber sido cosechado (casilla 81).
+const tiempoRecargaPanal = 3600000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
 let almacenamientoLocalDisponible = true;
 
@@ -388,6 +390,7 @@ function guardarProgresoLocal() {
             tiemposMina,
             arbolesFrutalesVacios,
             panalesVacios,
+            trabajosEstaciones,
             expansionActual,
             pedidosActivos
         }));
@@ -485,6 +488,13 @@ function cargarProgresoLocal() {
     tiemposMina = restaurarTiempos(progreso.tiemposMina);
     arbolesFrutalesVacios = restaurarTiempos(progreso.arbolesFrutalesVacios);
     panalesVacios = restaurarTiempos(progreso.panalesVacios);
+    if (progreso.trabajosEstaciones && typeof progreso.trabajosEstaciones === 'object') {
+        trabajosEstaciones = Object.fromEntries(Object.entries(progreso.trabajosEstaciones).filter(([, trabajo]) =>
+            trabajo && typeof trabajo.nombre === 'string' && typeof trabajo.icono === 'string' &&
+            typeof trabajo.estacion === 'string' && Number.isFinite(trabajo.fin) &&
+            trabajo.salida && typeof trabajo.salida === 'object'
+        ));
+    }
 
     if (Number.isInteger(progreso.expansionActual)) {
         expansionActual = Math.max(0, Math.min(Object.keys(EXPANSIONES).length, progreso.expansionActual));
@@ -667,166 +677,140 @@ function entregarPedido() {
 
 let fabricacionSeleccionada = null;
 
+const MINUTO = 60000;
+const TITULOS_ESTACION = {
+    horno: 'Horno de Panadería',
+    parrilla: 'Parrillera',
+    mesa: 'Mesa de Carpintería',
+    fundicion: 'Horno de Fundición',
+    molino: 'Molino'
+};
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro' };
+
+// Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
+const RECETAS_ESTACION = {
+    horno: [
+        { id: 'pan', nombre: 'Pan', icono: '🍞', ingredientes: { trigo: 2 }, salida: { pan: 1 }, duracion: 10 * MINUTO }
+    ],
+    mesa: [
+        { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO }
+    ],
+    fundicion: [
+        { id: 'carbon', nombre: 'Carbón', icono: '🪨', ingredientes: { madera: 3 }, salida: { carbon: 1 }, duracion: 20 * MINUTO },
+        { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', ingredientes: { metal: 3 }, salida: { ingoteMetal: 1 }, duracion: 30 * MINUTO },
+        { id: 'ingoteHierro', nombre: 'Lingote de Hierro', icono: '⚙️', ingredientes: { hierro: 3 }, salida: { ingoteHierro: 1 }, duracion: 30 * MINUTO },
+        { id: 'ingoteCobre', nombre: 'Lingote de Cobre', icono: '🔔', ingredientes: { cobre: 3 }, salida: { ingoteCobre: 1 }, duracion: 30 * MINUTO },
+        { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', ingredientes: { oro: 3 }, salida: { ingoteOro: 1 }, duracion: 30 * MINUTO }
+    ],
+    molino: ESTACIONES.molino.recetas.map((receta, indice) => ({
+        id: receta.id,
+        nombre: receta.nombre,
+        icono: receta.icono,
+        ingredientes: receta.ingredientes,
+        salida: { [receta.id]: 1 },
+        duracion: [15, 20, 25][indice] * MINUTO
+    })),
+    parrilla: RECETAS_COCINA.map(receta => ({
+        id: receta.id,
+        nombre: receta.nombre,
+        icono: receta.icono,
+        ingredientes: receta.ingredientes,
+        salida: { [receta.id]: 1 },
+        duracion: duracionCocina(receta),
+        nivelRequerido: receta.nivelRequerido
+    }))
+};
+
+function formatoTiempo(ms) {
+    const minutos = Math.ceil(ms / MINUTO);
+    if (minutos < 60) return `${minutos} min`;
+    const horas = Math.floor(minutos / 60);
+    const resto = minutos % 60;
+    return resto ? `${horas} h ${resto} min` : `${horas} h`;
+}
+
+// Tiempo restante en formato de reloj, por ejemplo 4:59 o 1:02:10.
+function formatoRestante(ms) {
+    const segundos = Math.max(0, Math.ceil(ms / 1000));
+    const horas = Math.floor(segundos / 3600);
+    const minutos = Math.floor((segundos % 3600) / 60);
+    const seg = segundos % 60;
+    const dosDigitos = (n) => String(n).padStart(2, '0');
+    return horas ? `${horas}:${dosDigitos(minutos)}:${dosDigitos(seg)}` : `${minutos}:${dosDigitos(seg)}`;
+}
+
+function nombreRecurso(id) {
+    return NOMBRES_INGREDIENTES[id] || NOMBRES_EXTRA[id] || id;
+}
+
+function estaDesbloqueada(receta) {
+    return receta.nivelRequerido === undefined || estado.nivel >= receta.nivelRequerido;
+}
+
+function llaveEstacion() {
+    return `${fabricacionSeleccionada.fila}-${fabricacionSeleccionada.col}`;
+}
+
 function abrirModalFab(tipo, fila, col) {
-    fabricacionSeleccionada = { tipo, fila, col };
-    const modal = document.getElementById('modal-fabricacion');
-    
-    if (tipo === 'horno') {
-        document.getElementById('modal-fab-titulo').innerText = "Horno de Panadería";
-        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 2 Trigo → 1 Pan";
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo`;
-    } else if (tipo === 'parrilla') {
-        document.getElementById('modal-fab-titulo').innerText = "Parrillera";
-        fabricacionSeleccionada.receta = RECETAS_COCINA.find(receta => receta.nivelRequerido <= estado.nivel)?.id;
-        renderizarRecetasParrilla();
-    } else if (tipo === 'mesa') {
-        document.getElementById('modal-fab-titulo').innerText = "Mesa de Carpintería";
-        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 3 Madera → 1 Tabla";
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera`;
-    } else if (tipo === 'fundicion') {
-        document.getElementById('modal-fab-titulo').innerText = "Horno de Fundición";
-        document.getElementById('modal-fab-recipe').innerHTML = `
-            <div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div>
-            <div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div>
-            <div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>
-            <div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div>
-            <div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>
-        `;
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
-    } else if (tipo === 'molino') {
-        document.getElementById('modal-fab-titulo').innerText = ESTACIONES.molino.nombre;
-        fabricacionSeleccionada.receta = ESTACIONES.molino.recetas[0]?.id;
-        renderizarRecetasMolino();
-    }
-    modal.style.display = 'block';
+    fabricacionSeleccionada = { tipo, fila, col, receta: null };
+    const primera = RECETAS_ESTACION[tipo].find(estaDesbloqueada);
+    fabricacionSeleccionada.receta = primera?.id ?? null;
+    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo];
+    renderizarEstacion();
+    document.getElementById('modal-fabricacion').style.display = 'block';
 }
 
-function renderizarRecetasMolino() {
-    const contenedor = document.getElementById('modal-fab-recipe');
-    contenedor.replaceChildren();
-    const recetaSeleccionada = ESTACIONES.molino.recetas.find(receta => receta.id === fabricacionSeleccionada?.receta);
-
-    ESTACIONES.molino.recetas.forEach(receta => {
-        const opcion = document.createElement('div');
-        opcion.className = `recipe-option${receta.id === recetaSeleccionada?.id ? ' selected' : ''}`;
-        const descripcion = document.createElement('span');
-        const ingredientes = Object.entries(receta.ingredientes)
-            .map(([id, cantidad]) => `${cantidad} ${id === 'maiz' ? 'Maíz' : id[0].toUpperCase() + id.slice(1)}`)
-            .join(' + ');
-        descripcion.textContent = `${receta.icono} ${receta.nombre}: ${ingredientes}`;
-        const boton = document.createElement('button');
-        boton.type = 'button';
-        boton.textContent = 'Seleccionar';
-        boton.addEventListener('click', () => seleccionarRecetaMolino(receta.id));
-        opcion.append(descripcion, boton);
-        contenedor.appendChild(opcion);
-    });
-
-    if (recetaSeleccionada) {
-        const stock = Object.entries(recetaSeleccionada.ingredientes)
-            .map(([id]) => `${id === 'maiz' ? 'Maíz' : id[0].toUpperCase() + id.slice(1)}: ${estado[id]}`)
-            .join(', ');
-        document.getElementById('modal-fab-stock').innerText = `Ingredientes — ${stock}`;
-    } else {
-        document.getElementById('modal-fab-stock').innerText = 'Selecciona una receta.';
-    }
-}
-
-function seleccionarRecetaMolino(idReceta) {
-    if (fabricacionSeleccionada?.tipo !== 'molino' ||
-        !ESTACIONES.molino.recetas.some(receta => receta.id === idReceta)) return;
-    fabricacionSeleccionada.receta = idReceta;
-    renderizarRecetasMolino();
-}
-
-function seleccionarRecetaFundicion(tipo) {
-    fabricacionSeleccionada = { tipo: 'fundicion', receta: tipo };
-    actualizarModalFabStock();
-}
-
-function actualizarModalFabStock() {
-    if (!fabricacionSeleccionada || fabricacionSeleccionada.tipo !== 'fundicion') return;
-    let receta = fabricacionSeleccionada.receta;
-    if (receta === 'carbon') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
-    } else if (receta === 'metal') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
-    } else if (receta === 'hierro') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
-    } else if (receta === 'cobre') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
-    } else if (receta === 'oro') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Oro → 1 Lingote Oro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
-    }
-    document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
-}
-
-function renderizarRecetasParrilla() {
+function renderizarEstacion() {
+    if (!fabricacionSeleccionada) return;
+    const { tipo, receta: idReceta } = fabricacionSeleccionada;
     const contenedor = document.getElementById('modal-fab-recipe');
     contenedor.replaceChildren();
     contenedor.style.maxHeight = '50vh';
     contenedor.style.overflowY = 'auto';
-    const seleccionada = RECETAS_COCINA.find(receta => receta.id === fabricacionSeleccionada?.receta);
+    const seleccionada = RECETAS_ESTACION[tipo].find(receta => receta.id === idReceta);
 
-    RECETAS_COCINA.forEach(receta => {
-        const desbloqueada = estado.nivel >= receta.nivelRequerido;
+    RECETAS_ESTACION[tipo].forEach(receta => {
+        const desbloqueada = estaDesbloqueada(receta);
         const opcion = document.createElement('div');
         opcion.className = `recipe-option${receta.id === seleccionada?.id ? ' selected' : ''}`;
         const descripcion = document.createElement('span');
         const ingredientes = Object.entries(receta.ingredientes)
-            .map(([id, cantidad]) => `${cantidad} ${NOMBRES_INGREDIENTES[id]}`)
+            .map(([id, cantidad]) => `${cantidad} ${nombreRecurso(id)}`)
             .join(' + ');
         descripcion.textContent = desbloqueada
-            ? `${receta.icono} ${receta.nombre}: ${ingredientes}`
+            ? `${receta.icono} ${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`
             : `🔒 Nivel ${receta.nivelRequerido} · ${receta.nombre}`;
         opcion.appendChild(descripcion);
         if (desbloqueada) {
             const boton = document.createElement('button');
             boton.type = 'button';
             boton.textContent = 'Seleccionar';
-            boton.addEventListener('click', () => seleccionarRecetaParrilla(receta.id));
+            boton.addEventListener('click', () => seleccionarReceta(receta.id));
             opcion.appendChild(boton);
         }
         contenedor.appendChild(opcion);
     });
 
-    if (seleccionada) {
+    const trabajo = trabajosEstaciones[llaveEstacion()];
+    const textoStock = document.getElementById('modal-fab-stock');
+    if (trabajo) {
+        textoStock.innerText = `En proceso: ${trabajo.icono} ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`;
+    } else if (seleccionada) {
         const stock = Object.keys(seleccionada.ingredientes)
-            .map(id => `${NOMBRES_INGREDIENTES[id]}: ${estado[id]}`)
+            .map(id => `${nombreRecurso(id)}: ${estado[id]}`)
             .join(', ');
-        document.getElementById('modal-fab-stock').innerText = `Ingredientes — ${stock}`;
+        textoStock.innerText = `Ingredientes — ${stock}`;
     } else {
-        document.getElementById('modal-fab-stock').innerText = 'Selecciona una receta.';
+        textoStock.innerText = 'Selecciona una receta.';
     }
 }
 
-function seleccionarRecetaParrilla(idReceta) {
-    if (fabricacionSeleccionada?.tipo !== 'parrilla') return;
-    const receta = RECETAS_COCINA.find(item => item.id === idReceta);
-    if (!receta || estado.nivel < receta.nivelRequerido) return;
+function seleccionarReceta(idReceta) {
+    if (!fabricacionSeleccionada) return;
+    const receta = RECETAS_ESTACION[fabricacionSeleccionada.tipo].find(item => item.id === idReceta);
+    if (!receta || !estaDesbloqueada(receta)) return;
     fabricacionSeleccionada.receta = idReceta;
-    renderizarRecetasParrilla();
-}
-
-function cocinarPlato(idReceta) {
-    const receta = RECETAS_COCINA.find(item => item.id === idReceta);
-    if (!receta) return;
-    if (estado.nivel < receta.nivelRequerido) {
-        notificar(`Necesitas nivel ${receta.nivelRequerido} para cocinar ${receta.nombre}.`);
-        return;
-    }
-    const faltantes = Object.entries(receta.ingredientes)
-        .filter(([id, cantidad]) => estado[id] < cantidad)
-        .map(([id, cantidad]) => `${cantidad} ${NOMBRES_INGREDIENTES[id]}`);
-    if (faltantes.length > 0) {
-        notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
-        return;
-    }
-    Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
-    estado[receta.id] += 1;
-    ganarXPHabilidad('cocina', 'cocinar');
-    actualizarUI();
-    renderizarRecetasParrilla();
+    renderizarEstacion();
 }
 
 function cerrarModalFab() {
@@ -834,72 +818,78 @@ function cerrarModalFab() {
     fabricacionSeleccionada = null;
 }
 
+// Empieza a preparar la receta elegida. Los ingredientes se gastan al empezar.
 function fabricar() {
     if (!fabricacionSeleccionada) return;
-    const { tipo, receta } = fabricacionSeleccionada;
-    if (tipo === 'parrilla') {
-        cocinarPlato(receta);
+    const { tipo, fila, col, receta: idReceta } = fabricacionSeleccionada;
+    const llave = `${fila}-${col}`;
+    const receta = RECETAS_ESTACION[tipo].find(item => item.id === idReceta);
+    if (!receta) return;
+
+    const trabajo = trabajosEstaciones[llave];
+    if (trabajo) {
+        notificar(`Esta estación está ocupada con ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`);
         return;
     }
-    let exito = false;
-
-    if (tipo === 'horno') {
-        if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; }
-        else { notificar("Necesitas 2 Trigo."); }
-    } else if (tipo === 'mesa') {
-        if (estado.madera >= 3) { estado.madera -= 3; estado.tablas += 1; exito = true; } 
-        else { notificar("Necesitas 3 Madera."); }
-    } else if (tipo === 'fundicion') {
-        if (receta === 'carbon') {
-            if (estado.madera >= 3) { estado.madera -= 3; estado.carbon += 1; exito = true; } 
-            else { notificar("Necesitas 3 Madera."); }
-        } else if (receta === 'metal') {
-            if (estado.metal >= 3) { estado.metal -= 3; estado.ingoteMetal += 1; exito = true; } 
-            else { notificar("Necesitas 3 Metal."); }
-        } else if (receta === 'hierro') {
-            if (estado.hierro >= 3) { estado.hierro -= 3; estado.ingoteHierro += 1; exito = true; } 
-            else { notificar("Necesitas 3 Hierro."); }
-        } else if (receta === 'cobre') {
-            if (estado.cobre >= 3) { estado.cobre -= 3; estado.ingoteCobre = (estado.ingoteCobre || 0) + 1; exito = true; } 
-            else { notificar("Necesitas 3 Cobre."); }
-        } else if (receta === 'oro') {
-            if (estado.oro >= 3) { estado.oro -= 3; estado.ingoteOro = (estado.ingoteOro || 0) + 1; exito = true; } 
-            else { notificar("Necesitas 3 Oro."); }
-        }
-    } else if (tipo === 'molino') {
-        const recetaMolino = ESTACIONES.molino.recetas.find(item => item.id === receta);
-        if (!recetaMolino) return;
-        const tieneIngredientes = Object.entries(recetaMolino.ingredientes)
-            .every(([ingrediente, cantidad]) => estado[ingrediente] >= cantidad);
-        if (tieneIngredientes) {
-            Object.entries(recetaMolino.ingredientes).forEach(([ingrediente, cantidad]) => {
-                estado[ingrediente] -= cantidad;
-            });
-            estado[recetaMolino.id] += 1;
-            exito = true;
-        } else {
-            const faltantes = Object.entries(recetaMolino.ingredientes)
-                .filter(([ingrediente, cantidad]) => estado[ingrediente] < cantidad)
-                .map(([ingrediente, cantidad]) => `${cantidad} ${ingrediente === 'maiz' ? 'Maíz' : ingrediente}`);
-            notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
-        }
+    if (!estaDesbloqueada(receta)) {
+        notificar(`Necesitas nivel ${receta.nivelRequerido} para preparar ${receta.nombre}.`);
+        return;
+    }
+    const faltantes = Object.entries(receta.ingredientes)
+        .filter(([id, cantidad]) => estado[id] < cantidad)
+        .map(([id, cantidad]) => `${cantidad} ${nombreRecurso(id)}`);
+    if (faltantes.length > 0) {
+        notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
+        return;
     }
 
-    if (exito) {
-        if (tipo === 'horno' || tipo === 'parrilla') {
-            ganarXPHabilidad('cocina', 'cocinar');
-        } else if (tipo === 'mesa') {
-            ganarXPHabilidad('carpinteria', 'fabricar');
-        }
+    Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
+    trabajosEstaciones[llave] = {
+        tipo,
+        nombre: receta.nombre,
+        icono: receta.icono,
+        salida: receta.salida,
+        estacion: TITULOS_ESTACION[tipo],
+        fin: Date.now() + receta.duracion
+    };
+    notificar(`¡Empezó a preparar ${receta.nombre}! Estará listo en ${formatoTiempo(receta.duracion)}.`);
+    actualizarUI();
+    renderizarEstacion();
+}
+
+// Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
+function procesarTrabajos() {
+    const ahora = Date.now();
+    Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
+        if (ahora < trabajo.fin) return;
+        Object.entries(trabajo.salida).forEach(([id, cantidad]) => {
+            estado[id] = (estado[id] || 0) + cantidad;
+        });
+        delete trabajosEstaciones[llave];
+        notificar(`¡${trabajo.nombre} listo en tu ${trabajo.estacion}!`);
         actualizarUI();
-        if (tipo === 'fundicion') {
-            actualizarModalFabStock();
-        } else if (tipo === 'molino') {
-            renderizarRecetasMolino();
-        } else {
-            cerrarModalFab();
-        }
-    }
+    });
+}
+
+// Muestra el tiempo que falta sobre cada estación que está trabajando.
+function dibujarTemporizadoresEstaciones() {
+    const anchoMapa = COLUMNAS * TAMANO_CUADRO;
+    const altoMapa = FILAS * TAMANO_CUADRO;
+    const offsetX = (canvas.width - anchoMapa) / 2;
+    const offsetY = (canvas.height - altoMapa) / 2 + 30;
+
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
+        const [fila, col] = llave.split('-').map(Number);
+        const x = offsetX + col * TAMANO_CUADRO;
+        const y = offsetY + fila * TAMANO_CUADRO;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.fillRect(x + 2, y + TAMANO_CUADRO - 14, TAMANO_CUADRO - 4, 12);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(formatoRestante(trabajo.fin - Date.now()), x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO - 8);
+    });
 }
 
 function abrirTienda() {
@@ -1569,6 +1559,7 @@ canvas.addEventListener('mousedown', (e) => {
                         if (tiemposTocon[llaveVieja]) { tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja]; delete tiemposTocon[llaveVieja]; }
                         if (cultivosRegados[llaveVieja]) { cultivosRegados[llaveNueva] = true; delete cultivosRegados[llaveVieja]; }
                         if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
+                        if (trabajosEstaciones[llaveVieja]) { trabajosEstaciones[llaveNueva] = trabajosEstaciones[llaveVieja]; delete trabajosEstaciones[llaveVieja]; }
                         if (arbolesFrutalesVacios[llaveVieja]) { arbolesFrutalesVacios[llaveNueva] = arbolesFrutalesVacios[llaveVieja]; delete arbolesFrutalesVacios[llaveVieja]; }
                         objetoMoviendose = null;
                     } else { notificar("Solo puedes mover a pasto vacío."); }
@@ -1875,7 +1866,9 @@ function actualizarUI() {
 }
 
 function gameLoop() {
+    procesarTrabajos();
     dibujar();
+    dibujarTemporizadoresEstaciones();
     requestAnimationFrame(gameLoop);
 }
 
@@ -1892,7 +1885,6 @@ Object.assign(window, {
     comprarSemilla,
     cerrarTienda,
     seleccionarHerramienta,
-    seleccionarRecetaFundicion,
     abrirMochila,
     cerrarMochila,
     abrirPerfil,
