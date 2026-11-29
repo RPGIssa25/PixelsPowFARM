@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Herramientas y Fundición</title>
+    <title>PixelPlow - Minería</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,6 +15,7 @@
         <div class="stat">💰 Dinero: <span id="txt-money">100</span></div>
         <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
         <div class="stat">🪨 Carbón: <span id="txt-charcoal">0</span></div>
+        <div class="stat">⛏️ Metal: <span id="txt-metal">0</span></div>
         <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
         <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
         <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
@@ -71,6 +72,10 @@
         <div class="inv-item" id="tool-mover" onclick="seleccionarHerramienta('mover')">
             <span class="icon">✋</span>
             <span class="name">Mover</span>
+        </div>
+        <div class="inv-item" id="tool-pico" onclick="seleccionarHerramienta('pico')">
+            <span class="icon">⛏️</span>
+            <span class="name">Pico</span>
         </div>
         <div class="inv-item" id="tool-hacha" onclick="seleccionarHerramienta('hacha')">
             <span class="icon">🪓</span>
