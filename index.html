@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Fase 2</title>
+    <title>PixelPlow - Expansión</title>
     <style>
         body {
             margin: 0;
@@ -26,6 +26,7 @@
             padding: 15px;
             border-radius: 8px;
             pointer-events: none;
+            z-index: 10;
         }
         #ui-panel h3 {
             margin: 0 0 10px 0;
@@ -33,10 +34,7 @@
             border-bottom: 1px solid #555;
             padding-bottom: 5px;
         }
-        .stat {
-            margin-bottom: 5px;
-            font-size: 14px;
-        }
+        .stat { margin-bottom: 5px; font-size: 14px; }
         #inventory {
             position: absolute;
             bottom: 20px;
@@ -49,6 +47,7 @@
             gap: 10px;
             flex-wrap: wrap;
             justify-content: center;
+            z-index: 10;
         }
         .inv-item {
             width: 70px;
@@ -66,9 +65,7 @@
             text-align: center;
             padding: 5px;
         }
-        .inv-item:hover {
-            background: #a06b35;
-        }
+        .inv-item:hover { background: #a06b35; }
         .inv-item.selected {
             border-color: #f1c40f;
             box-shadow: 0 0 10px #f1c40f;
@@ -110,9 +107,6 @@
     </div>
 
     <script>
-        // ==========================================
-        // CONFIGURACIÓN Y ESTADO
-        // ==========================================
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         
@@ -134,10 +128,10 @@
         const FILAS = 12;
         const COLUMNAS = 20;
         
-        // Matriz del mapa. 
-        // 0 = pasto, 1 = parcela vacía, 2 = árbol, 
-        // 10 = trigo creciendo, 11 = trigo listo, 
-        // 20 = zanahoria creciendo, 21 = zanahoria lista.
+        // 0=pasto, 1=parcela vacía, 2=árbol, 
+        // 10=trigo creciendo, 11=trigo listo, 20=zanahoria creciendo, 21=zanahoria lista
+        // 99 = Caja de venta
+        // 88 = Niebla (bloqueada)
         let mapa = [];
         for (let f = 0; f < FILAS; f++) {
             let fila = [];
@@ -147,35 +141,52 @@
             mapa.push(fila);
         }
 
-        // Tiempos de crecimiento (en milisegundos)
-        const tiempoCrecimiento = {
-            trigo: 5000,     // 5 segundos
-            zanahoria: 8000  // 8 segundos
-        };
+        // Llenar todo de niebla inicialmente
+        for (let f = 0; f < FILAS; f++) {
+            for (let c = 0; c < COLUMNAS; c++) {
+                mapa[f][c] = 88;
+            }
+        }
 
-        // Colocar 4 árboles
-        mapa[2][3] = 2;
-        mapa[5][15] = 2;
-        mapa[8][5] = 2;
-        mapa[10][18] = 2;
+        // Desbloquear la ZONA INICIAL (un cuadrado de 6x6 en el medio)
+        const zonaInicioFila = 3;
+        const zonaInicioCol = 6;
+        for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
+            for (let c = zonaInicioCol; c < zonaInicioCol + 6; c++) {
+                mapa[f][c] = 0; // Poner pasto
+            }
+        }
 
-        // Guardamos el momento en que se plantó cada cultivo
+        // Colocar 4 árboles en la zona inicial
+        mapa[4][7] = 2;
+        mapa[6][9] = 2;
+        mapa[5][6] = 2;
+        mapa[7][8] = 2;
+        
+        // Colocar la caja de venta en la zona inicial
+        mapa[5][10] = 99;
+
+        // Definir la zona a expandir (la niebla de la derecha)
+        const expansionFila = 3;
+        const expansionCol = 12;
+        const expansionFilas = 6;
+        const expansionCols = 6;
+        
+        // Poner el botón de expandir en el medio de esa niebla
+        const btnExpandirFila = expansionFila + Math.floor(expansionFilas / 2);
+        const btnExpandirCol = expansionCol + Math.floor(expansionCols / 2);
+        mapa[btnExpandirFila][btnExpandirCol] = 77; // 77 = Botón de expandir
+
+        const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000 };
         let tiemposPlantado = {};
-
         let herramientaSeleccionada = "parcela";
 
-        // ==========================================
-        // LÓGICA DE SELECCIÓN
-        // ==========================================
         function seleccionarHerramienta(herramienta) {
             document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
             document.getElementById('tool-' + herramienta).classList.add('selected');
             herramientaSeleccionada = herramienta;
         }
 
-        // ==========================================
-        // DIBUJADO
-        // ==========================================
         function dibujar() {
             ctx.fillStyle = "#2c3e50";
             ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -189,60 +200,56 @@
                 for (let c = 0; c < COLUMNAS; c++) {
                     let x = offsetX + (c * TAMANO_CUADRO);
                     let y = offsetY + (f * TAMANO_CUADRO);
-                    
                     let tipo = mapa[f][c];
 
-                    // Fondo del cuadro
-                    if (tipo === 1 || tipo >= 10) {
-                        ctx.fillStyle = "#6d4c41"; // Tierra (parcela o cultivo)
+                    // Dibujar fondo
+                    if (tipo === 88) {
+                        ctx.fillStyle = "#1a1a2e"; // Niebla oscura
+                    } else if (tipo === 1 || tipo >= 10) {
+                        ctx.fillStyle = "#6d4c41"; // Tierra
                     } else {
                         ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342"; // Pasto
                     }
                     ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                    ctx.strokeStyle = "rgba(0,0,0,0.1)";
+                    
+                    // Borde
+                    ctx.strokeStyle = "rgba(0,0,0,0.2)";
                     ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
-                    // Dibujar elementos según el tipo
+                    // Dibujar elementos
                     if (tipo === 2) {
-                        // Árbol
-                        ctx.fillStyle = "#5d4037";
-                        ctx.fillRect(x + 15, y + 20, 10, 20);
-                        ctx.fillStyle = "#2e7d32";
-                        ctx.beginPath();
-                        ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = "#388e3c";
-                        ctx.beginPath();
-                        ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2);
-                        ctx.fill();
+                        ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                        ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                     } 
+                    else if (tipo === 99) {
+                        ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
+                        ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.fillText("$", x + 20, y + 20);
+                    }
+                    else if (tipo === 77) {
+                        // Botón de expandir
+                        ctx.fillStyle = "rgba(241, 196, 15, 0.8)";
+                        ctx.fillRect(x + 5, y + 5, 30, 30);
+                        ctx.fillStyle = "#000";
+                        ctx.font = "bold 16px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.fillText("🔒", x + 20, y + 20);
+                    }
                     else if (tipo === 10) {
-                        // Trigo creciendo
                         let progreso = calcularProgreso(f, c, "trigo");
-                        ctx.fillStyle = "#a5d6a7";
-                        ctx.fillRect(x + 10, y + 10, 20, 20 * progreso); // Crece hacia arriba
+                        ctx.fillStyle = "#a5d6a7"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
                     }
                     else if (tipo === 11) {
-                        // Trigo listo (amarillo)
-                        ctx.fillStyle = "#f1c40f";
-                        ctx.fillRect(x + 10, y + 10, 20, 20);
-                        ctx.fillStyle = "#e67e22";
-                        ctx.fillRect(x + 15, y + 15, 10, 10);
+                        ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20);
+                        ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10);
                     }
                     else if (tipo === 20) {
-                        // Zanahoria creciendo
                         let progreso = calcularProgreso(f, c, "zanahoria");
-                        ctx.fillStyle = "#81c784";
-                        ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
+                        ctx.fillStyle = "#81c784"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
                     }
                     else if (tipo === 21) {
-                        // Zanahoria lista (naranja)
-                        ctx.fillStyle = "#e67e22";
-                        ctx.beginPath();
-                        ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.fillStyle = "#2e7d32";
-                        ctx.fillRect(x + 18, y + 8, 4, 8);
+                        ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8);
                     }
                 }
             }
@@ -253,13 +260,9 @@
             if (!tiemposPlantado[llave]) return 0;
             let transcurrido = Date.now() - tiemposPlantado[llave];
             let total = tiempoCrecimiento[tipo];
-            let progreso = transcurrido / total;
-            return Math.min(progreso, 1); // Máximo 100%
+            return Math.min(transcurrido / total, 1);
         }
 
-        // ==========================================
-        // CONTROLES DEL RATÓN
-        // ==========================================
         canvas.addEventListener('mousedown', (e) => {
             const rect = canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
@@ -276,67 +279,75 @@
             if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
                 let tipoActual = mapa[fila][col];
 
-                // CLIC IZQUIERDO: Colocar parcela o plantar
-                if (e.button === 0) {
-                    if (herramientaSeleccionada === "parcela" && estado.parcelas > 0) {
-                        if (tipoActual === 0) {
-                            mapa[fila][col] = 1;
-                            estado.parcelas--;
+                // Lógica del botón de expandir
+                if (e.button === 0 && tipoActual === 77) {
+                    if (estado.madera >= 20) {
+                        if (confirm("¿Quieres gastar 20 de Madera para expandir la granja?")) {
+                            estado.madera -= 20;
+                            
+                            // Quitar la niebla de la zona derecha
+                            for (let f = expansionFila; f < expansionFila + expansionFilas; f++) {
+                                for (let c = expansionCol; c < expansionCol + expansionCols; c++) {
+                                    mapa[f][c] = 0; // Pasto
+                                }
+                            }
+                            // Añadir un árbol nuevo como recompensa
+                            mapa[expansionFila + 2][expansionCol + 2] = 2;
+                            
+                            // Quitar el botón
+                            mapa[btnExpandirFila][btnExpandirCol] = 0;
+                            
                             actualizarUI();
+                            alert("¡Granja expandida! Has obtenido una nueva zona y un árbol.");
                         }
-                    } 
-                    else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0) {
-                        if (tipoActual === 1) {
-                            mapa[fila][col] = 10;
-                            tiemposPlantado[fila + "-" + col] = Date.now();
-                            estado.semillasTrigo--;
-                            actualizarUI();
-                        }
+                    } else {
+                        alert("No tienes suficiente madera. Necesitas 20 y tienes " + estado.madera + ".");
                     }
-                    else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0) {
-                        if (tipoActual === 1) {
-                            mapa[fila][col] = 20;
-                            tiemposPlantado[fila + "-" + col] = Date.now();
-                            estado.semillasZanahoria--;
+                    return;
+                }
+
+                // Lógica normal de juego (si no es el botón)
+                if (e.button === 0) {
+                    if (tipoActual === 99) {
+                        // Venta
+                        if (estado.trigo > 0 || estado.zanahoria > 0) {
+                            let ganancia = 0;
+                            if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
+                            if (estado.zanahoria > 0) { ganancia += estado.zanahoria * 25; estado.zanahoria = 0; }
+                            estado.dinero += ganancia;
+                            alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                             actualizarUI();
-                        }
+                        } else { alert("No tienes nada para vender."); }
+                        return;
+                    }
+
+                    if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) {
+                        mapa[fila][col] = 1; estado.parcelas--; actualizarUI();
+                    } 
+                    else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) {
+                        mapa[fila][col] = 10; tiemposPlantado[fila + "-" + col] = Date.now();
+                        estado.semillasTrigo--; actualizarUI();
+                    }
+                    else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) {
+                        mapa[fila][col] = 20; tiemposPlantado[fila + "-" + col] = Date.now();
+                        estado.semillasZanahoria--; actualizarUI();
                     }
                 } 
-                // CLIC DERECHO: Talar o Cosechar
                 else if (e.button === 2) {
                     if (tipoActual === 2) {
-                        mapa[fila][col] = 0;
-                        estado.madera += 5;
-                        actualizarUI();
+                        mapa[fila][col] = 0; estado.madera += 5; actualizarUI();
                     }
                     else if (tipoActual === 10) {
-                        // Trigo creciendo -> verificar si ya está listo
-                        let progreso = calcularProgreso(fila, col, "trigo");
-                        if (progreso >= 1) {
-                            mapa[fila][col] = 11;
-                            actualizarUI();
-                        }
+                        if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
                     }
                     else if (tipoActual === 11) {
-                        // Cosechar trigo
-                        mapa[fila][col] = 1;
-                        estado.trigo += 1;
-                        delete tiemposPlantado[fila + "-" + col];
-                        actualizarUI();
+                        mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; actualizarUI();
                     }
                     else if (tipoActual === 20) {
-                        let progreso = calcularProgreso(fila, col, "zanahoria");
-                        if (progreso >= 1) {
-                            mapa[fila][col] = 21;
-                            actualizarUI();
-                        }
+                        if (calcularProgreso(fila, col, "zanahoria") >= 1) { mapa[fila][col] = 21; actualizarUI(); }
                     }
                     else if (tipoActual === 21) {
-                        // Cosechar zanahoria
-                        mapa[fila][col] = 1;
-                        estado.zanahoria += 1;
-                        delete tiemposPlantado[fila + "-" + col];
-                        actualizarUI();
+                        mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; actualizarUI();
                     }
                 }
             }
@@ -344,9 +355,6 @@
 
         canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-        // ==========================================
-        // ACTUALIZACIÓN DE UI Y BUCLE
-        // ==========================================
         function actualizarUI() {
             document.getElementById('txt-money').innerText = estado.dinero;
             document.getElementById('txt-wood').innerText = estado.madera;
@@ -357,11 +365,6 @@
             document.getElementById('count-parcela').innerText = estado.parcelas;
             document.getElementById('count-trigo').innerText = estado.semillasTrigo;
             document.getElementById('count-zanahoria').innerText = estado.semillasZanahoria;
-
-            // Deseleccionar si no hay recursos
-            if (estado.parcelas === 0 && herramientaSeleccionada === "parcela") {
-                seleccionarHerramienta(null);
-            }
         }
 
         function gameLoop() {
