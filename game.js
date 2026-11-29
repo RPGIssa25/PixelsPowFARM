@@ -680,5 +680,18 @@ function gameLoop() {
     requestAnimationFrame(gameLoop);
 }
 
+Object.assign(window, {
+    abrirTienda,
+    abrirMercadoP2P,
+    entregarPedido,
+    cerrarModal,
+    fabricar,
+    cerrarModalFab,
+    comprarSemilla,
+    cerrarTienda,
+    seleccionarHerramienta,
+    seleccionarRecetaFundicion
+});
+
 actualizarUI();
 gameLoop();

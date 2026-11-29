@@ -33,7 +33,7 @@
 /* --- PANEL DE NPCs CORREGIDO --- */
 #npc-panel {
     position: absolute;
-    top: 380px; /* Bajamos el panel para que no choque con las estadísticas */
+    top: 400px;
     left: 10px;
     display: flex;
     flex-direction: column;
