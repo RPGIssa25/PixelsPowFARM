@@ -106,7 +106,8 @@ let estado = {
     hornos: 1,
     parrillas: 1,
     mesas: 1,
-    fundiciones: 1
+    fundiciones: 1,
+    pedidosEntregados: 0
 };
 // Cada platillo es un producto más del inventario; se inicializa en 0 para que se guarde y se cargue.
 RECETAS_COCINA.forEach(receta => { estado[receta.id] = 0; });
@@ -327,6 +328,8 @@ const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "
 const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
 
 let contadorPedidos = 0;
+// Cuántos NPC pueden estar pidiendo al mismo tiempo.
+const PEDIDOS_SIMULTANEOS = 4;
 
 // Expansión que hay que completar para que un producto pueda salir de la granja (árbol frutal o mina).
 // Los cultivos, animales, madera, trigo y lo que se fabrica con eso siempre están disponibles.
@@ -363,6 +366,10 @@ function pedidoDisponible(pedido) {
 }
 
 function generarPedido() {
+    // Cada 5 pedidos entregados la recompensa sube 15% (máximo x3). Cada 10 pide una unidad más (máximo +2).
+    const entregados = estado.pedidosEntregados || 0;
+    const multiplicador = Math.min(3, 1 + Math.floor(entregados / 5) * 0.15);
+    const extraCantidad = Math.min(2, Math.floor(entregados / 10));
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
     const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
     const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel && recetaDisponible(receta));
@@ -373,23 +380,24 @@ function generarPedido() {
         const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
         const lista = recientes.length > 0 ? recientes : platosDisponibles;
         const receta = lista[Math.floor(Math.random() * lista.length)];
-        const cantidad = cantidadPedidoPlato(receta);
+        const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
         pedido = {
             tipo: receta.id,
             producto: receta.nombre,
             icono: receta.icono,
             cantidad,
-            recompensa: Math.round(receta.precio * 1.5 * cantidad)
+            recompensa: Math.round(receta.precio * 1.5 * cantidad * multiplicador)
         };
     } else {
         const tiposDisponibles = tiposDePedido.filter(tipo => productoDisponible(tipo.id));
         const tipoAleatorio = tiposDisponibles[Math.floor(Math.random() * tiposDisponibles.length)];
+        const cantidad = tipoAleatorio.cantidad + extraCantidad;
         pedido = {
             tipo: tipoAleatorio.id,
             producto: tipoAleatorio.nombre,
             icono: tipoAleatorio.icono,
-            cantidad: tipoAleatorio.cantidad,
-            recompensa: tipoAleatorio.recompensa
+            cantidad,
+            recompensa: Math.round(tipoAleatorio.recompensa * multiplicador * (cantidad / tipoAleatorio.cantidad))
         };
     }
 
@@ -663,8 +671,7 @@ async function intentarExpandirGranja() {
 }
 
 sincronizarTerrenoExpandido();
-if (!progresoLocalCargado || pedidosActivos.length === 0) {
-    pedidosActivos.push(generarPedido());
+while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
     pedidosActivos.push(generarPedido());
 }
 pedidosActivos = pedidosActivos.map(pedido => (pedidoDisponible(pedido) ? pedido : generarPedido()));
@@ -710,7 +717,9 @@ function entregarPedido() {
     else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
-        estado.dinero += pedidoSeleccionado.recompensa; registrarMision('pedido');
+        estado.dinero += pedidoSeleccionado.recompensa;
+        estado.pedidosEntregados = (estado.pedidosEntregados || 0) + 1;
+        registrarMision('pedido');
         ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
         pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
         pedidosActivos.push(generarPedido());
