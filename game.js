@@ -1,4 +1,4 @@
-const canvas = document.getElementById('gameCanvas');
+ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 canvas.width = window.innerWidth;
@@ -9,6 +9,7 @@ const TAMANO_CUADRO = 40;
 let estado = {
     dinero: 100,
     madera: 0,
+    carbon: 0,
     parcelas: 4,
     semillasTrigo: 5,
     semillasZanahoria: 3,
@@ -20,7 +21,8 @@ let estado = {
     xp: 0,
     hornos: 1,
     parrillas: 1,
-    mesas: 1
+    mesas: 1,
+    fundiciones: 1
 };
 
 const FILAS = 12;
@@ -30,12 +32,11 @@ let mapa = [];
 for (let f = 0; f < FILAS; f++) {
     let fila = [];
     for (let c = 0; c < COLUMNAS; c++) {
-        fila.push(88); // Agua
+        fila.push(88);
     }
     mapa.push(fila);
 }
 
-// Zona inicial
 const zonaInicioFila = 3;
 const zonaInicioCol = 6;
 for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
@@ -44,14 +45,12 @@ for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
     }
 }
 
-// Árboles y caja de venta
 mapa[4][7] = 2;
 mapa[6][9] = 2;
 mapa[5][6] = 2;
 mapa[7][8] = 2;
 mapa[5][10] = 99;
 
-// Botón de expansión
 const expansionFila = 4;
 const expansionCol = 13;
 mapa[expansionFila][expansionCol] = 77;
@@ -62,7 +61,6 @@ let tiemposTocon = {};
 let herramientaSeleccionada = "parcela";
 let objetoMoviendose = null;
 
-// --- SISTEMA DE NPCs ---
 let pedidosActivos = [];
 let pedidoSeleccionado = null;
 
@@ -81,7 +79,6 @@ function generarPedido() {
     const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
     const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
-    
     return {
         id: Date.now(),
         tipo: tipoAleatorio.id,
@@ -147,7 +144,6 @@ pedidosActivos.push(generarPedido());
 pedidosActivos.push(generarPedido());
 actualizarNPCs();
 
-// --- FABRICACIÓN ---
 let fabricacionSeleccionada = null;
 
 function abrirModalFab(tipo, fila, col) {
@@ -166,6 +162,10 @@ function abrirModalFab(tipo, fila, col) {
         document.getElementById('modal-fab-titulo').innerText = "Mesa de Carpintería";
         document.getElementById('modal-fab-recipe').innerText = "Receta: 3 Madera → 1 Tabla";
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera`;
+    } else if (tipo === 'fundicion') {
+        document.getElementById('modal-fab-titulo').innerText = "Horno de Fundición";
+        document.getElementById('modal-fab-recipe').innerText = "Receta: 3 Madera → 1 Carbón Vegetal";
+        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera`;
     }
     modal.style.display = 'block';
 }
@@ -181,66 +181,54 @@ function fabricar() {
     let exito = false;
 
     if (tipo === 'horno') {
-        if (estado.trigo >= 2) {
-            estado.trigo -= 2;
-            estado.pan += 1;
-            exito = true;
-        } else { alert("Necesitas 2 Trigo."); }
+        if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; } 
+        else { alert("Necesitas 2 Trigo."); }
     } else if (tipo === 'parrilla') {
-        if (estado.zanahoria >= 1 && estado.madera >= 1) {
-            estado.zanahoria -= 1;
-            estado.madera -= 1;
-            alert("¡Has asado una carne simulada!");
-            exito = true;
-        } else { alert("Necesitas 1 Zanahoria y 1 Madera."); }
+        if (estado.zanahoria >= 1 && estado.madera >= 1) { estado.zanahoria -= 1; estado.madera -= 1; exito = true; alert("¡Has asado una carne!"); } 
+        else { alert("Necesitas 1 Zanahoria y 1 Madera."); }
     } else if (tipo === 'mesa') {
-        if (estado.madera >= 3) {
-            estado.madera -= 3;
-            estado.tablas += 1;
-            exito = true;
-        } else { alert("Necesitas 3 Madera."); }
+        if (estado.madera >= 3) { estado.madera -= 3; estado.tablas += 1; exito = true; } 
+        else { alert("Necesitas 3 Madera."); }
+    } else if (tipo === 'fundicion') {
+        if (estado.madera >= 3) { estado.madera -= 3; estado.carbon += 1; exito = true; } 
+        else { alert("Necesitas 3 Madera."); }
     }
 
     if (exito) {
         actualizarUI();
         cerrarModalFab();
-        alert("¡Fabricación exitosa!");
+        if (tipo !== 'parrilla') alert("¡Fabricación exitosa!");
     }
 }
 
-// --- TIENDA Y MERCADO P2P ---
-function abrirTienda() {
-    document.getElementById('modal-tienda').style.display = 'block';
-}
-function cerrarTienda() {
-    document.getElementById('modal-tienda').style.display = 'none';
-}
+function abrirTienda() { document.getElementById('modal-tienda').style.display = 'block'; }
+function cerrarTienda() { document.getElementById('modal-tienda').style.display = 'none'; }
+
 function comprarSemilla(tipo) {
     if (tipo === 'trigo') {
-        if (estado.dinero >= 10) {
-            estado.dinero -= 10;
-            estado.semillasTrigo += 1;
-            actualizarUI();
-            alert("¡Has comprado 1 semilla de Trigo!");
-        } else { alert("Necesitas 10 monedas."); }
+        if (estado.dinero >= 10) { estado.dinero -= 10; estado.semillasTrigo += 1; actualizarUI(); alert("¡Has comprado 1 semilla de Trigo!"); } 
+        else { alert("Necesitas 10 monedas."); }
     } else if (tipo === 'zanahoria') {
-        if (estado.dinero >= 15) {
-            estado.dinero -= 15;
-            estado.semillasZanahoria += 1;
-            actualizarUI();
-            alert("¡Has comprado 1 semilla de Zanahoria!");
-        } else { alert("Necesitas 15 monedas."); }
+        if (estado.dinero >= 15) { estado.dinero -= 15; estado.semillasZanahoria += 1; actualizarUI(); alert("¡Has comprado 1 semilla de Zanahoria!"); } 
+        else { alert("Necesitas 15 monedas."); }
     }
 }
+
 function abrirMercadoP2P() {
-    alert("El Mercado P2P estará disponible próximamente. ¡Sigue jugando para desbloquearlo!");
+    alert("El Mercado P2P estará disponible próximamente.");
 }
 
-// --- LÓGICA PRINCIPAL ---
 function seleccionarHerramienta(herramienta) {
     document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
     document.getElementById('tool-' + herramienta).classList.add('selected');
     herramientaSeleccionada = herramienta;
+    
+    // Cambiar el cursor según la herramienta
+    if (herramienta === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
+    else if (herramienta === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
+    else if (herramienta === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
+    else canvas.style.cursor = "crosshair";
+
     if (herramienta !== 'mover' && objetoMoviendose) {
         objetoMoviendose = null;
     }
@@ -280,73 +268,45 @@ function dibujar() {
                 ctx.fillStyle = "#3498db";
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
                 ctx.strokeStyle = "rgba(255,255,255,0.2)";
-                ctx.beginPath();
-                ctx.moveTo(x + 10, y + 20);
-                ctx.lineTo(x + 30, y + 20);
-                ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 30, y + 20); ctx.stroke();
             } else if (tipo === 77) {
-                ctx.fillStyle = "#d4b483";
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "#8b5a2b";
-                ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.fillStyle = "#2e7d32";
-                ctx.font = "bold 24px Arial";
-                ctx.textAlign = "center";
-                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#d4b483"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.strokeStyle = "#8b5a2b"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.fillStyle = "#2e7d32"; ctx.font = "bold 24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                 ctx.fillText("+", x + 20, y + 20);
             } else {
-                if (tipo === 1 || tipo >= 10) {
-                    ctx.fillStyle = "#6d4c41";
-                } else if (tipo >= 50 && tipo <= 52) {
-                    ctx.fillStyle = "#8d6e63";
-                } else {
-                    ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
-                }
+                if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
+                else if (tipo >= 50 && tipo <= 53) ctx.fillStyle = "#8d6e63";
+                else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "rgba(0,0,0,0.1)";
-                ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
                 if (tipo === 2) {
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                 } 
-                else if (tipo === 3) {
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 25, 10, 10);
-                }
+                else if (tipo === 3) { ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 25, 10, 10); }
                 else if (tipo === 99) {
                     ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
                     ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.fillText("$", x + 20, y + 20);
                 }
-                else if (tipo === 50) {
-                    ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                    ctx.fillText("🍞", x + 20, y + 20);
-                }
-                else if (tipo === 51) {
-                    ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                    ctx.fillText("🍖", x + 20, y + 20);
-                }
-                else if (tipo === 52) {
-                    ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                    ctx.fillText("🪚", x + 20, y + 20);
-                }
+                else if (tipo === 50) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍞", x + 20, y + 20); }
+                else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
+                else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
+                else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
                 else if (tipo === 10) {
                     let progreso = calcularProgreso(f, c, "trigo");
                     ctx.fillStyle = "#a5d6a7"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
                 }
-                else if (tipo === 11) {
-                    ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20);
-                    ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10);
-                }
+                else if (tipo === 11) { ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20); ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10); }
                 else if (tipo === 20) {
                     let progreso = calcularProgreso(f, c, "zanahoria");
                     ctx.fillStyle = "#81c784"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
                 }
-                else if (tipo === 21) {
-                    ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8);
-                }
+                else if (tipo === 21) { ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8); }
             }
             ctx.globalAlpha = 1.0;
         }
@@ -387,10 +347,11 @@ canvas.addEventListener('mousedown', (e) => {
     if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
         let tipoActual = mapa[fila][col];
 
+        // --- MODO MOVER ---
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { alert("Ese objeto no se puede mover."); }
                 } else {
@@ -417,45 +378,72 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        if (e.button === 0 && (tipoActual === 50 || tipoActual === 51 || tipoActual === 52)) {
-            if (tipoActual === 50) abrirModalFab('horno', fila, col);
-            else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
-            else if (tipoActual === 52) abrirModalFab('mesa', fila, col);
+        // --- HERRAMIENTAS (Hacha, Regadera, Tijera) ---
+        if (e.button === 0 && herramientaSeleccionada === "hacha") {
+            if (tipoActual === 2) {
+                mapa[fila][col] = 3; tiemposTocon[fila + "-" + col] = Date.now();
+                estado.madera += 10; ganarXP(1); actualizarUI();
+            } else { alert("Usa el hacha en un árbol."); }
             return;
         }
 
+        if (e.button === 0 && herramientaSeleccionada === "regadera") {
+            if (tipoActual === 10 || tipoActual === 20) {
+                // Acelerar el crecimiento (simulado reduciendo el tiempo de plantado)
+                let llave = fila + "-" + col;
+                if (tiemposPlantado[llave]) {
+                    tiemposPlantado[llave] -= 2000; // Resta 2 segundos de crecimiento
+                    alert("¡Has regado el cultivo! Crecerá más rápido.");
+                }
+            } else { alert("Usa la regadera en un cultivo que esté creciendo."); }
+            return;
+        }
+
+        if (e.button === 0 && herramientaSeleccionada === "tijera") {
+            alert("La tijera se usará para árboles frutales (próximamente).");
+            return;
+        }
+
+        // --- INTERACCIÓN CON ESTACIONES ---
+        if (e.button === 0 && (tipoActual >= 50 && tipoActual <= 53)) {
+            if (tipoActual === 50) abrirModalFab('horno', fila, col);
+            else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
+            else if (tipoActual === 52) abrirModalFab('mesa', fila, col);
+            else if (tipoActual === 53) abrirModalFab('fundicion', fila, col);
+            return;
+        }
+
+        // --- EXPANSIÓN ---
         if (e.button === 0 && tipoActual === 77) {
             if (estado.nivel < 2) { alert("Necesitas Nivel 2."); return; }
             if (estado.madera < 20) { alert("Necesitas 20 Madera."); return; }
             if (estado.dinero < 10) { alert("Necesitas 10 Monedas."); return; }
 
             if (confirm("¿Gastar 20 de Madera y 10 Monedas?")) {
-                estado.madera -= 20;
-                estado.dinero -= 10;
+                estado.madera -= 20; estado.dinero -= 10;
                 for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
                     for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
                         if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) mapa[f][c] = 0;
                     }
                 }
-                mapa[expansionFila][expansionCol - 1] = 1; 
-                mapa[expansionFila + 1][expansionCol] = 1; 
-                mapa[expansionFila + 1][expansionCol + 1] = 2; 
-                mapa[expansionFila][expansionCol + 1] = 2; 
+                mapa[expansionFila][expansionCol - 1] = 1; mapa[expansionFila + 1][expansionCol] = 1; 
+                mapa[expansionFila + 1][expansionCol + 1] = 2; mapa[expansionFila][expansionCol + 1] = 2; 
                 mapa[expansionFila][expansionCol] = 0;
-                actualizarUI();
-                alert("¡Granja expandida!");
+                actualizarUI(); alert("¡Granja expandida!");
             }
             return;
         }
 
+        // --- COLOCAR OBJETOS Y PLANTAR ---
         if (e.button === 0) {
-            if (tipoActual === 99) {
-                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0) {
+            if (tipoActual === 99) { // Caja de venta
+                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0) {
                     let ganancia = 0;
                     if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
                     if (estado.zanahoria > 0) { ganancia += estado.zanahoria * 25; estado.zanahoria = 0; }
                     if (estado.pan > 0) { ganancia += estado.pan * 40; estado.pan = 0; }
                     if (estado.tablas > 0) { ganancia += estado.tablas * 35; estado.tablas = 0; }
+                    if (estado.carbon > 0) { ganancia += estado.carbon * 30; estado.carbon = 0; }
                     estado.dinero += ganancia;
                     alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
@@ -466,15 +454,10 @@ canvas.addEventListener('mousedown', (e) => {
             if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) {
                 mapa[fila][col] = 1; estado.parcelas--; actualizarUI();
             } 
-            else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) {
-                mapa[fila][col] = 50; estado.hornos--; actualizarUI();
-            }
-            else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) {
-                mapa[fila][col] = 51; estado.parrillas--; actualizarUI();
-            }
-            else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) {
-                mapa[fila][col] = 52; estado.mesas--; actualizarUI();
-            }
+            else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; actualizarUI(); }
+            else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; actualizarUI(); }
+            else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; actualizarUI(); }
+            else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; actualizarUI(); }
             else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) {
                 mapa[fila][col] = 10; tiemposPlantado[fila + "-" + col] = Date.now();
                 estado.semillasTrigo--; ganarXP(1); actualizarUI();
@@ -485,11 +468,8 @@ canvas.addEventListener('mousedown', (e) => {
             }
         } 
         else if (e.button === 2) {
-            if (tipoActual === 2) {
-                mapa[fila][col] = 3; tiemposTocon[fila + "-" + col] = Date.now();
-                estado.madera += 10; ganarXP(1); actualizarUI();
-            }
-            else if (tipoActual === 10) {
+            // Clic derecho para cosechar (sigue igual)
+            if (tipoActual === 10) {
                 if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
             }
             else if (tipoActual === 11) {
@@ -510,6 +490,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 function actualizarUI() {
     document.getElementById('txt-money').innerText = estado.dinero;
     document.getElementById('txt-wood').innerText = estado.madera;
+    document.getElementById('txt-charcoal').innerText = estado.carbon;
     document.getElementById('txt-parcelas').innerText = estado.parcelas;
     document.getElementById('txt-wheat').innerText = estado.trigo;
     document.getElementById('txt-carrot').innerText = estado.zanahoria;
@@ -524,6 +505,7 @@ function actualizarUI() {
     document.getElementById('count-horno').innerText = estado.hornos;
     document.getElementById('count-parrilla').innerText = estado.parrillas;
     document.getElementById('count-mesa').innerText = estado.mesas;
+    document.getElementById('count-fundicion').innerText = estado.fundiciones;
 }
 
 function gameLoop() {
