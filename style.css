@@ -9,13 +9,15 @@
 
  #player-profile-button {
      position: absolute;
+     box-sizing: border-box;
      top: 10px;
      left: 10px;
      z-index: 30;
      display: flex;
      align-items: center;
+     justify-content: center;
      gap: 8px;
-     padding: 6px 10px 6px 6px;
+     padding: 4px;
      border: 2px solid #f1c40f;
      border-radius: 30px;
      background: rgba(0, 0, 0, 0.75);
@@ -26,10 +28,12 @@
 
  .player-avatar {
      display: inline-flex;
-     width: 42px;
-     height: 42px;
+     box-sizing: border-box;
+     width: 62px;
+     height: 62px;
      align-items: center;
      justify-content: center;
+     padding: 4px;
      border: 2px solid #f1c40f;
      border-radius: 50%;
      background: #527a45;
@@ -129,11 +133,13 @@
 
  .npc-card {
      position: relative;
-     width: 60px;
-     height: 60px;
+     box-sizing: border-box;
+     width: 64px;
+     height: 64px;
      display: flex;
      align-items: center;
      justify-content: center;
+     padding: 4px;
      border: 2px solid #f1c40f;
      border-radius: 8px;
      background: rgba(255, 255, 255, 0.1);
@@ -144,8 +150,8 @@
 
  .npc-card:hover { transform: scale(1.1); }
  .npc-card > .sprite-ui {
-     width: 56px;
-     height: 56px;
+     width: 52px;
+     height: 52px;
  }
  .npc-card > .sprite-ui-fallback { font-size: 32px; }
 
@@ -485,17 +491,18 @@
      }
 
      #player-profile-button {
-         width: 48px;
-         height: 48px;
+         width: 74px;
+         height: 74px;
          justify-content: center;
-         padding: 2px;
+         padding: 4px;
      }
 
      #player-profile-button > span:last-child {
          display: none;
      }
 
-     #npc-panel { top: 64px; }
+     #top-bar { left: 82px; }
+     #npc-panel { top: 88px; }
      #building-panel { gap: 6px; }
      .building-icon { width: 56px; height: 56px; font-size: 26px; }
  }

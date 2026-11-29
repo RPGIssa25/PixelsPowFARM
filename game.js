@@ -47,7 +47,10 @@ function obtenerImagenSprite(src) {
 function dibujarSpriteCanvas(src, x, y, anchoMaximo, altoMaximo, fallback, alpha = 1) {
     const imagen = obtenerImagenSprite(src);
     if (imagen && imagen.complete && imagen.naturalWidth > 0) {
-        const escala = Math.min(anchoMaximo / imagen.naturalWidth, altoMaximo / imagen.naturalHeight);
+        const escala = Math.min(
+            (anchoMaximo * 1.15) / imagen.naturalWidth,
+            (altoMaximo * 1.15) / imagen.naturalHeight
+        );
         const ancho = imagen.naturalWidth * escala;
         const alto = imagen.naturalHeight * escala;
         const alphaAnterior = ctx.globalAlpha;
@@ -125,7 +128,7 @@ function preguntar(mensaje) {
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
-const TAMANO_CUADRO = 40;
+const TAMANO_CUADRO = 64;
 
 let estado = {
     dinero: 100,
@@ -2833,9 +2836,18 @@ function manejarAccion(e) {
 
 // Cámara: se acerca y aleja con la rueda o con los botones, y se mueve arrastrando con el mouse.
 // Un clic corto sigue haciendo la acción de siempre; solo se considera arrastre si el mouse se mueve.
-const camara = { zoom: 1, x: 0, y: 0 };
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2.5;
+const zoomInicial = Math.max(ZOOM_MIN, Math.min(
+    1.25,
+    canvas.width / (COLUMNAS * TAMANO_CUADRO * 1.08),
+    canvas.height / (FILAS * TAMANO_CUADRO * 1.15)
+));
+const camara = {
+    zoom: zoomInicial,
+    x: canvas.width * (1 - zoomInicial) / 2,
+    y: canvas.height * (1 - zoomInicial) / 2
+};
 
 // Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
 function coordenadasMapa(clientX, clientY) {
