@@ -14,24 +14,24 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const SPRITES_POR_TIPO = {
-    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.65 },
-    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.65 },
-    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.65 },
-    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.65 },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.2 },
-    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.65 },
-    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.65 },
-    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.65 },
-    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.65 },
-    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 1.45 },
-    80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 1.2 },
-    81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 1.2 },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.45 }
+    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.45 },
+    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.45 },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.45 },
+    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.45 },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4 },
+    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.45 },
+    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.45 },
+    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.45 },
+    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.45 },
+    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.85 },
+    80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95 },
+    81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95 },
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.15 }
 };
 const SPRITES_ANIMALES = {
-    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 1.2 },
-    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 1.2 },
-    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 1.2 }
+    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.95 },
+    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.95 },
+    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.95 }
 };
 const IMAGENES_SPRITES = new Map();
 function obtenerImagenSprite(src) {
@@ -52,7 +52,8 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
         const ancho = imagen.naturalWidth * escala;
         const alphaAnterior = ctx.globalAlpha;
         ctx.globalAlpha *= alpha;
-        ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, y + TAMANO_CUADRO - alto, ancho, alto);
+        const drawY = y + TAMANO_CUADRO - alto - 4;
+        ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, drawY, ancho, alto);
         ctx.globalAlpha = alphaAnterior;
     } else if (fallback) {
         const alphaAnterior = ctx.globalAlpha;
@@ -2084,6 +2085,7 @@ function dibujar() {
     ctx.fillStyle = "#2980b9"; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(camara.zoom, 0, 0, camara.zoom, camara.x, camara.y);
+    ctx.imageSmoothingEnabled = false;
 
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
@@ -2163,18 +2165,8 @@ function dibujar() {
                 ctx.fillStyle = "#7f8c8d";
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
             } else {
-                ctx.fillStyle = coloresCesped[(f + c) % 2];
+                ctx.fillStyle = coloresCesped[0];
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-            }
-
-            ctx.strokeStyle = "rgba(0,0,0,0.1)";
-            ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-            if (tipo === 88) {
-                ctx.strokeStyle = "rgba(255,255,255,0.2)";
-                ctx.beginPath();
-                ctx.moveTo(x + 10, y + TAMANO_CUADRO / 2);
-                ctx.lineTo(x + 30, y + TAMANO_CUADRO / 2);
-                ctx.stroke();
             }
         }
     }
