@@ -850,6 +850,7 @@ function fabricar() {
         icono: receta.icono,
         salida: receta.salida,
         estacion: TITULOS_ESTACION[tipo],
+        duracion: receta.duracion,
         fin: Date.now() + receta.duracion
     };
     notificar(`¡Empezó a preparar ${receta.nombre}! Estará listo en ${formatoTiempo(receta.duracion)}.`);
@@ -871,26 +872,96 @@ function procesarTrabajos() {
     });
 }
 
-// Muestra el tiempo que falta sobre cada estación que está trabajando.
-function dibujarTemporizadoresEstaciones() {
+// Dibuja el tiempo restante arriba de la casilla y una barra de progreso abajo (mismo formato que los cultivos).
+function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs) {
+    const restante = Math.max(0, restanteMs);
+    const texto = formatoRestante(restante);
+    ctx.font = 'bold 10px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const ancho = Math.max(30, ctx.measureText(texto).width + 6);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(x + 20 - ancho / 2, y + 5, ancho, 12);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(texto, x + 20, y + 11);
+    if (duracionMs) {
+        const progreso = Math.min(1, Math.max(0, 1 - restante / duracionMs));
+        ctx.fillStyle = '#222';
+        ctx.fillRect(x + 5, y + 33, 30, 4);
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
+    }
+}
+
+// Etiqueta de texto corto (por ejemplo "Listo" o "Sin comida") sobre una casilla.
+function dibujarEtiquetaTexto(x, y, texto, colorFondo) {
+    ctx.font = 'bold 10px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const ancho = Math.max(30, ctx.measureText(texto).width + 6);
+    ctx.fillStyle = colorFondo;
+    ctx.fillRect(x + 20 - ancho / 2, y + 5, ancho, 12);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(texto, x + 20, y + 11);
+}
+
+// Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
+function dibujarTemporizadores() {
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
     const offsetX = (canvas.width - anchoMapa) / 2;
     const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const ahora = Date.now();
+    ctx.globalAlpha = 1;
 
-    ctx.font = 'bold 11px Arial';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco' };
+    const minasVacias = { 61: 'metal', 62: 'hierro', 63: 'cobre', 65: 'oro' };
+
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            const tipo = mapa[f][c];
+            const llave = `${f}-${c}`;
+            const x = offsetX + c * TAMANO_CUADRO;
+            const y = offsetY + f * TAMANO_CUADRO;
+
+            if (tipo === 3 && tiemposTocon[llave]) {
+                const duracion = tiempoCrecimiento.arbol;
+                dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposTocon[llave]), duracion);
+            } else if (frutalesVacios[tipo] && arbolesFrutalesVacios[llave]) {
+                const duracion = ARBOLES[frutalesVacios[tipo]].tiempo;
+                dibujarEtiquetaTiempo(x, y, duracion - (ahora - arbolesFrutalesVacios[llave]), duracion);
+            } else if (minasVacias[tipo] && tiemposMina[llave]) {
+                const duracion = MINAS[minasVacias[tipo]].tiempoRecarga;
+                dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposMina[llave]), duracion);
+            } else if (tipo === 81 && panalesVacios[llave]) {
+                dibujarEtiquetaTiempo(x, y, tiempoRecargaPanal - (ahora - panalesVacios[llave]), tiempoRecargaPanal);
+            }
+        }
+    }
+
+    animalesEnMapa.forEach(animal => {
+        const definicion = ANIMALES[animal.tipo];
+        const x = offsetX + animal.col * TAMANO_CUADRO;
+        const y = offsetY + animal.fila * TAMANO_CUADRO;
+        if (!definicion) return;
+        if (animal.productoListo) {
+            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32');
+        } else if (animal.comida <= 0 || animal.agua <= 0) {
+            dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828');
+        } else {
+            const restante = definicion.tiempoProduccion - (ahora - animal.tiempoProduccion);
+            dibujarEtiquetaTiempo(x, y, restante, definicion.tiempoProduccion);
+        }
+    });
+
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
         const [fila, col] = llave.split('-').map(Number);
         const x = offsetX + col * TAMANO_CUADRO;
         const y = offsetY + fila * TAMANO_CUADRO;
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.fillRect(x + 2, y + TAMANO_CUADRO - 14, TAMANO_CUADRO - 4, 12);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillText(formatoRestante(trabajo.fin - Date.now()), x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO - 8);
+        dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion);
     });
 }
+
 
 function abrirTienda() {
     const modal = document.getElementById('modal-tienda');
@@ -1371,7 +1442,7 @@ function dibujar() {
                             ctx.fillRect(x + 5, y + 5, 30, 12);
                             ctx.fillStyle = "#fff";
                             ctx.font = "bold 10px Arial";
-                            ctx.fillText(`${restante}s`, x + 20, y + 11);
+                            ctx.fillText(formatoRestante(cultivo.tiempo - (Date.now() - tiemposPlantado[llave])), x + 20, y + 11);
                         }
                     }
                 }
@@ -1868,7 +1939,7 @@ function actualizarUI() {
 function gameLoop() {
     procesarTrabajos();
     dibujar();
-    dibujarTemporizadoresEstaciones();
+    dibujarTemporizadores();
     requestAnimationFrame(gameLoop);
 }
 
