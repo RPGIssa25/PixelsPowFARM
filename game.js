@@ -2154,21 +2154,23 @@ function dibujar() {
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
 
-    if (temporadaActual().nombre === 'Invierno' && landInviernoLista()) {
-        dibujarLandInvierno(offsetX, offsetY);
-    } else {
-        // Superficie de la isla: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
-        ctx.fillStyle = coloresCesped[0];
-        for (let f = 0; f < FILAS; f++) {
-            let c = 0;
-            while (c < COLUMNAS) {
-                if (mapa[f][c] === 88) { c++; continue; }
-                const inicio = c;
-                while (c < COLUMNAS && mapa[f][c] !== 88) c++;
-                ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
-            }
+    // La land de invierno cubre solo la zona inicial. El resto del suelo (expansiones) sigue con color plano.
+    const usarLand = temporadaActual().nombre === 'Invierno' && landInviernoLista();
+    const enZonaInicio = (f, c) => f >= zonaInicioFila && f < zonaInicioFila + 6 && c >= zonaInicioCol && c < zonaInicioCol + 6;
+    const esSuelo = (f, c) => mapa[f][c] !== 88 && !(usarLand && enZonaInicio(f, c));
+
+    // Superficie: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
+    ctx.fillStyle = coloresCesped[0];
+    for (let f = 0; f < FILAS; f++) {
+        let c = 0;
+        while (c < COLUMNAS) {
+            if (!esSuelo(f, c)) { c++; continue; }
+            const inicio = c;
+            while (c < COLUMNAS && esSuelo(f, c)) c++;
+            ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
         }
     }
+    if (usarLand) dibujarLandInvierno(offsetX, offsetY);
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
