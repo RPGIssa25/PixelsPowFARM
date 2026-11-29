@@ -137,6 +137,43 @@
     margin: 16px 0 8px;
     color: #f1c40f;
 }
+.backpack-equipment-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.backpack-equipment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+    color: white;
+    text-align: left;
+}
+.backpack-equipment-name {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.backpack-equipment-count,
+.backpack-equipped {
+    color: #f1c40f;
+    font-size: 12px;
+}
+.backpack-equip-button {
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 5px;
+    background: #3498db;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+.backpack-equip-button:hover { background: #2980b9; }
 
 #inventory {
     position: absolute;
@@ -144,18 +181,19 @@
     left: 50%;
     transform: translateX(-50%);
     background: rgba(0, 0, 0, 0.8);
-    padding: 10px;
+    padding: 8px;
     border-radius: 10px;
     display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 8px;
     justify-content: center;
     z-index: 10;
-    max-width: 95%;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
 }
-.inv-item {
-    width: 70px;
-    height: 70px;
+.hotbar-slot {
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
     background: #8b5a2b;
     border: 2px solid #5a3819;
     border-radius: 5px;
@@ -165,18 +203,23 @@
     justify-content: center;
     color: white;
     cursor: pointer;
+    font: inherit;
     font-size: 12px;
     text-align: center;
-    padding: 5px;
+    padding: 4px;
 }
-.inv-item:hover { background: #a06b35; }
-.inv-item.selected {
+.hotbar-slot:hover { background: #a06b35; }
+.hotbar-slot.selected {
     border-color: #f1c40f;
     box-shadow: 0 0 10px #f1c40f;
 }
-.inv-item .icon { font-size: 24px; margin-bottom: 2px; }
-.inv-item .name { font-weight: bold; }
-.inv-item .count { font-size: 10px; color: #ccc; }
+.hotbar-slot-icon { font-size: 24px; }
+.hotbar-slot-name { font-weight: bold; }
+.hotbar-slot-count { font-size: 10px; color: #f1c40f; }
+.hotbar-slot-empty {
+    color: rgba(255,255,255,0.6);
+    font-size: 11px;
+}
 
 /* --- MODALES CORREGIDOS --- */
 #modal-pedido, #modal-fabricacion, #modal-tienda {
@@ -258,4 +301,16 @@
         font-size: 13px;
     }
     #npc-panel { top: 64px; }
+    #inventory {
+        bottom: 8px;
+        gap: 4px;
+        padding: 5px;
+    }
+    .hotbar-slot {
+        width: min(16vw, 64px);
+        height: min(16vw, 64px);
+        flex-basis: min(16vw, 64px);
+        font-size: 10px;
+    }
+    .hotbar-slot-icon { font-size: 20px; }
 }

@@ -46,6 +46,23 @@ let estado = {
     fundiciones: 1
 };
 
+const objetosEquipables = [
+    { id: 'mover', nombre: 'Mover', icono: '✋', tipo: 'herramienta' },
+    { id: 'pico', nombre: 'Pico', icono: '⛏️', tipo: 'herramienta' },
+    { id: 'hacha', nombre: 'Hacha', icono: '🪓', tipo: 'herramienta' },
+    { id: 'cesta', nombre: 'Cesta', icono: '🧺', tipo: 'herramienta' },
+    { id: 'regadera', nombre: 'Regadera', icono: '🚰', tipo: 'herramienta' },
+    { id: 'tijera', nombre: 'Tijera', icono: '✂️', tipo: 'herramienta' },
+    { id: 'parcela', nombre: 'Parcela', icono: '🟫', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
+    { id: 'trigo', nombre: 'Semilla de trigo', icono: '🌾', tipo: 'inventario', estado: 'semillasTrigo', contador: 'txt-seeds-wheat' },
+    { id: 'zanahoria', nombre: 'Semilla de zanahoria', icono: '🥕', tipo: 'inventario', estado: 'semillasZanahoria', contador: 'txt-seeds-carrot' },
+    { id: 'horno', nombre: 'Horno de pan', icono: '🍞', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
+    { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
+    { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
+    { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' }
+];
+const hotbar = [null, null, null, null, null];
+
 const FILAS = 12;
 const COLUMNAS = 20;
 
@@ -84,7 +101,8 @@ const tiempoCrecimiento = {
 
 let tiemposPlantado = {};
 let tiemposTocon = {};
-let herramientaSeleccionada = "parcela";
+let herramientaSeleccionada = null;
+let espacioHotbarSeleccionado = null;
 let objetoMoviendose = null;
 
 let cultivosRegados = {};
@@ -320,27 +338,157 @@ function cerrarMochila() {
     document.getElementById('modal-backpack').style.display = 'none';
 }
 
+function obtenerCantidadObjeto(objeto) {
+    return objeto.tipo === 'herramienta' ? 1 : estado[objeto.estado];
+}
+
+function renderizarHotbar() {
+    document.querySelectorAll('.hotbar-slot').forEach(slot => {
+        const indice = Number(slot.dataset.slot);
+        const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
+        slot.replaceChildren();
+        slot.classList.toggle('selected', indice === espacioHotbarSeleccionado);
+
+        if (!objeto) {
+            slot.setAttribute('aria-label', `Espacio ${indice + 1} vacío`);
+            const vacio = document.createElement('span');
+            vacio.className = 'hotbar-slot-empty';
+            vacio.textContent = `Espacio ${indice + 1}`;
+            slot.appendChild(vacio);
+            return;
+        }
+
+        slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
+        const icono = document.createElement('span');
+        icono.className = 'hotbar-slot-icon';
+        icono.textContent = objeto.icono;
+        const nombre = document.createElement('span');
+        nombre.className = 'hotbar-slot-name';
+        nombre.textContent = objeto.nombre;
+        slot.append(icono, nombre);
+
+        if (objeto.tipo === 'inventario') {
+            const cantidad = document.createElement('span');
+            cantidad.className = 'hotbar-slot-count';
+            cantidad.textContent = `x${obtenerCantidadObjeto(objeto)}`;
+            slot.appendChild(cantidad);
+        }
+    });
+}
+
+function renderizarMochila() {
+    const lista = document.getElementById('backpack-equipment-list');
+    lista.replaceChildren();
+
+    objetosEquipables.forEach(objeto => {
+        const cantidad = obtenerCantidadObjeto(objeto);
+        if (cantidad <= 0) return;
+
+        const tarjeta = document.createElement('div');
+        tarjeta.className = 'backpack-equipment';
+
+        const detalles = document.createElement('div');
+        detalles.className = 'backpack-equipment-name';
+        const nombre = document.createElement('span');
+        nombre.textContent = `${objeto.icono} ${objeto.nombre}`;
+        detalles.appendChild(nombre);
+
+        if (objeto.tipo === 'inventario') {
+            const contador = document.createElement('span');
+            contador.className = 'backpack-equipment-count';
+            contador.id = objeto.contador;
+            contador.textContent = cantidad;
+            detalles.appendChild(contador);
+        }
+        tarjeta.appendChild(detalles);
+
+        const indiceEquipado = hotbar.indexOf(objeto.id);
+        if (indiceEquipado !== -1) {
+            const equipado = document.createElement('span');
+            equipado.className = 'backpack-equipped';
+            equipado.textContent = `En Hotbar ${indiceEquipado + 1}`;
+            tarjeta.appendChild(equipado);
+
+            const botonQuitar = document.createElement('button');
+            botonQuitar.className = 'backpack-equip-button';
+            botonQuitar.type = 'button';
+            botonQuitar.textContent = 'Devolver a Mochila';
+            botonQuitar.addEventListener('click', () => devolverAMochila(objeto.id));
+            tarjeta.appendChild(botonQuitar);
+        } else {
+            const boton = document.createElement('button');
+            boton.className = 'backpack-equip-button';
+            boton.type = 'button';
+            boton.textContent = 'Equipar en Hotbar';
+            boton.addEventListener('click', () => equiparEnHotbar(objeto.id));
+            tarjeta.appendChild(boton);
+        }
+
+        lista.appendChild(tarjeta);
+    });
+}
+
+function equiparEnHotbar(idObjeto) {
+    const objeto = objetosEquipables.find(item => item.id === idObjeto);
+    if (!objeto || obtenerCantidadObjeto(objeto) <= 0 || hotbar.includes(idObjeto)) return;
+
+    const espacioLibre = hotbar.indexOf(null);
+    if (espacioLibre === -1) {
+        alert('La Hotbar está llena. Libera un espacio antes de equipar otro objeto.');
+        return;
+    }
+
+    hotbar[espacioLibre] = idObjeto;
+    actualizarUI();
+}
+
+function devolverAMochila(idObjeto) {
+    retirarDeHotbar(idObjeto);
+    actualizarUI();
+}
+
+function retirarDeHotbar(idObjeto) {
+    const indice = hotbar.indexOf(idObjeto);
+    if (indice === -1) return;
+
+    hotbar[indice] = null;
+    if (espacioHotbarSeleccionado === indice) {
+        espacioHotbarSeleccionado = null;
+        herramientaSeleccionada = null;
+        objetoMoviendose = null;
+        canvas.style.cursor = 'crosshair';
+    }
+}
+
+function retirarSiAgotado(idObjeto) {
+    const objeto = objetosEquipables.find(item => item.id === idObjeto);
+    if (objeto && obtenerCantidadObjeto(objeto) <= 0) retirarDeHotbar(idObjeto);
+}
+
 function abrirMercadoP2P() {
     alert("El Mercado P2P estará disponible próximamente.");
 }
 
-function seleccionarHerramienta(herramienta) {
-    if (herramientaSeleccionada === herramienta) {
-        document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
+function seleccionarHerramienta(indiceEspacio) {
+    const objeto = objetosEquipables.find(item => item.id === hotbar[indiceEspacio]);
+    if (!Number.isInteger(indiceEspacio) || !objeto || obtenerCantidadObjeto(objeto) <= 0) return;
+
+    if (espacioHotbarSeleccionado === indiceEspacio) {
+        espacioHotbarSeleccionado = null;
         herramientaSeleccionada = null;
         canvas.style.cursor = "crosshair";
+        renderizarHotbar();
         return;
     }
 
-    document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
-    document.getElementById('tool-' + herramienta).classList.add('selected');
-    herramientaSeleccionada = herramienta;
+    espacioHotbarSeleccionado = indiceEspacio;
+    herramientaSeleccionada = objeto.id;
     
-    if (herramienta === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
-    else if (herramienta === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
-    else if (herramienta === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
-    else if (herramienta === 'pico') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">⛏️</text></svg>') 20 20, auto";
-    else if (herramienta === 'cesta') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🧺</text></svg>') 20 20, auto";
+    if (objeto.id === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
+    else if (objeto.id === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
+    else if (objeto.id === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
+    else if (objeto.id === 'pico') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">⛏️</text></svg>') 20 20, auto";
+    else if (objeto.id === 'cesta') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🧺</text></svg>') 20 20, auto";
     else canvas.style.cursor = "crosshair";
 
     if (objetoMoviendose) {
@@ -783,13 +931,13 @@ canvas.addEventListener('mousedown', (e) => {
                 return;
             }
 
-            if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; actualizarUI(); } 
-            else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; actualizarUI(); }
-            else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; actualizarUI(); }
-            else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; actualizarUI(); }
-            else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; actualizarUI(); }
-            else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) { mapa[fila][col] = 10; estado.semillasTrigo--; ganarXP(1); actualizarUI(); }
-            else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) { mapa[fila][col] = 20; estado.semillasZanahoria--; ganarXP(1); actualizarUI(); }
+            if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; retirarSiAgotado('parcela'); actualizarUI(); }
+            else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
+            else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
+            else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
+            else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; retirarDeHotbar('fundicion'); actualizarUI(); }
+            else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) { mapa[fila][col] = 10; estado.semillasTrigo--; retirarSiAgotado('trigo'); ganarXP(1); actualizarUI(); }
+            else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) { mapa[fila][col] = 20; estado.semillasZanahoria--; retirarSiAgotado('zanahoria'); ganarXP(1); actualizarUI(); }
         } 
     }
 });
@@ -797,6 +945,8 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function actualizarUI() {
+    renderizarHotbar();
+    renderizarMochila();
     document.getElementById('txt-energy').innerText = `${estado.energia} / ${estado.energiaMaxima}`;
     document.getElementById('txt-money').innerText = estado.dinero;
     document.getElementById('txt-pow').innerText = estado.pow;
@@ -815,23 +965,13 @@ function actualizarUI() {
     document.getElementById('txt-blueberry').innerText = estado.arandano;
     document.getElementById('txt-coconut').innerText = estado.coco;
     document.getElementById('txt-honey').innerText = estado.miel;
-    document.getElementById('txt-parcelas').innerText = estado.parcelas;
     document.getElementById('txt-wheat').innerText = estado.trigo;
     document.getElementById('txt-carrot').innerText = estado.zanahoria;
     document.getElementById('txt-bread').innerText = estado.pan;
     document.getElementById('txt-planks').innerText = estado.tablas;
-    document.getElementById('txt-seeds-wheat').innerText = estado.semillasTrigo;
-    document.getElementById('txt-seeds-carrot').innerText = estado.semillasZanahoria;
     document.getElementById('txt-level').innerText = estado.nivel;
     document.getElementById('txt-xp').innerText = estado.xp;
 
-    document.getElementById('count-parcela').innerText = estado.parcelas;
-    document.getElementById('count-trigo').innerText = estado.semillasTrigo;
-    document.getElementById('count-zanahoria').innerText = estado.semillasZanahoria;
-    document.getElementById('count-horno').innerText = estado.hornos;
-    document.getElementById('count-parrilla').innerText = estado.parrillas;
-    document.getElementById('count-mesa').innerText = estado.mesas;
-    document.getElementById('count-fundicion').innerText = estado.fundiciones;
 }
 
 function gameLoop() {
@@ -851,7 +991,13 @@ Object.assign(window, {
     seleccionarHerramienta,
     seleccionarRecetaFundicion,
     abrirMochila,
-    cerrarMochila
+    cerrarMochila,
+    equiparEnHotbar,
+    devolverAMochila
+});
+
+document.querySelectorAll('.hotbar-slot').forEach(slot => {
+    slot.addEventListener('click', () => seleccionarHerramienta(Number(slot.dataset.slot)));
 });
 
 actualizarUI();
