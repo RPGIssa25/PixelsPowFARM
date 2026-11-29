@@ -518,3 +518,45 @@
     width: 320px;
 }
 #modal-tienda-animales h2 { margin-top: 0; color: #f1c40f; }
+/* Notificaciones del juego (reemplazan las alertas del navegador) */
+#notificaciones {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    max-width: min(360px, 90vw);
+    z-index: 200;
+    pointer-events: none;
+}
+
+.notificacion {
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    animation: notificacion-entrar 0.25s ease-out;
+    transition: opacity 0.5s;
+}
+
+.notificacion-positiva {
+    background: #2e7d32;
+    border: 1px solid #66bb6a;
+}
+
+.notificacion-negativa {
+    background: #c62828;
+    border: 1px solid #ef5350;
+}
+
+.notificacion.salir {
+    opacity: 0;
+}
+
+@keyframes notificacion-entrar {
+    from { transform: translateX(20px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}

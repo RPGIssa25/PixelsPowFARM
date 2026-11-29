@@ -10,6 +10,17 @@ import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato } from './dat
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
+// Notificación del juego: verde si es algo positivo (mensajes que empiezan con ¡), rojo si es una advertencia.
+function notificar(mensaje) {
+    const contenedor = document.getElementById('notificaciones');
+    const aviso = document.createElement('div');
+    aviso.className = mensaje.startsWith('¡') ? 'notificacion notificacion-positiva' : 'notificacion notificacion-negativa';
+    aviso.textContent = mensaje;
+    contenedor.appendChild(aviso);
+    setTimeout(() => aviso.classList.add('salir'), 3500);
+    setTimeout(() => aviso.remove(), 4000);
+}
+
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
@@ -541,17 +552,17 @@ function intentarExpandirGranja() {
     const exp = EXPANSIONES[expansionActual];
     const zona = zonasExpansion[expansionActual];
     if (!exp || !zona) {
-        alert("¡Felicidades! Has completado las 10 expansiones.");
+        notificar("¡Felicidades! Has completado las 10 expansiones.");
         return;
     }
 
-    if (estado.nivel < exp.nivel) { alert("Necesitas Nivel " + exp.nivel + "."); return; }
-    if (estado.madera < exp.madera) { alert("Necesitas " + exp.madera + " Madera."); return; }
-    if (estado.dinero < exp.monedas) { alert("Necesitas " + exp.monedas + " Monedas."); return; }
+    if (estado.nivel < exp.nivel) { notificar("Necesitas Nivel " + exp.nivel + "."); return; }
+    if (estado.madera < exp.madera) { notificar("Necesitas " + exp.madera + " Madera."); return; }
+    if (estado.dinero < exp.monedas) { notificar("Necesitas " + exp.monedas + " Monedas."); return; }
 
     if (!confirm(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`)) return;
     if (!desbloquearZonaExpansion(mapa, zona, exp.recompensas)) {
-        alert("No hay espacio suficiente para las recompensas de esta expansión.");
+        notificar("No hay espacio suficiente para las recompensas de esta expansión.");
         return;
     }
 
@@ -565,7 +576,7 @@ function intentarExpandirGranja() {
     }
 
     actualizarUI();
-    alert(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
+    notificar(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
 }
 
 sincronizarTerrenoExpandido();
@@ -623,7 +634,7 @@ function entregarPedido() {
         actualizarNPCs();
         actualizarUI();
     } else {
-        alert("No tienes suficientes recursos para este pedido.");
+        notificar("No tienes suficientes recursos para este pedido.");
     }
 }
 
@@ -774,14 +785,14 @@ function cocinarPlato(idReceta) {
     const receta = RECETAS_COCINA.find(item => item.id === idReceta);
     if (!receta) return;
     if (estado.nivel < receta.nivelRequerido) {
-        alert(`Necesitas nivel ${receta.nivelRequerido} para cocinar ${receta.nombre}.`);
+        notificar(`Necesitas nivel ${receta.nivelRequerido} para cocinar ${receta.nombre}.`);
         return;
     }
     const faltantes = Object.entries(receta.ingredientes)
         .filter(([id, cantidad]) => estado[id] < cantidad)
         .map(([id, cantidad]) => `${cantidad} ${NOMBRES_INGREDIENTES[id]}`);
     if (faltantes.length > 0) {
-        alert(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
+        notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
         return;
     }
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
@@ -807,26 +818,26 @@ function fabricar() {
 
     if (tipo === 'horno') {
         if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; }
-        else { alert("Necesitas 2 Trigo."); }
+        else { notificar("Necesitas 2 Trigo."); }
     } else if (tipo === 'mesa') {
         if (estado.madera >= 3) { estado.madera -= 3; estado.tablas += 1; exito = true; } 
-        else { alert("Necesitas 3 Madera."); }
+        else { notificar("Necesitas 3 Madera."); }
     } else if (tipo === 'fundicion') {
         if (receta === 'carbon') {
             if (estado.madera >= 3) { estado.madera -= 3; estado.carbon += 1; exito = true; } 
-            else { alert("Necesitas 3 Madera."); }
+            else { notificar("Necesitas 3 Madera."); }
         } else if (receta === 'metal') {
             if (estado.metal >= 3) { estado.metal -= 3; estado.ingoteMetal += 1; exito = true; } 
-            else { alert("Necesitas 3 Metal."); }
+            else { notificar("Necesitas 3 Metal."); }
         } else if (receta === 'hierro') {
             if (estado.hierro >= 3) { estado.hierro -= 3; estado.ingoteHierro += 1; exito = true; } 
-            else { alert("Necesitas 3 Hierro."); }
+            else { notificar("Necesitas 3 Hierro."); }
         } else if (receta === 'cobre') {
             if (estado.cobre >= 3) { estado.cobre -= 3; estado.ingoteCobre = (estado.ingoteCobre || 0) + 1; exito = true; } 
-            else { alert("Necesitas 3 Cobre."); }
+            else { notificar("Necesitas 3 Cobre."); }
         } else if (receta === 'oro') {
             if (estado.oro >= 3) { estado.oro -= 3; estado.ingoteOro = (estado.ingoteOro || 0) + 1; exito = true; } 
-            else { alert("Necesitas 3 Oro."); }
+            else { notificar("Necesitas 3 Oro."); }
         }
     } else if (tipo === 'molino') {
         const recetaMolino = ESTACIONES.molino.recetas.find(item => item.id === receta);
@@ -843,7 +854,7 @@ function fabricar() {
             const faltantes = Object.entries(recetaMolino.ingredientes)
                 .filter(([ingrediente, cantidad]) => estado[ingrediente] < cantidad)
                 .map(([ingrediente, cantidad]) => `${cantidad} ${ingrediente === 'maiz' ? 'Maíz' : ingrediente}`);
-            alert(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
+            notificar(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
         }
     }
 
@@ -897,11 +908,11 @@ function cerrarTiendaAnimales() {
 function comprarAnimal(tipo) {
     const animal = ANIMALES[tipo];
     if (!animal) {
-        alert('Animal no válido.');
+        notificar('Animal no válido.');
         return;
     }
     if (estado.dinero < animal.precio) {
-        alert(`Necesitas ${animal.precio} monedas para comprar una ${animal.nombre}.`);
+        notificar(`Necesitas ${animal.precio} monedas para comprar una ${animal.nombre}.`);
         return;
     }
 
@@ -916,7 +927,7 @@ function comprarSemilla(tipo) {
 
     const estadoSemillas = `semillas${tipo[0].toUpperCase()}${tipo.slice(1)}`;
     if (estado.dinero < cultivo.costo) {
-        alert(`Necesitas ${cultivo.costo} monedas.`);
+        notificar(`Necesitas ${cultivo.costo} monedas.`);
         return;
     }
 
@@ -1085,7 +1096,7 @@ function equiparEnHotbar(idObjeto) {
 
     const espacioLibre = hotbar.indexOf(null);
     if (espacioLibre === -1) {
-        alert('La Hotbar está llena. Libera un espacio antes de equipar otro objeto.');
+        notificar('La Hotbar está llena. Libera un espacio antes de equipar otro objeto.');
         return;
     }
 
@@ -1117,7 +1128,7 @@ function retirarSiAgotado(idObjeto) {
 }
 
 function abrirMercadoP2P() {
-    alert("El Mercado P2P estará disponible próximamente.");
+    notificar("El Mercado P2P estará disponible próximamente.");
 }
 
 function seleccionarHerramienta(indiceEspacio) {
@@ -1406,7 +1417,7 @@ function ganarXP(cantidad) {
     if (estado.xp >= 10) {
         estado.xp -= 10;
         estado.nivel++;
-        alert("¡Has subido al Nivel " + estado.nivel + "!");
+        notificar("¡Has subido al Nivel " + estado.nivel + "!");
     }
     actualizarUI();
 }
@@ -1422,7 +1433,7 @@ function ganarXPHabilidad(habilidad, accion) {
         jugador.xp >= definicion.xpParaSubir(jugador.nivel)) {
         jugador.xp -= definicion.xpParaSubir(jugador.nivel);
         jugador.nivel += 1;
-        alert(`¡Has subido al nivel ${jugador.nivel} de ${definicion.nombre}!`);
+        notificar(`¡Has subido al nivel ${jugador.nivel} de ${definicion.nombre}!`);
     }
 
     actualizarHabilidadesUI();
@@ -1517,7 +1528,7 @@ canvas.addEventListener('mousedown', (e) => {
                 if (!objetoMoviendose) {
                     if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
-                    } else { alert("Ese objeto no se puede mover."); }
+                    } else { notificar("Ese objeto no se puede mover."); }
                 } else {
                     if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
                         objetoMoviendose = null; 
@@ -1533,7 +1544,7 @@ canvas.addEventListener('mousedown', (e) => {
                         if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
                         if (arbolesFrutalesVacios[llaveVieja]) { arbolesFrutalesVacios[llaveNueva] = arbolesFrutalesVacios[llaveVieja]; delete arbolesFrutalesVacios[llaveVieja]; }
                         objetoMoviendose = null;
-                    } else { alert("Solo puedes mover a pasto vacío."); }
+                    } else { notificar("Solo puedes mover a pasto vacío."); }
                 }
             }
             return;
@@ -1544,12 +1555,12 @@ canvas.addEventListener('mousedown', (e) => {
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 estado.madera += maderaExtra ? 20 : 10;
-                if (maderaExtra) alert("¡Has obtenido madera extra!");
+                if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar');
                 ganarXP(1); actualizarUI();
             } else if ([70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
-                alert("Los árboles frutales no se pueden talar.");
-            } else { alert("Usa el hacha en un árbol."); }
+                notificar("Los árboles frutales no se pueden talar.");
+            } else { notificar("Usa el hacha en un árbol."); }
             return;
         }
 
@@ -1559,7 +1570,7 @@ canvas.addEventListener('mousedown', (e) => {
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.metal += mineralExtra ? 2 : 1;
-                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
@@ -1567,7 +1578,7 @@ canvas.addEventListener('mousedown', (e) => {
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.hierro += mineralExtra ? 2 : 1;
-                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
@@ -1575,7 +1586,7 @@ canvas.addEventListener('mousedown', (e) => {
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.cobre += mineralExtra ? 2 : 1;
-                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
@@ -1583,13 +1594,13 @@ canvas.addEventListener('mousedown', (e) => {
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.oro += mineralExtra ? 2 : 1;
-                if (mineralExtra) alert("¡Has obtenido mineral extra!");
+                if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 61 || tipoActual === 62 || tipoActual === 63 || tipoActual === 65) {
                 // Inactiva
             } else {
-                alert("Usa el pico en una mina.");
+                notificar("Usa el pico en una mina.");
             }
             return;
         }
@@ -1598,7 +1609,7 @@ canvas.addEventListener('mousedown', (e) => {
         if (e.button === 0 && animalEnCasilla && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
             const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
             if (herramientaSeleccionada !== comidaRequerida) {
-                alert('Esta comida no es para este animal.');
+                notificar('Esta comida no es para este animal.');
             } else if (estado[herramientaSeleccionada] > 0) {
                 animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
                 estado[herramientaSeleccionada] -= 1;
@@ -1606,7 +1617,7 @@ canvas.addEventListener('mousedown', (e) => {
                 ganarXPHabilidad('ganaderia', 'alimentar');
                 actualizarUI();
             } else {
-                alert(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
+                notificar(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
             }
             return;
         }
@@ -1631,7 +1642,7 @@ canvas.addEventListener('mousedown', (e) => {
                     ganarXPHabilidad('ganaderia', 'recolectar');
                     actualizarUI();
                 } else {
-                    alert(`${definicion.nombre} todavía no tiene producto listo.`);
+                    notificar(`${definicion.nombre} todavía no tiene producto listo.`);
                 }
                 return;
             }
@@ -1645,7 +1656,7 @@ canvas.addEventListener('mousedown', (e) => {
                 return;
             }
             if (tipoActual === 81) {
-                alert("Este panal todavía se está llenando de miel.");
+                notificar("Este panal todavía se está llenando de miel.");
                 return;
             }
 
@@ -1674,9 +1685,9 @@ canvas.addEventListener('mousedown', (e) => {
                 ganarXPHabilidad('fruticultura', 'recolectar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78) {
-                alert("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
+                notificar("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
             } else {
-                alert("Usa la cesta en un árbol frutal.");
+                notificar("Usa la cesta en un árbol frutal.");
             }
             return;
         }
@@ -1746,16 +1757,16 @@ canvas.addEventListener('mousedown', (e) => {
                         }
                     });
                     estado.dinero += ganancia;
-                    alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
+                    notificar("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
-                } else { alert("No tienes nada para vender."); }
+                } else { notificar("No tienes nada para vender."); }
                 return;
             }
 
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
                 if (tipoActual !== 0 || animalesEnMapa.some(animal => animal.fila === fila && animal.col === col)) {
-                    alert('Coloca el animal en una casilla de pasto vacía.');
+                    notificar('Coloca el animal en una casilla de pasto vacía.');
                     return;
                 }
 
