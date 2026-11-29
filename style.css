@@ -735,3 +735,38 @@
     font-weight: bold;
     color: #f1c40f;
 }
+
+/* Ventana del personaje */
+#modal-personaje {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 250;
+    width: min(360px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 20px;
+    border: 4px solid #f1c40f;
+    border-radius: 10px;
+    background: #2c3e50;
+    color: white;
+    text-align: center;
+}
+
+#modal-personaje h2 {
+    margin-top: 0;
+    color: #f1c40f;
+}
+
+#modal-personaje p {
+    margin: 8px 0;
+}
+
+#modal-personaje button {
+    margin: 4px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}

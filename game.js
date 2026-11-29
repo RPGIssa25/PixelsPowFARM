@@ -107,7 +107,12 @@ let estado = {
     parrillas: 1,
     mesas: 1,
     fundiciones: 1,
-    pedidosEntregados: 0
+    pedidosEntregados: 0,
+    hambre: 100,
+    sed: 100,
+    ultimaNecesidades: 0,
+    pozos: 1,
+    vasoLleno: 0
 };
 // Cada platillo es un producto más del inventario; se inicializa en 0 para que se guarde y se cargue.
 RECETAS_COCINA.forEach(receta => { estado[receta.id] = 0; });
@@ -155,6 +160,8 @@ const objetosEquipables = [
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
+    { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
+    { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
@@ -224,6 +231,7 @@ Object.entries(ANIMALES).forEach(([tipo, animal]) => {
         animalTipo: tipo
     });
 });
+recursosMochila.push({ nombre: 'Vaso con agua', icono: '💧', id: 'txt-vaso-lleno', estado: 'vasoLleno' });
 const hotbar = [null, null, null, null, null];
 let animalesEnMapa = [];
 const comidaPorAnimal = {
@@ -293,6 +301,10 @@ let panalesVacios = {};
 let trabajosEstaciones = {};
 // Progreso de cada misión: { clave del periodo, valor, reclamada }.
 let misionesProgreso = {};
+// Pedido activo del personaje (un platillo que quiere comer), o null.
+let personajePedido = null;
+// Cada cuánto bajan hambre y sed, y suben la energía (30 segundos por paso).
+const PASO_NECESIDADES = 30000;
 // Un panal lleno (casilla 80) se vuelve a llenar tras 1 hora (en ms) de haber sido cosechado (casilla 81).
 const tiempoRecargaPanal = 3600000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
@@ -440,6 +452,7 @@ function guardarProgresoLocal() {
             panalesVacios,
             trabajosEstaciones,
             misionesProgreso,
+            personajePedido,
             expansionActual,
             pedidosActivos
         }));
@@ -537,6 +550,9 @@ function cargarProgresoLocal() {
     tiemposMina = restaurarTiempos(progreso.tiemposMina);
     arbolesFrutalesVacios = restaurarTiempos(progreso.arbolesFrutalesVacios);
     panalesVacios = restaurarTiempos(progreso.panalesVacios);
+    if (progreso.personajePedido && typeof progreso.personajePedido.tipo === 'string') {
+        personajePedido = { tipo: progreso.personajePedido.tipo, producto: String(progreso.personajePedido.producto), icono: String(progreso.personajePedido.icono) };
+    }
     if (progreso.misionesProgreso && typeof progreso.misionesProgreso === 'object') {
         misionesProgreso = Object.fromEntries(Object.entries(progreso.misionesProgreso).filter(([, p]) =>
             p && typeof p.clave === 'string' && Number.isFinite(p.valor) && typeof p.reclamada === 'boolean'
@@ -671,6 +687,7 @@ async function intentarExpandirGranja() {
 }
 
 sincronizarTerrenoExpandido();
+asegurarPersonaje();
 while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
     pedidosActivos.push(generarPedido());
 }
@@ -1136,6 +1153,132 @@ function refrescarMisionesAbiertas() {
     renderizarMisiones();
 }
 
+// ---- Energía ----
+// Gasta energía de la cuenta. Si no alcanza, avisa y no deja hacer la acción.
+function gastarEnergia(cantidad) {
+    if (estado.energia < cantidad) {
+        notificar('Te quedaste sin energía. Da de comer al personaje o espera a que se recargue.');
+        return false;
+    }
+    estado.energia -= cantidad;
+    return true;
+}
+
+// ---- Personaje (quieto, pero puede moverse con ✋ Mover) ----
+
+// Cuánto llena de hambre un platillo: de 20 (nivel 1) a 100 (nivel 14).
+function valorHambre(receta) {
+    return Math.round(20 + ((receta.nivelRequerido - 1) * 80) / 13);
+}
+
+// Elige un platillo al azar entre los que el jugador ya puede fabricar.
+function pedirPlatoAleatorio() {
+    const disponibles = RECETAS_COCINA.filter(receta => estado.nivel >= receta.nivelRequerido && recetaDisponible(receta));
+    if (disponibles.length === 0) return null;
+    const receta = disponibles[Math.floor(Math.random() * disponibles.length)];
+    return { tipo: receta.id, producto: receta.nombre, icono: receta.icono };
+}
+
+// Pone al personaje en la zona de inicio si todavía no está en el mapa (por ejemplo, en partidas viejas).
+function asegurarPersonaje() {
+    if (mapa.some(fila => fila.includes(90))) return;
+    for (let fila = zonaInicioFila; fila < zonaInicioFila + 6; fila++) {
+        for (let col = zonaInicioCol; col < zonaInicioCol + 6; col++) {
+            if (mapa[fila][col] === 0) {
+                mapa[fila][col] = 90;
+                return;
+            }
+        }
+    }
+}
+
+// Hambre y sed bajan poco a poco. La energía sube mientras ninguna esté en cero.
+// Se calcula por pasos de 30 segundos desde la última vez, así también avanza con el juego cerrado.
+function actualizarNecesidades() {
+    const ahora = Date.now();
+    if (!estado.ultimaNecesidades) estado.ultimaNecesidades = ahora;
+    let pasos = 0;
+    while (ahora - estado.ultimaNecesidades >= PASO_NECESIDADES && pasos < 50000) {
+        estado.ultimaNecesidades += PASO_NECESIDADES;
+        pasos++;
+        estado.hambre = Math.max(0, estado.hambre - 0.1);   // 1 punto cada 5 minutos
+        estado.sed = Math.max(0, estado.sed - 0.125);       // 1 punto cada 4 minutos
+        if (estado.hambre > 0 && estado.sed > 0 && estado.energia < estado.energiaMaxima) {
+            estado.energia = Math.min(estado.energiaMaxima, estado.energia + 1);   // 1 punto cada 30 segundos
+        }
+        if (!personajePedido && estado.hambre < 60) {
+            personajePedido = pedirPlatoAleatorio();
+        }
+    }
+    if (pasos > 0) {
+        actualizarUI();
+        if (document.getElementById('modal-personaje').style.display === 'block') renderizarPersonaje();
+    }
+}
+
+function renderizarPersonaje() {
+    const hambre = Math.floor(estado.hambre);
+    const sed = Math.floor(estado.sed);
+    const energia = Math.floor(estado.energia);
+    document.getElementById('personaje-estado').textContent =
+        `🍖 Hambre: ${hambre}/100 · 💧 Sed: ${sed}/100 · ⚡ Energía: ${energia}/${estado.energiaMaxima}`;
+    document.getElementById('personaje-vaso').textContent = `Vaso con agua: ${estado.vasoLleno > 0 ? 'sí' : 'no'}`;
+    document.getElementById('personaje-pedido').textContent = personajePedido
+        ? `Quiere comer: ${personajePedido.icono} ${personajePedido.producto}`
+        : 'No te está pidiendo nada por ahora.';
+}
+
+function abrirPersonaje() {
+    renderizarPersonaje();
+    document.getElementById('modal-personaje').style.display = 'block';
+}
+
+function cerrarPersonaje() {
+    document.getElementById('modal-personaje').style.display = 'none';
+}
+
+// Solo acepta el platillo que pide, y debe estar en la mochila.
+function darDeComer() {
+    if (!personajePedido) {
+        notificar('El personaje no te está pidiendo nada ahora.');
+        return;
+    }
+    const receta = RECETAS_COCINA.find(item => item.id === personajePedido.tipo);
+    if (!receta || estado[receta.id] < 1) {
+        notificar(`No tienes ${personajePedido.producto} para darle.`);
+        return;
+    }
+    estado[receta.id] -= 1;
+    estado.hambre = Math.min(100, estado.hambre + valorHambre(receta));
+    personajePedido = null;
+    notificar(`¡El personaje comió ${receta.nombre}!`);
+    actualizarUI();
+    renderizarPersonaje();
+}
+
+function darDeBeber() {
+    if (estado.vasoLleno < 1) {
+        notificar('No tienes un vaso con agua. Llénalo en el pozo primero.');
+        return;
+    }
+    estado.vasoLleno -= 1;
+    estado.sed = Math.min(100, estado.sed + 40);
+    notificar('¡El personaje bebió agua!');
+    actualizarUI();
+    renderizarPersonaje();
+}
+
+// ---- Pozo y vaso ----
+function llenarVaso() {
+    if (estado.vasoLleno >= 1) {
+        notificar('El vaso ya está lleno.');
+        return;
+    }
+    estado.vasoLleno = 1;
+    notificar('¡Llenaste el vaso de agua!');
+    actualizarUI();
+}
+
 function abrirTienda() {
     const modal = document.getElementById('modal-tienda');
     const contenedorItems = document.getElementById('tienda-items-container');
@@ -1584,6 +1727,8 @@ function dibujar() {
                 else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
+                else if (tipo === 90) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧑‍🌾", x + 20, y + 20); }
+                else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
                 else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
                 
@@ -1827,7 +1972,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else {
@@ -1854,6 +1999,7 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
+                if (!gastarEnergia(3)) return;
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 estado.madera += maderaExtra ? 20 : 10;
@@ -1868,6 +2014,7 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "pico") {
             if (tipoActual === 60) {
+                if (!gastarEnergia(3)) return;
                 mapa[fila][col] = 61; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
@@ -1876,6 +2023,7 @@ function manejarAccion(e) {
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
+                if (!gastarEnergia(4)) return;
                 mapa[fila][col] = 62; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
@@ -1884,6 +2032,7 @@ function manejarAccion(e) {
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
+                if (!gastarEnergia(4)) return;
                 mapa[fila][col] = 63; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
@@ -1892,6 +2041,7 @@ function manejarAccion(e) {
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
+                if (!gastarEnergia(5)) return;
                 mapa[fila][col] = 65; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
@@ -1996,6 +2146,7 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "regadera") {
             if (cultivoCreciendoPorId[tipoActual] && !cultivosRegados[llave]) {
+                if (!gastarEnergia(1)) return;
                 cultivosRegados[llave] = true;
                 tiemposPlantado[llave] = Date.now(); 
                 actualizarUI();
@@ -2006,6 +2157,7 @@ function manejarAccion(e) {
         if (e.button === 0 && herramientaSeleccionada === "tijera") {
             const tipoCultivo = cultivoListoPorId[tipoActual];
             if (tipoCultivo) {
+                if (!gastarEnergia(1)) return;
                 mapa[fila][col] = 1;
                 estado[tipoCultivo] += calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1;
                 delete tiemposPlantado[llave];
@@ -2017,6 +2169,15 @@ function manejarAccion(e) {
             return;
         }
 
+        if (e.button === 0 && tipoActual === 90) {
+            abrirPersonaje();
+            return;
+        }
+        if (e.button === 0 && tipoActual === 91) {
+            if (herramientaSeleccionada === 'vaso') llenarVaso();
+            else notificar('Selecciona el vaso para llenarlo en el pozo.');
+            return;
+        }
         if (e.button === 0 && (tipoActual >= 50 && tipoActual <= 53)) {
             if (tipoActual === 50) abrirModalFab('horno', fila, col);
             else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
@@ -2090,10 +2251,12 @@ function manejarAccion(e) {
 
             if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; retirarSiAgotado('parcela'); actualizarUI(); }
             else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
+            else if (herramientaSeleccionada === "pozo" && estado.pozos > 0 && tipoActual === 0) { mapa[fila][col] = 91; estado.pozos--; retirarDeHotbar('pozo'); actualizarUI(); }
             else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
             else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; retirarDeHotbar('fundicion'); actualizarUI(); }
             else if (cultivosMapa[herramientaSeleccionada] && estado[`semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`] > 0 && tipoActual === 1) {
+                if (!gastarEnergia(1)) return;
                 mapa[fila][col] = cultivosMapa[herramientaSeleccionada].creciendo;
                 tiemposPlantado[llave] = Date.now();
                 const estadoSemillas = `semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`;
@@ -2180,7 +2343,7 @@ function actualizarUI() {
     actualizarHabilidadesUI();
     actualizarPerfilUI();
     const contadores = {
-        'txt-energy': `${estado.energia} / ${estado.energiaMaxima}`,
+        'txt-energy': `${Math.floor(estado.energia)} / ${estado.energiaMaxima}`,
         'txt-money': estado.dinero,
         'txt-pow': estado.pow,
         'txt-wood': estado.madera,
@@ -2214,6 +2377,7 @@ function actualizarUI() {
 
 function gameLoop() {
     procesarTrabajos();
+    actualizarNecesidades();
     refrescarMisionesAbiertas();
     dibujar();
     dibujarTemporizadores();
@@ -2224,6 +2388,10 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
+    abrirPersonaje,
+    cerrarPersonaje,
+    darDeComer,
+    darDeBeber,
     reiniciarPartida,
     abrirMisiones,
     cerrarMisiones,

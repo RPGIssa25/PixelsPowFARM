@@ -146,6 +146,17 @@
         <button class="btn-cerrar" onclick="cerrarMisiones()">Cerrar</button>
     </div>
 
+    <!-- Ventana del personaje: muestra sus necesidades y le da de comer o beber -->
+    <div id="modal-personaje">
+        <h2>🧑‍🌾 Personaje</h2>
+        <p id="personaje-estado"></p>
+        <p id="personaje-vaso"></p>
+        <p id="personaje-pedido"></p>
+        <button type="button" class="btn-entregar" onclick="darDeComer()">Dar de comer</button>
+        <button type="button" class="btn-entregar" onclick="darDeBeber()">Dar de beber</button>
+        <button class="btn-cerrar" type="button" onclick="cerrarPersonaje()">Cerrar</button>
+    </div>
+
     <!-- Pregunta de confirmación dentro del juego -->
     <div id="modal-confirmacion">
         <h2>Confirmar</h2>
