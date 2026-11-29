@@ -54,7 +54,12 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
         ctx.globalAlpha *= alpha;
         const drawY = y + TAMANO_CUADRO - alto - 4;
         // Coordenadas enteras: evita líneas cortadas o borrosas en los bordes del sprite.
+        // Suavizado de alta calidad: los bordes del PNG no quedan dentados al escalarlo.
+        const suavizadoAnterior = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(imagen, Math.round(x + (TAMANO_CUADRO - ancho) / 2), Math.round(drawY), Math.round(ancho), Math.round(alto));
+        ctx.imageSmoothingEnabled = suavizadoAnterior;
         ctx.globalAlpha = alphaAnterior;
     } else if (fallback) {
         const alphaAnterior = ctx.globalAlpha;
@@ -407,7 +412,7 @@ for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
 mapa[4][7] = 2;
 mapa[6][9] = 2;
 mapa[5][10] = 99;
-mapa[3][6] = 54;
+mapa[5][8] = 54;
 
 const zonasExpansion = [
     { fila: 3, col: 12, puerta: { fila: 4, col: 12 } },
@@ -2096,7 +2101,6 @@ function dibujarAnimalEnMapa(animal, x, y) {
 const AGUA = "#2980b9";
 const TIERRA_CULTIVADA = "#6d4c41";
 const COLOR_MINA = "#7f8c8d";
-const COLOR_ORILLA = "#8d6e63";
 
 // Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
 function aplicarTransformacion() {
@@ -2120,12 +2124,17 @@ function dibujar() {
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
 
-    // Orilla de tierra alrededor de la isla. Tiene más margen arriba para que los edificios altos no floten sobre el agua.
-    ctx.fillStyle = COLOR_ORILLA;
-    ctx.fillRect(offsetX - TAMANO_CUADRO, offsetY - TAMANO_CUADRO * 2, anchoMapa + TAMANO_CUADRO * 2, altoMapa + TAMANO_CUADRO * 3);
-    // Superficie de la isla: un solo color continuo, sin cuadrícula.
+    // Superficie de la isla: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
     ctx.fillStyle = coloresCesped[0];
-    ctx.fillRect(offsetX, offsetY, anchoMapa, altoMapa);
+    for (let f = 0; f < FILAS; f++) {
+        let c = 0;
+        while (c < COLUMNAS) {
+            if (mapa[f][c] === 88) { c++; continue; }
+            const inicio = c;
+            while (c < COLUMNAS && mapa[f][c] !== 88) c++;
+            ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
+        }
+    }
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
@@ -2191,8 +2200,7 @@ function dibujar() {
 
             // Solo las casillas especiales se pintan encima de la superficie. Se solapan 1 píxel para no dejar rendijas.
             if (tipo === 88) {
-                ctx.fillStyle = AGUA;
-                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
+                // Agua: ya viene del fondo, no se dibuja.
             } else if (tipo === 1 || cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo]) {
                 ctx.fillStyle = TIERRA_CULTIVADA;
                 ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
@@ -2201,11 +2209,6 @@ function dibujar() {
                 ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
             }
         }
-    }
-
-    if (casillaBajoCursor) {
-        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-        ctx.fillRect(offsetX + casillaBajoCursor.c * TAMANO_CUADRO, offsetY + casillaBajoCursor.f * TAMANO_CUADRO, TAMANO_CUADRO, TAMANO_CUADRO);
     }
 
     for (let f = 0; f < FILAS; f++) {
@@ -2922,22 +2925,6 @@ function encuadrarGranja() {
 }
 
 encuadrarGranja();
-
-let casillaBajoCursor = null;
-
-// Casilla del mapa bajo el ratón, o null si está fuera de la granja.
-function casillaEnPantalla(clientX, clientY) {
-    const { x, y } = coordenadasMapa(clientX, clientY);
-    const offsetX = Math.round((anchoVista - COLUMNAS * TAMANO_CUADRO) / 2);
-    const offsetY = Math.round((altoVista - FILAS * TAMANO_CUADRO) / 2) + 30;
-    const c = Math.floor((x - offsetX) / TAMANO_CUADRO);
-    const f = Math.floor((y - offsetY) / TAMANO_CUADRO);
-    if (f < 0 || f >= FILAS || c < 0 || c >= COLUMNAS) return null;
-    return { f, c };
-}
-
-canvas.addEventListener('mousemove', (e) => { casillaBajoCursor = casillaEnPantalla(e.clientX, e.clientY); });
-canvas.addEventListener('mouseleave', () => { casillaBajoCursor = null; });
 
 // Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
 function coordenadasMapa(clientX, clientY) {
