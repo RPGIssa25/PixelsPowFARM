@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Modo Diseño</title>
+    <title>PixelPlow - NPCs y Pedidos</title>
     <style>
         body {
             margin: 0;
@@ -27,6 +27,7 @@
             border-radius: 8px;
             pointer-events: none;
             z-index: 10;
+            width: 220px;
         }
         #ui-panel h3 {
             margin: 0 0 10px 0;
@@ -35,6 +36,42 @@
             padding-bottom: 5px;
         }
         .stat { margin-bottom: 5px; font-size: 14px; }
+        
+        /* Panel de NPCs */
+        #npc-panel {
+            position: absolute;
+            top: 260px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 10;
+        }
+        .npc-card {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #f1c40f;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.1s;
+        }
+        .npc-card:hover { transform: scale(1.1); }
+        .npc-card .exclamation {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            color: red;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+        }
+
         #inventory {
             position: absolute;
             bottom: 20px;
@@ -73,6 +110,37 @@
         .inv-item .icon { font-size: 24px; margin-bottom: 2px; }
         .inv-item .name { font-weight: bold; }
         .inv-item .count { font-size: 10px; color: #ccc; }
+
+        /* Ventana de Pedido (Modal) */
+        #modal-pedido {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #2c3e50;
+            border: 4px solid #f1c40f;
+            border-radius: 10px;
+            padding: 20px;
+            color: white;
+            text-align: center;
+            z-index: 100;
+            box-shadow: 0 0 20px rgba(0,0,0,0.8);
+            width: 300px;
+        }
+        #modal-pedido h2 { margin-top: 0; color: #f1c40f; }
+        #modal-pedido p { font-size: 18px; margin: 15px 0; }
+        #modal-pedido button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 5px;
+        }
+        .btn-entregar { background: #2ecc71; color: white; }
+        .btn-cerrar { background: #e74c3c; color: white; }
     </style>
 </head>
 <body>
@@ -89,6 +157,17 @@
         <div class="stat" style="color: #f1c40f; margin-top: 10px; border-top: 1px solid #555; padding-top: 5px;">
             ⭐ Nivel: <span id="txt-level">1</span> (<span id="txt-xp">0</span>/10 XP)
         </div>
+    </div>
+
+    <!-- Panel de NPCs -->
+    <div id="npc-panel"></div>
+
+    <!-- Ventana de Pedido -->
+    <div id="modal-pedido">
+        <h2 id="modal-npc-name">Granjero</h2>
+        <p id="modal-npc-text">Quiero 2 Trigo</p>
+        <button class="btn-entregar" onclick="entregarPedido()">Entregar</button>
+        <button class="btn-cerrar" onclick="cerrarModal()">Cerrar</button>
     </div>
 
     <div id="inventory">
@@ -137,9 +216,6 @@
         const FILAS = 12;
         const COLUMNAS = 20;
         
-        // 0=pasto, 1=parcela vacía, 2=árbol, 3=tocón
-        // 10=trigo creciendo, 11=trigo listo, 20=zanahoria creciendo, 21=zanahoria lista
-        // 99 = Caja de venta, 88 = Agua, 77 = Botón de expandir
         let mapa = [];
         for (let f = 0; f < FILAS; f++) {
             let fila = [];
@@ -149,7 +225,6 @@
             mapa.push(fila);
         }
 
-        // Desbloquear la ZONA INICIAL
         const zonaInicioFila = 3;
         const zonaInicioCol = 6;
         for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
@@ -158,16 +233,13 @@
             }
         }
 
-        // Colocar 4 árboles
         mapa[4][7] = 2;
         mapa[6][9] = 2;
         mapa[5][6] = 2;
         mapa[7][8] = 2;
         
-        // Colocar la caja de venta
         mapa[5][10] = 99;
 
-        // Zona a expandir y botón
         const expansionFila = 4;
         const expansionCol = 13;
         mapa[expansionFila][expansionCol] = 77; 
@@ -177,15 +249,120 @@
         let tiemposTocon = {};
         let herramientaSeleccionada = "parcela";
         
-        // Variables para el modo mover
-        let objetoMoviendose = null; // Guarda {fila, col} del objeto seleccionado
+        let objetoMoviendose = null;
 
+        // --- SISTEMA DE NPCs Y PEDIDOS ---
+        let pedidosActivos = []; // Array para guardar los pedidos actuales
+        let pedidoSeleccionado = null; // El pedido que estamos viendo en el modal
+
+        const tiposDePedido = [
+            { id: 'trigo', nombre: 'Trigo', icono: '🌾', cantidad: 2 },
+            { id: 'zanahoria', nombre: 'Zanahoria', icono: '🥕', cantidad: 1 },
+            { id: 'madera', nombre: 'Madera', icono: '🌲', cantidad: 10 }
+        ];
+
+        const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero"];
+        const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴"];
+
+        function generarPedido() {
+            const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
+            const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
+            const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
+            
+            // Ajustar cantidad según el tipo de pedido
+            let cantidad = tipoAleatorio.cantidad;
+            if (tipoAleatorio.id === 'trigo') cantidad = 2;
+            if (tipoAleatorio.id === 'zanahoria') cantidad = 1;
+            if (tipoAleatorio.id === 'madera') cantidad = 10;
+
+            return {
+                id: Date.now(), // ID único
+                tipo: tipoAleatorio.id,
+                icono: tipoAleatorio.icono,
+                nombre: nombreAleatorio,
+                cara: caraAleatoria,
+                cantidad: cantidad
+            };
+        }
+
+        function actualizarNPCs() {
+            const panel = document.getElementById('npc-panel');
+            panel.innerHTML = '';
+            
+            pedidosActivos.forEach(pedido => {
+                const card = document.createElement('div');
+                card.className = 'npc-card';
+                card.onclick = () => abrirModal(pedido);
+                card.innerHTML = `
+                    <span>${pedido.cara}</span>
+                    <span class="exclamation">!</span>
+                `;
+                panel.appendChild(card);
+            });
+        }
+
+        function abrirModal(pedido) {
+            pedidoSeleccionado = pedido;
+            document.getElementById('modal-npc-name').innerText = pedido.nombre;
+            document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${pedido.icono}`;
+            document.getElementById('modal-pedido').style.display = 'block';
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-pedido').style.display = 'none';
+            pedidoSeleccionado = null;
+        }
+
+        function entregarPedido() {
+            if (!pedidoSeleccionado) return;
+
+            let puedeEntregar = false;
+            let cantidadPedida = pedidoSeleccionado.cantidad;
+
+            if (pedidoSeleccionado.tipo === 'trigo' && estado.trigo >= cantidadPedida) {
+                estado.trigo -= cantidadPedida;
+                puedeEntregar = true;
+            } else if (pedidoSeleccionado.tipo === 'zanahoria' && estado.zanahoria >= cantidadPedida) {
+                estado.zanahoria -= cantidadPedida;
+                puedeEntregar = true;
+            } else if (pedidoSeleccionado.tipo === 'madera' && estado.madera >= cantidadPedida) {
+                estado.madera -= cantidadPedida;
+                puedeEntregar = true;
+            }
+
+            if (puedeEntregar) {
+                // Recompensa
+                let recompensaDinero = cantidadPedida * 10;
+                let recompensaXP = cantidadPedida * 2;
+                
+                estado.dinero += recompensaDinero;
+                ganarXP(recompensaXP);
+                
+                alert(`¡Pedido entregado! Ganaste ${recompensaDinero} monedas y ${recompensaXP} XP.`);
+                
+                // Eliminar este pedido y generar uno nuevo
+                pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
+                pedidosActivos.push(generarPedido());
+                
+                cerrarModal();
+                actualizarNPCs();
+                actualizarUI();
+            } else {
+                alert("No tienes suficientes recursos para este pedido.");
+            }
+        }
+
+        // Iniciar con 2 pedidos
+        pedidosActivos.push(generarPedido());
+        pedidosActivos.push(generarPedido());
+        actualizarNPCs();
+
+        // --- LÓGICA DEL JUEGO Y DIBUJADO ---
         function seleccionarHerramienta(herramienta) {
             document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
             document.getElementById('tool-' + herramienta).classList.add('selected');
             herramientaSeleccionada = herramienta;
             
-            // Si cambiamos de herramienta, cancelamos cualquier movimiento
             if (herramienta !== 'mover' && objetoMoviendose) {
                 objetoMoviendose = null;
             }
@@ -200,7 +377,6 @@
             const offsetX = (canvas.width - anchoMapa) / 2;
             const offsetY = (canvas.height - altoMapa) / 2 + 30;
 
-            // Revisar si los tocones crecieron
             for (let f = 0; f < FILAS; f++) {
                 for (let c = 0; c < COLUMNAS; c++) {
                     if (mapa[f][c] === 3) {
@@ -219,13 +395,11 @@
                     let y = offsetY + (f * TAMANO_CUADRO);
                     let tipo = mapa[f][c];
 
-                    // Si este objeto es el que estamos moviendo, lo dibujamos transparente
                     let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
                     if (esElMoviendose) {
                         ctx.globalAlpha = 0.5;
                     }
 
-                    // Dibujar fondo
                     if (tipo === 88) {
                         ctx.fillStyle = "#3498db";
                         ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -285,7 +459,6 @@
                         }
                     }
                     
-                    // Restaurar la opacidad
                     ctx.globalAlpha = 1.0;
                 }
             }
@@ -325,31 +498,22 @@
             if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
                 let tipoActual = mapa[fila][col];
 
-                // --- MODO MOVER ---
                 if (herramientaSeleccionada === "mover") {
                     if (e.button === 0) {
-                        // Si no tenemos objeto agarrado, intentamos agarrar uno
                         if (!objetoMoviendose) {
-                            // Los tipos movibles son: 1 (parcela), 2 (árbol), 3 (tocón), 10, 11, 20, 21 (cultivos)
                             if ([1, 2, 3, 10, 11, 20, 21].includes(tipoActual)) {
                                 objetoMoviendose = { fila: fila, col: col };
                             } else {
-                                alert("Ese objeto no se puede mover (o es agua).");
+                                alert("Ese objeto no se puede mover.");
                             }
-                        } 
-                        // Si ya tenemos objeto agarrado, intentamos soltarlo
-                        else {
-                            // No podemos soltarlo en el mismo lugar
+                        } else {
                             if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
-                                objetoMoviendose = null; // Cancelar
+                                objetoMoviendose = null; 
                             } 
-                            // Solo podemos soltarlo en pasto vacío (tipo 0)
                             else if (tipoActual === 0) {
-                                // Mover el objeto
                                 mapa[fila][col] = mapa[objetoMoviendose.fila][objetoMoviendose.col];
-                                mapa[objetoMoviendose.fila][objetoMoviendose.col] = 0; // Dejar pasto vacío
+                                mapa[objetoMoviendose.fila][objetoMoviendose.col] = 0;
                                 
-                                // Mover el tiempo de crecimiento si es un cultivo
                                 let llaveVieja = objetoMoviendose.fila + "-" + objetoMoviendose.col;
                                 let llaveNueva = fila + "-" + col;
                                 if (tiemposPlantado[llaveVieja]) {
@@ -360,7 +524,6 @@
                                     tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja];
                                     delete tiemposTocon[llaveVieja];
                                 }
-                                
                                 objetoMoviendose = null;
                             } else {
                                 alert("Solo puedes mover objetos a pasto vacío.");
@@ -370,22 +533,21 @@
                     return;
                 }
 
-                // --- LÓGICA DEL BOTÓN DE EXPANDIR ---
                 if (e.button === 0 && tipoActual === 77) {
                     if (estado.nivel < 2) {
-                        alert("Necesitas ser Nivel 2 para expandir. ¡Sigue plantando y cosechando!");
+                        alert("Necesitas ser Nivel 2 para expandir.");
                         return;
                     }
                     if (estado.madera < 20) {
-                        alert("No tienes suficiente madera. Necesitas 20 y tienes " + estado.madera + ".");
+                        alert("No tienes suficiente madera. Necesitas 20.");
                         return;
                     }
                     if (estado.dinero < 10) {
-                        alert("No tienes suficiente dinero. Necesitas 10 monedas y tienes " + estado.dinero + ".");
+                        alert("No tienes suficiente dinero. Necesitas 10.");
                         return;
                     }
 
-                    if (confirm("¿Quieres gastar 20 de Madera y 10 Monedas para expandir la granja?")) {
+                    if (confirm("¿Gastar 20 de Madera y 10 Monedas para expandir?")) {
                         estado.madera -= 20;
                         estado.dinero -= 10;
                         
@@ -405,12 +567,11 @@
                         mapa[expansionFila][expansionCol] = 0;
                         
                         actualizarUI();
-                        alert("¡Granja expandida! Has obtenido 2 parcelas y 2 árboles nuevos.");
+                        alert("¡Granja expandida!");
                     }
                     return;
                 }
 
-                // --- LÓGICA NORMAL DEL JUEGO ---
                 if (e.button === 0) {
                     if (tipoActual === 99) {
                         if (estado.trigo > 0 || estado.zanahoria > 0) {
