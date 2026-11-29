@@ -574,7 +574,11 @@ actualizarNPCs();
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
     document.getElementById('modal-npc-name').innerText = pedido.nombre;
-    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${pedido.producto || ''} ${pedido.icono}`.replace(/\s+/g, ' ');
+    const nombreProducto = pedido.producto ||
+        RECETAS_COCINA.find(receta => receta.id === pedido.tipo)?.nombre ||
+        tiposDePedido.find(tipo => tipo.id === pedido.tipo)?.nombre ||
+        pedido.tipo;
+    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${nombreProducto} ${pedido.icono}`;
     document.getElementById('modal-pedido').style.display = 'block';
 }
 
