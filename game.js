@@ -68,13 +68,13 @@ let estado = {
     arandano: 0,
     coco: 0,
     miel: 0,
-    parcelas: 4,
-    semillasTrigo: 5,
-    semillasZanahoria: 3,
+    parcelas: 2,
+    semillasTrigo: 4,
+    semillasZanahoria: 4,
     semillasLechuga: 0,
     semillasTomate: 0,
     semillasPepino: 0,
-    semillasMaiz: 0,
+    semillasMaiz: 4,
     semillasArroz: 0,
     semillasOregano: 0,
     semillasFresa: 0,
@@ -103,10 +103,10 @@ let estado = {
     mantequilla: 0,
     queso: 0,
     yogurt: 0,
-    lecherias: 1,
-    prensas: 1,
-    licuadoras: 1,
-    conservas: 1,
+    lecherias: 0,
+    prensas: 0,
+    licuadoras: 0,
+    conservas: 0,
     aceite: 0,
     aderezo: 0,
     salsa: 0,
@@ -124,10 +124,10 @@ let estado = {
     huevo: 0,
     leche: 0,
     carne: 0,
-    animalesEnMochila: {},
+    animalesEnMochila: { gallina: 1, vaca: 1, cerdo: 1 },
     nivel: 1,
     xp: 0,
-    hornos: 1,
+    hornos: 0,
     parrillas: 1,
     mesas: 1,
     fundiciones: 1,
@@ -309,8 +309,6 @@ for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
 
 mapa[4][7] = 2;
 mapa[6][9] = 2;
-mapa[5][6] = 2;
-mapa[7][8] = 2;
 mapa[5][10] = 99;
 mapa[3][6] = 54;
 
@@ -425,6 +423,11 @@ const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "
 const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
 
 let contadorPedidos = 0;
+// Platillos pedidos hace poco: un NPC no vuelve a pedir uno de estos (ni uno que ya está pidiendo otro NPC).
+const platillosRecientes = [];
+// Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
+const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
+const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceite: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
@@ -457,6 +460,8 @@ function productoDisponible(id) {
 
 function recetaDisponible(receta) {
     if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (estado[ESTACION_DE_RECETA[receta.estacion ?? 'parrilla']] < 1) return false;
+    if (Object.keys(receta.ingredientes).some(id => ESTACION_DE_INGREDIENTE[id] && estado[ESTACION_DE_INGREDIENTE[id]] < 1)) return false;
     if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
     return Object.keys(receta.ingredientes).every(productoDisponible);
 }
@@ -493,7 +498,13 @@ function generarPedido() {
         // Pide platillos de los niveles cercanos al del jugador: el reto sube junto con su nivel.
         const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
         const lista = recientes.length > 0 ? recientes : platosDisponibles;
-        const receta = lista[Math.floor(Math.random() * lista.length)];
+        const pedidosVigentes = new Set(pedidosActivos.map(p => p.tipo));
+        const sinRepetir = lista.filter(r => !pedidosVigentes.has(r.id) && !platillosRecientes.includes(r.id));
+        const sinActivos = lista.filter(r => !pedidosVigentes.has(r.id));
+        const opciones = sinRepetir.length > 0 ? sinRepetir : (sinActivos.length > 0 ? sinActivos : lista);
+        const receta = opciones[Math.floor(Math.random() * opciones.length)];
+        platillosRecientes.push(receta.id);
+        if (platillosRecientes.length > 6) platillosRecientes.shift();
         const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
         pedido = {
             tipo: receta.id,
