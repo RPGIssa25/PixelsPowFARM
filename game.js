@@ -11,6 +11,85 @@ import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const SPRITES_POR_TIPO = {
+    50: { src: 'assets/horno_pan.png', fallback: '🍞' },
+    51: { src: 'assets/parrilla.png', fallback: '🍖' },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚' },
+    53: { src: 'assets/fundicion.png', fallback: '🏭' },
+    54: { src: 'assets/molino.png', fallback: '🌾' },
+    55: { src: 'assets/lecheria.png', fallback: '🧀' },
+    56: { src: 'assets/prensa.png', fallback: '🫒' },
+    57: { src: 'assets/licuadora.png', fallback: '🥤' },
+    58: { src: 'assets/conserva.png', fallback: '🫙' },
+    77: { src: 'assets/cartel_expansion.png' },
+    80: { src: 'assets/colmena_llena.png', fallback: '🍯' },
+    81: { src: 'assets/colmena_llena.png', fallback: '🪹' },
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾' }
+};
+const SPRITES_ANIMALES = {
+    gallina: { src: 'assets/gallina.png', fallback: '🐔' },
+    vaca: { src: 'assets/vaca.png', fallback: '🐄' },
+    cerdo: { src: 'assets/cerdo.png', fallback: '🐖' }
+};
+const IMAGENES_SPRITES = new Map();
+function obtenerImagenSprite(src) {
+    if (!IMAGENES_SPRITES.has(src)) {
+        const imagen = new Image();
+        imagen.onerror = () => { imagen.dataset.failed = 'true'; };
+        imagen.src = src;
+        IMAGENES_SPRITES.set(src, imagen);
+    }
+    return IMAGENES_SPRITES.get(src);
+}
+
+function dibujarSpriteCanvas(src, x, y, anchoMaximo, altoMaximo, fallback, alpha = 1) {
+    const imagen = obtenerImagenSprite(src);
+    if (imagen.naturalWidth > 0) {
+        const escala = Math.min(anchoMaximo / imagen.naturalWidth, altoMaximo / imagen.naturalHeight);
+        const ancho = imagen.naturalWidth * escala;
+        const alto = imagen.naturalHeight * escala;
+        const alphaAnterior = ctx.globalAlpha;
+        ctx.globalAlpha *= alpha;
+        ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, y + TAMANO_CUADRO - alto, ancho, alto);
+        ctx.globalAlpha = alphaAnterior;
+    } else if (imagen.dataset.failed === 'true' && fallback) {
+        const alphaAnterior = ctx.globalAlpha;
+        ctx.globalAlpha *= alpha;
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(fallback, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+        ctx.globalAlpha = alphaAnterior;
+    }
+}
+
+function crearImagenSprite(src, fallback, alt, className = 'sprite-ui') {
+    const imagen = document.createElement('img');
+    imagen.alt = alt;
+    imagen.className = className;
+    imagen.onerror = () => {
+        const reserva = document.createElement('span');
+        reserva.className = `${className} sprite-ui-fallback`;
+        reserva.textContent = fallback;
+        reserva.setAttribute('aria-label', alt);
+        imagen.replaceWith(reserva);
+    };
+    imagen.src = src;
+    return imagen;
+}
+
+document.querySelectorAll('img.sprite-ui[data-fallback]').forEach(imagen => {
+    imagen.onerror = () => {
+        const reserva = document.createElement('span');
+        reserva.className = `${imagen.className} sprite-ui-fallback`;
+        reserva.textContent = imagen.dataset.fallback;
+        reserva.setAttribute('aria-label', imagen.alt);
+        imagen.replaceWith(reserva);
+    };
+    if (imagen.complete && imagen.naturalWidth === 0) imagen.onerror();
+});
 
 // Notificación del juego: verde si es algo positivo (mensajes que empiezan con ¡), rojo si es una advertencia.
 function notificar(mensaje) {
@@ -189,16 +268,16 @@ const objetosEquipables = [
     { id: 'regadera', nombre: 'Regadera', icono: '🚰', tipo: 'herramienta' },
     { id: 'tijera', nombre: 'Tijera', icono: '✂️', tipo: 'herramienta' },
     { id: 'parcela', nombre: 'Parcela', icono: '🟫', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
-    { id: 'horno', nombre: 'Horno de pan', icono: '🍞', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
-    { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
-    { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
-    { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
+    { id: 'horno', nombre: 'Horno de pan', icono: '🍞', sprite: 'assets/horno_pan.png', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
+    { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
+    { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
+    { id: 'fundicion', nombre: 'Fundición', icono: '🏭', sprite: 'assets/fundicion.png', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
-    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
-    { id: 'prensa', nombre: 'Prensa', icono: '🫒', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
-    { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
-    { id: 'conserva', nombre: 'Conserva', icono: '🫙', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
+    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/lecheria.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
+    { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/prensa.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
+    { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/licuadora.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
+    { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
@@ -355,10 +434,10 @@ const DURACION_COMBUSTIBLE = 1800000; // 30 minutos
 
 // Temporadas: cada una dura 7 días de juego y da +1 unidad a sus cultivos.
 const TEMPORADAS = [
-    { nombre: 'Primavera', icono: '🌸', cultivos: ['fresa', 'lechuga', 'tomate'] },
-    { nombre: 'Verano', icono: '☀️', cultivos: ['maiz', 'calabaza', 'mango'] },
-    { nombre: 'Otoño', icono: '🍂', cultivos: ['cebolla', 'oregano', 'manzana'] },
-    { nombre: 'Invierno', icono: '❄️', cultivos: ['trigo', 'avena', 'cafe'] }
+    { nombre: 'Primavera', icono: '🌸', cesped: ['#7a9a58', '#6f8e4e'], cultivos: ['fresa', 'lechuga', 'tomate'] },
+    { nombre: 'Verano', icono: '☀️', cesped: ['#8ca352', '#7d9446'], cultivos: ['maiz', 'calabaza', 'mango'] },
+    { nombre: 'Otoño', icono: '🍂', cesped: ['#c87d4b', '#b86e3e'], cultivos: ['cebolla', 'oregano', 'manzana'] },
+    { nombre: 'Invierno', icono: '❄️', cesped: ['#dce8f2', '#cddce8'], cultivos: ['trigo', 'avena', 'cafe'] }
 ];
 const DURACION_TEMPORADA = 7 * 24 * 3600000;
 const INICIO_TEMPORADAS = Date.UTC(2026, 0, 1);
@@ -420,7 +499,16 @@ const PEDIDOS_ESPECIALES = [
 ];
 
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
-const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
+const SPRITES_NPC = {
+    Granjero: { src: 'assets/granjero.png', fallback: '👨‍🌾' },
+    Comerciante: { src: 'assets/comerciante.png', fallback: '🧑‍🍳' },
+    Vecino: { src: 'assets/vecina.png', fallback: '👩‍🌾' },
+    Chef: { src: 'assets/chef.png', fallback: '🧑‍🦱' },
+    Carpintero: { src: 'assets/carpintero.png', fallback: '👴' },
+    Minero: { src: 'assets/minero.png', fallback: '🧑‍🚒' },
+    Frutero: { src: 'assets/frutero.png', fallback: '🧑‍🍼' },
+    Apicultor: { src: 'assets/apicultor.png', fallback: '🧑‍🌾' }
+};
 
 let contadorPedidos = 0;
 // Platillos pedidos hace poco: un NPC no vuelve a pedir uno de estos (ni uno que ya está pidiendo otro NPC).
@@ -529,7 +617,6 @@ function generarPedido() {
     const multiplicador = Math.min(3, 1 + Math.floor(entregados / 5) * 0.15);
     const extraCantidad = Math.min(2, Math.floor(entregados / 10));
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
-    const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
 
     // Pedidos más difíciles: desde 5 entregas puede pedir 2 cosas; desde 15, hasta 3.
     let numeroItems = 1;
@@ -552,7 +639,7 @@ function generarPedido() {
     return {
         id: Date.now() + contadorPedidos++,
         nombre: nombreAleatorio,
-        cara: caraAleatoria,
+        cara: SPRITES_NPC[nombreAleatorio].fallback,
         items,
         recompensa: items.reduce((total, item) => total + item.recompensa, 0)
     };
@@ -564,7 +651,12 @@ function actualizarNPCs() {
         const card = document.createElement('div');
         card.className = 'npc-card';
         card.onclick = () => abrirModal(pedido);
-        card.innerHTML = `<span>${pedido.cara}</span><span class="exclamation">!</span>`;
+        const sprite = SPRITES_NPC[pedido.nombre] ?? SPRITES_NPC.Granjero;
+        card.appendChild(crearImagenSprite(sprite.src, sprite.fallback, pedido.nombre));
+        const exclamacion = document.createElement('span');
+        exclamacion.className = 'exclamation';
+        exclamacion.textContent = '!';
+        card.appendChild(exclamacion);
         panel.appendChild(card);
     });
 }
@@ -1218,6 +1310,7 @@ function dibujarTemporizadores() {
     const altoMapa = FILAS * TAMANO_CUADRO;
     const offsetX = (canvas.width - anchoMapa) / 2;
     const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const coloresCesped = temporadaActual().cesped;
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
@@ -1602,8 +1695,9 @@ function abrirTienda() {
     objetosEquipables.filter(objeto => ESTACIONES_EN_TIENDA.includes(objeto.id)).forEach(objeto => {
         const item = document.createElement('div');
         item.className = 'shop-item';
+        if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre));
         const detalle = document.createElement('span');
-        detalle.textContent = `${objeto.icono} ${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
+        detalle.textContent = `${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
         const boton = document.createElement('button');
         boton.className = 'btn-comprar';
         boton.textContent = 'Comprar';
@@ -1772,9 +1866,16 @@ function renderizarHotbar() {
         }
 
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
-        const icono = document.createElement('span');
-        icono.className = 'hotbar-slot-icon';
-        icono.textContent = objeto.icono;
+        const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
+        const icono = objeto.sprite
+            ? crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre, 'hotbar-slot-icon sprite-ui')
+            : spriteAnimal
+                ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui')
+                : document.createElement('span');
+        if (!objeto.sprite && !spriteAnimal) {
+            icono.className = 'hotbar-slot-icon';
+            icono.textContent = objeto.icono;
+        }
         const nombre = document.createElement('span');
         nombre.className = 'hotbar-slot-name';
         nombre.textContent = objeto.nombre;
@@ -1942,6 +2043,7 @@ function seleccionarHerramienta(indiceEspacio) {
 
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#2980b9"; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.setTransform(camara.zoom, 0, 0, camara.zoom, camara.x, camara.y);
@@ -2012,6 +2114,8 @@ function dibujar() {
             let y = offsetY + (f * TAMANO_CUADRO);
             let tipo = mapa[f][c];
             let llave = f + "-" + c;
+            const spriteMapa = SPRITES_POR_TIPO[tipo];
+            const colorCesped = coloresCesped[(f + c) % 2];
 
             let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
             if (esElMoviendose) ctx.globalAlpha = 0.5;
@@ -2020,21 +2124,32 @@ function dibujar() {
                 ctx.fillStyle = "#3498db"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
                 ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 30, y + 20); ctx.stroke();
             } else if (tipo === 77) {
-                ctx.fillStyle = "#d4b483"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "#8b5a2b"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.fillStyle = "#2e7d32"; ctx.font = "bold 24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                ctx.fillText("+", x + 20, y + 20);
+                ctx.fillStyle = colorCesped;
+                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.strokeStyle = "rgba(0,0,0,0.1)";
+                ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                dibujarSpriteCanvas(spriteMapa.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteMapa.fallback);
             } else {
-                if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
+                if (spriteMapa) ctx.fillStyle = colorCesped;
+                else if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
                 else if (tipo >= 50 && tipo <= 58) ctx.fillStyle = "#8d6e63";
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
-                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82 || tipo === 87 || tipo === 89) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
-                else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82 || tipo === 87 || tipo === 89) ctx.fillStyle = colorCesped;
+                else ctx.fillStyle = colorCesped;
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
                 ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
-                if (tipo === 2) {
+                if (spriteMapa) {
+                    dibujarSpriteCanvas(spriteMapa.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
+                    if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
+                        ctx.fillStyle = "#e53935";
+                        ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial";
+                        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.fillText("!", x + 33, y + 8);
+                    }
+                } else if (tipo === 2) {
                     ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
@@ -2099,26 +2214,7 @@ function dibujar() {
                     ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.fillText("$", x + 20, y + 20);
                 }
-                else if (tipo === 50) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍞", x + 20, y + 20); }
-                else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
-                else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
-                else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
-                else if (tipo === 90) {
-                    ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                    ctx.fillText("🧑‍🌾", x + 20, y + 20);
-                    // Signo de exclamación rojo: el personaje tiene hambre o sed en 50 o menos y necesita algo.
-                    if (estado.hambre <= 50 || estado.sed <= 50) {
-                        ctx.fillStyle = "#e53935";
-                        ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial";
-                        ctx.fillText("!", x + 33, y + 8);
-                    }
-                }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
-                else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
-                else if (tipo >= 55 && tipo <= 58) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText({ 55: "🧀", 56: "🫒", 57: "🥤", 58: "🫙" }[tipo], x + 20, y + 20); }
-                else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
-                
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
                     ctx.fillStyle = "#2c3e50";
                     ctx.beginPath(); ctx.arc(x + 20, y + 30, 12, Math.PI, 0); ctx.fill();
@@ -2200,6 +2296,15 @@ function dibujar() {
 
         const x = offsetX + animal.col * TAMANO_CUADRO;
         const y = offsetY + animal.fila * TAMANO_CUADRO;
+        const spriteAnimal = SPRITES_ANIMALES[animal.tipo];
+        if (spriteAnimal) {
+            dibujarSpriteCanvas(spriteAnimal.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteAnimal.fallback);
+        } else {
+            ctx.font = "28px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(definicion.icono, x + 20, y + 22);
+        }
         const anchoBarra = 18;
         ctx.fillStyle = "#222";
         ctx.fillRect(x + 11, y + 1, anchoBarra, 3);
@@ -2209,10 +2314,6 @@ function dibujar() {
         ctx.fillRect(x + 11, y + 5, anchoBarra, 3);
         ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
         ctx.fillRect(x + 11, y + 5, anchoBarra * Math.max(0, animal.agua) / 100, 3);
-        ctx.font = "28px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(definicion.icono, x + 20, y + 22);
         if (animal.productoListo) {
             ctx.font = "16px Arial";
             ctx.fillText(definicion.iconoProducto, x + 34, y + 7);
