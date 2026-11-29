@@ -14,24 +14,24 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const SPRITES_POR_TIPO = {
-    50: { src: 'assets/horno_pan.png', fallback: '🍞' },
-    51: { src: 'assets/parrilla.png', fallback: '🍖' },
-    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚' },
-    53: { src: 'assets/fundicion.png', fallback: '🏭' },
-    54: { src: 'assets/molino.png', fallback: '🌾' },
-    55: { src: 'assets/lecheria.png', fallback: '🧀' },
-    56: { src: 'assets/prensa.png', fallback: '🫒' },
-    57: { src: 'assets/licuadora.png', fallback: '🥤' },
-    58: { src: 'assets/conserva.png', fallback: '🫙' },
-    77: { src: 'assets/cartel_expansion.png', fallback: '+' },
-    80: { src: 'assets/colmena_llena.png', fallback: '🍯' },
-    81: { src: 'assets/colmena_llena.png', fallback: '🪹' },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾' }
+    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.65 },
+    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.65 },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.65 },
+    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.65 },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.2 },
+    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.65 },
+    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.65 },
+    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.65 },
+    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.65 },
+    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 1.45 },
+    80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 1.2 },
+    81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 1.2 },
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.45 }
 };
 const SPRITES_ANIMALES = {
-    gallina: { src: 'assets/gallina.png', fallback: '🐔' },
-    vaca: { src: 'assets/vaca.png', fallback: '🐄' },
-    cerdo: { src: 'assets/cerdo.png', fallback: '🐖' }
+    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 1.2 },
+    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 1.2 },
+    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 1.2 }
 };
 const IMAGENES_SPRITES = new Map();
 function obtenerImagenSprite(src) {
@@ -44,15 +44,12 @@ function obtenerImagenSprite(src) {
     return IMAGENES_SPRITES.get(src);
 }
 
-function dibujarSpriteCanvas(src, x, y, anchoMaximo, altoMaximo, fallback, alpha = 1) {
+function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
     const imagen = obtenerImagenSprite(src);
     if (imagen && imagen.complete && imagen.naturalWidth > 0) {
-        const escala = Math.min(
-            (anchoMaximo * 1.15) / imagen.naturalWidth,
-            (altoMaximo * 1.15) / imagen.naturalHeight
-        );
+        const alto = TAMANO_CUADRO * alturaRelativa;
+        const escala = alto / imagen.naturalHeight;
         const ancho = imagen.naturalWidth * escala;
-        const alto = imagen.naturalHeight * escala;
         const alphaAnterior = ctx.globalAlpha;
         ctx.globalAlpha *= alpha;
         ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, y + TAMANO_CUADRO - alto, ancho, alto);
@@ -923,6 +920,7 @@ async function intentarExpandirGranja() {
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
     expansionActual++; registrarMision('expandir');
+    encuadrarGranja();
 
     const siguienteZona = zonasExpansion[expansionActual];
     if (siguienteZona) {
@@ -2043,6 +2041,43 @@ function seleccionarHerramienta(indiceEspacio) {
     }
 }
 
+function dibujarAnimalEnMapa(animal, x, y) {
+    const definicion = ANIMALES[animal.tipo];
+    if (!definicion) return;
+
+    if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0 && animal.agua > 0) {
+        animal.comida -= 1;
+        animal.agua -= 1;
+        animal.productoListo = true;
+    }
+
+    const spriteAnimal = SPRITES_ANIMALES[animal.tipo];
+    if (spriteAnimal) {
+        dibujarSpriteCanvas(spriteAnimal.src, x, y, spriteAnimal.altura, spriteAnimal.fallback);
+    } else {
+        ctx.font = "28px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+    }
+
+    const anchoBarra = TAMANO_CUADRO * 0.44;
+    const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
+    ctx.fillStyle = "#222";
+    ctx.fillRect(barraX, y + 1, anchoBarra, 3);
+    ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
+    ctx.fillRect(barraX, y + 1, anchoBarra * Math.max(0, animal.comida) / 100, 3);
+    ctx.fillStyle = "#222";
+    ctx.fillRect(barraX, y + 5, anchoBarra, 3);
+    ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
+    ctx.fillRect(barraX, y + 5, anchoBarra * Math.max(0, animal.agua) / 100, 3);
+    if (animal.productoListo) {
+        ctx.font = "16px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(definicion.iconoProducto, x + TAMANO_CUADRO - 6, y + 7);
+    }
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -2113,38 +2148,56 @@ function dibujar() {
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
+            const x = offsetX + c * TAMANO_CUADRO;
+            const y = offsetY + f * TAMANO_CUADRO;
+            const tipo = mapa[f][c];
+            const llave = `${f}-${c}`;
+
+            if (tipo === 88) {
+                ctx.fillStyle = "#3498db";
+                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+            } else if (tipo === 1 || cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo]) {
+                ctx.fillStyle = "#6d4c41";
+                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+            } else if ([60, 61, 62, 63, 64, 65, 66, 68].includes(tipo)) {
+                ctx.fillStyle = "#7f8c8d";
+                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+            } else {
+                ctx.fillStyle = coloresCesped[(f + c) % 2];
+                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+            }
+
+            ctx.strokeStyle = "rgba(0,0,0,0.1)";
+            ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+            if (tipo === 88) {
+                ctx.strokeStyle = "rgba(255,255,255,0.2)";
+                ctx.beginPath();
+                ctx.moveTo(x + 10, y + TAMANO_CUADRO / 2);
+                ctx.lineTo(x + 30, y + TAMANO_CUADRO / 2);
+                ctx.stroke();
+            }
+        }
+    }
+
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
             let x = offsetX + (c * TAMANO_CUADRO);
             let y = offsetY + (f * TAMANO_CUADRO);
             let tipo = mapa[f][c];
             let llave = f + "-" + c;
             const spriteMapa = SPRITES_POR_TIPO[tipo];
-            const colorCesped = coloresCesped[(f + c) % 2];
 
             let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
             if (esElMoviendose) ctx.globalAlpha = 0.5;
 
-            if (tipo === 88) {
-                ctx.fillStyle = "#3498db"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 30, y + 20); ctx.stroke();
+            if (tipo === 0 || tipo === 1 || tipo === 88) {
+                ctx.globalAlpha = 1;
+                continue;
             } else if (tipo === 77) {
-                ctx.fillStyle = colorCesped;
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "rgba(0,0,0,0.1)";
-                ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                dibujarSpriteCanvas(spriteMapa.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteMapa.fallback);
+                dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback);
             } else {
-                if (spriteMapa) ctx.fillStyle = colorCesped;
-                else if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
-                else if (tipo >= 50 && tipo <= 58) ctx.fillStyle = "#8d6e63";
-                else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
-                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78 || tipo === 79 || tipo === 82 || tipo === 87 || tipo === 89) ctx.fillStyle = colorCesped;
-                else ctx.fillStyle = colorCesped;
-                
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "rgba(0,0,0,0.1)"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-
                 if (spriteMapa) {
-                    dibujarSpriteCanvas(spriteMapa.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
+                    dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
                         ctx.fillStyle = "#e53935";
                         ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
@@ -2285,43 +2338,12 @@ function dibujar() {
             }
             ctx.globalAlpha = 1.0;
         }
+        animalesEnMapa.filter(animal => animal.fila === f).forEach(animal => {
+            const x = offsetX + animal.col * TAMANO_CUADRO;
+            const y = offsetY + f * TAMANO_CUADRO;
+            dibujarAnimalEnMapa(animal, x, y);
+        });
     }
-
-    animalesEnMapa.forEach(animal => {
-        const definicion = ANIMALES[animal.tipo];
-        if (!definicion) return;
-
-        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0 && animal.agua > 0) {
-            animal.comida -= 1;
-            animal.agua -= 1;
-            animal.productoListo = true;
-        }
-
-        const x = offsetX + animal.col * TAMANO_CUADRO;
-        const y = offsetY + animal.fila * TAMANO_CUADRO;
-        const spriteAnimal = SPRITES_ANIMALES[animal.tipo];
-        if (spriteAnimal) {
-            dibujarSpriteCanvas(spriteAnimal.src, x, y, TAMANO_CUADRO, TAMANO_CUADRO, spriteAnimal.fallback);
-        } else {
-            ctx.font = "28px Arial";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(definicion.icono, x + 20, y + 22);
-        }
-        const anchoBarra = 18;
-        ctx.fillStyle = "#222";
-        ctx.fillRect(x + 11, y + 1, anchoBarra, 3);
-        ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
-        ctx.fillRect(x + 11, y + 1, anchoBarra * Math.max(0, animal.comida) / 100, 3);
-        ctx.fillStyle = "#222";
-        ctx.fillRect(x + 11, y + 5, anchoBarra, 3);
-        ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
-        ctx.fillRect(x + 11, y + 5, anchoBarra * Math.max(0, animal.agua) / 100, 3);
-        if (animal.productoListo) {
-            ctx.font = "16px Arial";
-            ctx.fillText(definicion.iconoProducto, x + 34, y + 7);
-        }
-    });
 }
 
 function calcularProgreso(f, c, tipo) {
@@ -2836,18 +2858,41 @@ function manejarAccion(e) {
 
 // Cámara: se acerca y aleja con la rueda o con los botones, y se mueve arrastrando con el mouse.
 // Un clic corto sigue haciendo la acción de siempre; solo se considera arrastre si el mouse se mueve.
-const ZOOM_MIN = 0.5;
+const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2.5;
-const zoomInicial = Math.max(ZOOM_MIN, Math.min(
-    1.25,
-    canvas.width / (COLUMNAS * TAMANO_CUADRO * 1.08),
-    canvas.height / (FILAS * TAMANO_CUADRO * 1.15)
-));
-const camara = {
-    zoom: zoomInicial,
-    x: canvas.width * (1 - zoomInicial) / 2,
-    y: canvas.height * (1 - zoomInicial) / 2
-};
+const camara = { zoom: 1, x: 0, y: 0 };
+
+function encuadrarGranja() {
+    let filaInicio = zonaInicioFila;
+    let colInicio = zonaInicioCol;
+    let filaFin = zonaInicioFila + 6;
+    let colFin = zonaInicioCol + 6;
+
+    for (let indice = 0; indice < expansionActual; indice++) {
+        const zona = zonasExpansion[indice];
+        filaInicio = Math.min(filaInicio, zona.fila);
+        colInicio = Math.min(colInicio, zona.col);
+        filaFin = Math.max(filaFin, zona.fila + 3);
+        colFin = Math.max(colFin, zona.col + 3);
+    }
+
+    const anchoZona = (colFin - colInicio) * TAMANO_CUADRO;
+    const altoZona = (filaFin - filaInicio) * TAMANO_CUADRO;
+    camara.zoom = Math.max(ZOOM_MIN, Math.min(
+        ZOOM_MAX,
+        canvas.width * 0.7 / anchoZona,
+        canvas.height * 0.7 / altoZona
+    ));
+
+    const origenX = (canvas.width - COLUMNAS * TAMANO_CUADRO) / 2;
+    const origenY = (canvas.height - FILAS * TAMANO_CUADRO) / 2 + 30;
+    const centroX = origenX + (colInicio + colFin) * TAMANO_CUADRO / 2;
+    const centroY = origenY + (filaInicio + filaFin) * TAMANO_CUADRO / 2;
+    camara.x = canvas.width / 2 - centroX * camara.zoom;
+    camara.y = canvas.height / 2 - centroY * camara.zoom;
+}
+
+encuadrarGranja();
 
 // Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
 function coordenadasMapa(clientX, clientY) {
@@ -2867,9 +2912,7 @@ function cambiarZoom(factor, centroX = canvas.width / 2, centroY = canvas.height
 }
 
 function centrarCamara() {
-    camara.zoom = 1;
-    camara.x = 0;
-    camara.y = 0;
+    encuadrarGranja();
 }
 
 let arrastre = null;
