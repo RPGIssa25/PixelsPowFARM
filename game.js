@@ -1515,7 +1515,38 @@ function abrirTienda() {
         contenedorItems.appendChild(item);
     });
 
+    const titulo = document.createElement('h3');
+    titulo.textContent = `NFT (prueba: ${PRECIO_NFT_PRUEBA} monedas cada uno)`;
+    contenedorItems.appendChild(titulo);
+    NFTS.forEach(nft => {
+        const item = document.createElement('div');
+        item.className = 'shop-item';
+        const detalle = document.createElement('span');
+        detalle.textContent = `${nft.icono} ${nft.nombre} · ${nft.descripcion}`;
+        const boton = document.createElement('button');
+        boton.className = 'btn-comprar';
+        const comprado = estado[`nft_${nft.id}`] > 0;
+        boton.textContent = comprado ? 'Comprado' : `Comprar ${PRECIO_NFT_PRUEBA} monedas`;
+        boton.disabled = comprado;
+        boton.addEventListener('click', () => comprarNFT(nft.id));
+        item.append(detalle, boton);
+        contenedorItems.appendChild(item);
+    });
+
     modal.style.display = 'flex';
+}
+
+// Precio de prueba en monedas. El precio real en $POW queda pendiente (wallet y revisión legal).
+const PRECIO_NFT_PRUEBA = 10;
+
+function comprarNFT(id) {
+    const nft = NFTS.find(item => item.id === id);
+    if (!nft) return;
+    if (estado[`nft_${id}`] > 0) { notificar('Ya tienes este NFT.'); return; }
+    if (estado.dinero < PRECIO_NFT_PRUEBA) { notificar(`Necesitas ${PRECIO_NFT_PRUEBA} monedas para ${nft.nombre}.`); return; }
+    estado.dinero -= PRECIO_NFT_PRUEBA;
+    activarNFT(id);
+    abrirTienda();
 }
 function cerrarTienda() { document.getElementById('modal-tienda').style.display = 'none'; }
 
