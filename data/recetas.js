@@ -23,7 +23,14 @@ export const NOMBRES_INGREDIENTES = {
     huevo: 'Huevo',
     leche: 'Leche',
     carne: 'Carne',
-    pan: 'Pan'
+    pan: 'Pan',
+    harina: 'Harina',
+    azucar: 'Azúcar',
+    masa: 'Masa',
+    mantequilla: 'Mantequilla',
+    queso: 'Queso',
+    yogurt: 'Yogur',
+    miel: 'Miel'
 };
 
 export const RECETAS_COCINA = [
@@ -73,7 +80,21 @@ export const RECETAS_COCINA = [
     { id: 'granAsado', nombre: 'Gran asado de cerdo', icono: '🍖', nivelRequerido: 12, ingredientes: { carne: 4, calabaza: 2, cebolla: 2, oregano: 1 }, precio: 900 },
     { id: 'paellaGranja', nombre: 'Paella de la granja', icono: '🥘', nivelRequerido: 12, ingredientes: { arroz: 3, carne: 2, pepino: 1, tomate: 2, cebolla: 1, oregano: 1 }, precio: 1000 },
     { id: 'pastelCumple', nombre: 'Pastel de cumpleaños', icono: '🎂', nivelRequerido: 13, ingredientes: { pan: 2, leche: 2, huevo: 3, fresa: 2, canaAzucar: 2 }, precio: 1100 },
-    { id: 'banqueteTropical', nombre: 'Banquete tropical', icono: '🌴', nivelRequerido: 14, ingredientes: { carne: 3, banano: 2, coco: 1, arandano: 2, lechuga: 2 }, precio: 1200 }
+    { id: 'banqueteTropical', nombre: 'Banquete tropical', icono: '🌴', nivelRequerido: 14, ingredientes: { carne: 3, banano: 2, coco: 1, arandano: 2, lechuga: 2 }, precio: 1200 },
+
+    // Recetas con harina (masa), mantequilla, queso, yogur y miel
+    { id: 'panMantequillaMiel', nombre: 'Pan con mantequilla y miel', icono: '🍯', nivelRequerido: 3, ingredientes: { pan: 1, mantequilla: 1, miel: 1 }, precio: 90 },
+    { id: 'galletasMantequilla', nombre: 'Galletas de mantequilla', icono: '🍪', nivelRequerido: 4, ingredientes: { masa: 1, mantequilla: 1, azucar: 1 }, precio: 100 },
+    { id: 'batidoFresa', nombre: 'Batido de fresa', icono: '🥤', nivelRequerido: 4, ingredientes: { leche: 2, fresa: 2, azucar: 1 }, precio: 110 },
+    { id: 'ensaladaQueso', nombre: 'Ensalada con queso', icono: '🥗', nivelRequerido: 4, ingredientes: { lechuga: 2, tomate: 1, queso: 1 }, precio: 100 },
+    { id: 'quesadilla', nombre: 'Quesadilla', icono: '🫓', nivelRequerido: 5, ingredientes: { masa: 1, queso: 1, carne: 1 }, precio: 150 },
+    { id: 'yogurFresaArandano', nombre: 'Yogur con fresa y arándano', icono: '🍓', nivelRequerido: 5, ingredientes: { yogurt: 1, fresa: 1, arandano: 1 }, precio: 140 },
+    { id: 'batidoCoco', nombre: 'Batido de coco', icono: '🥥', nivelRequerido: 5, ingredientes: { leche: 2, coco: 1, azucar: 1 }, precio: 150 },
+    { id: 'pancakes', nombre: 'Pancakes con mantequilla y miel', icono: '🥞', nivelRequerido: 6, ingredientes: { masa: 1, huevo: 1, leche: 1, mantequilla: 1, miel: 1 }, precio: 220 },
+    { id: 'pizzaQueso', nombre: 'Pizza de tomate y queso', icono: '🍕', nivelRequerido: 6, ingredientes: { masa: 1, tomate: 2, queso: 1, oregano: 1 }, precio: 230 },
+    { id: 'batidoArandano', nombre: 'Batido de arándano y miel', icono: '🫐', nivelRequerido: 7, ingredientes: { leche: 2, arandano: 2, miel: 1 }, precio: 230 },
+    { id: 'pizzaCarne', nombre: 'Pizza de carne y queso', icono: '🍕', nivelRequerido: 8, ingredientes: { masa: 1, carne: 1, queso: 1, tomate: 1, cebolla: 1 }, precio: 380 },
+    { id: 'tartaQuesoFresa', nombre: 'Tarta de queso y fresa', icono: '🍰', nivelRequerido: 9, ingredientes: { masa: 1, queso: 2, fresa: 2, azucar: 1 }, precio: 460 }
 ];
 
 // Cuántos platillos pide un NPC según la dificultad de la receta.

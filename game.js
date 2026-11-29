@@ -98,6 +98,11 @@ let estado = {
     comidaVaca: 0,
     harina: 0,
     azucar: 0,
+    masa: 0,
+    mantequilla: 0,
+    queso: 0,
+    yogurt: 0,
+    lecherias: 1,
     maiz: 0,
     huevo: 0,
     leche: 0,
@@ -164,6 +169,7 @@ const objetosEquipables = [
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
+    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
@@ -205,6 +211,10 @@ const recursosMochila = [
     { nombre: 'Maíz', icono: '🌽', id: 'txt-maiz', estado: 'maiz' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
     { nombre: 'Harina', icono: '🥣', id: 'txt-harina', estado: 'harina' },
+    { nombre: 'Masa', icono: '🫓', id: 'txt-masa', estado: 'masa' },
+    { nombre: 'Mantequilla', icono: '🧈', id: 'txt-mantequilla', estado: 'mantequilla' },
+    { nombre: 'Queso', icono: '🧀', id: 'txt-queso', estado: 'queso' },
+    { nombre: 'Yogur', icono: '🍶', id: 'txt-yogurt', estado: 'yogurt' },
     { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
@@ -760,14 +770,21 @@ const TITULOS_ESTACION = {
     parrilla: 'Parrillera',
     mesa: 'Mesa de Carpintería',
     fundicion: 'Horno de Fundición',
-    molino: 'Molino'
+    molino: 'Molino',
+    lecheria: 'Lechería'
 };
 const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 const RECETAS_ESTACION = {
     horno: [
-        { id: 'pan', nombre: 'Pan', icono: '🍞', ingredientes: { trigo: 2 }, salida: { pan: 1 }, duracion: 10 * MINUTO }
+        { id: 'pan', nombre: 'Pan', icono: '🍞', ingredientes: { harina: 1 }, salida: { pan: 1 }, duracion: 10 * MINUTO },
+        { id: 'masa', nombre: 'Masa', icono: '🫓', ingredientes: { harina: 2 }, salida: { masa: 1 }, duracion: 5 * MINUTO }
+    ],
+    lecheria: [
+        { id: 'mantequilla', nombre: 'Mantequilla', icono: '🧈', ingredientes: { leche: 2 }, salida: { mantequilla: 1 }, duracion: 10 * MINUTO },
+        { id: 'queso', nombre: 'Queso', icono: '🧀', ingredientes: { leche: 3 }, salida: { queso: 1 }, duracion: 20 * MINUTO },
+        { id: 'yogurt', nombre: 'Yogur', icono: '🍶', ingredientes: { leche: 2 }, salida: { yogurt: 1 }, duracion: 10 * MINUTO }
     ],
     mesa: [
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO }
@@ -1664,7 +1681,7 @@ function dibujar() {
                 ctx.fillText("+", x + 20, y + 20);
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
-                else if (tipo >= 50 && tipo <= 54) ctx.fillStyle = "#8d6e63";
+                else if (tipo >= 50 && tipo <= 55) ctx.fillStyle = "#8d6e63";
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
                 else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
@@ -1734,6 +1751,7 @@ function dibujar() {
                 else if (tipo === 90) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧑‍🌾", x + 20, y + 20); }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
+                else if (tipo === 55) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧀", x + 20, y + 20); }
                 else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
                 
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
@@ -1976,7 +1994,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 90, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else {
@@ -2193,6 +2211,10 @@ function manejarAccion(e) {
             abrirModalFab('molino', fila, col);
             return;
         }
+        if (e.button === 0 && tipoActual === 55) {
+            abrirModalFab('lecheria', fila, col);
+            return;
+        }
 
         if (e.button === 0) {
             if (tipoActual === 99) { 
@@ -2259,6 +2281,7 @@ function manejarAccion(e) {
             else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
             else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; retirarDeHotbar('fundicion'); actualizarUI(); }
+            else if (herramientaSeleccionada === "lecheria" && estado.lecherias > 0 && tipoActual === 0) { mapa[fila][col] = 55; estado.lecherias--; retirarDeHotbar('lecheria'); actualizarUI(); }
             else if (cultivosMapa[herramientaSeleccionada] && estado[`semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`] > 0 && tipoActual === 1) {
                 if (!gastarEnergia(1)) return;
                 mapa[fila][col] = cultivosMapa[herramientaSeleccionada].creciendo;
