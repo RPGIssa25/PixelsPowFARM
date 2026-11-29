@@ -256,6 +256,8 @@ let cultivosRegados = {};
 let tiemposMina = {}; 
 let arbolesFrutalesVacios = {}; 
 let panalesVacios = {};
+// Un panal lleno (casilla 80) se vuelve a llenar tras este tiempo (en ms) de haber sido cosechado (casilla 81).
+const tiempoRecargaPanal = 30000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
 let almacenamientoLocalDisponible = true;
 
@@ -516,6 +518,8 @@ function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
     }[recompensas.mina];
     if (arbolFrutal) objetos.push(arbolFrutal);
     if (mina) objetos.push(mina);
+    // Los panales se colocan como casillas de colmena llenas (80)
+    for (let i = 0; i < (recompensas.panales || 0); i++) objetos.push(80);
 
     const espacios = [];
     for (let fila = zona.fila; fila < zona.fila + 3; fila++) {
@@ -1176,6 +1180,10 @@ function dibujar() {
                 mapa[f][c] = 68;
                 delete tiemposMina[llave];
             }
+            if (mapa[f][c] === 81 && panalesVacios[llave] && Date.now() - panalesVacios[llave] >= tiempoRecargaPanal) {
+                mapa[f][c] = 80;
+                delete panalesVacios[llave];
+            }
             if ((mapa[f][c] === 70 || mapa[f][c] === 71) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.manzano.tiempo) {
                 mapa[f][c] = 70;
                 delete arbolesFrutalesVacios[llave];
@@ -1282,6 +1290,7 @@ function dibujar() {
                 else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
+                else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
                 else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
                 
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
@@ -1624,6 +1633,19 @@ canvas.addEventListener('mousedown', (e) => {
                 } else {
                     alert(`${definicion.nombre} todavía no tiene producto listo.`);
                 }
+                return;
+            }
+
+            if (tipoActual === 80) {
+                mapa[fila][col] = 81;
+                panalesVacios[llave] = Date.now();
+                estado.miel += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
+                ganarXPHabilidad('ganaderia', 'recolectar');
+                actualizarUI();
+                return;
+            }
+            if (tipoActual === 81) {
+                alert("Este panal todavía se está llenando de miel.");
                 return;
             }
 
