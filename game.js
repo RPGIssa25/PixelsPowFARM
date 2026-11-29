@@ -328,10 +328,44 @@ const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "�
 
 let contadorPedidos = 0;
 
+// Expansión que hay que completar para que un producto pueda salir de la granja (árbol frutal o mina).
+// Los cultivos, animales, madera, trigo y lo que se fabrica con eso siempre están disponibles.
+const EXPANSION_PARA_PRODUCTO = {
+    manzana: 2,
+    banano: 5,
+    arandano: 6,
+    coco: 8,
+    miel: 7,
+    metal: 1,
+    ingoteMetal: 1,
+    hierro: 4,
+    ingoteHierro: 4,
+    cobre: 6,
+    ingoteCobre: 6,
+    oro: 9,
+    ingoteOro: 9
+};
+
+function productoDisponible(id) {
+    const requerida = EXPANSION_PARA_PRODUCTO[id];
+    return requerida === undefined || expansionActual >= requerida;
+}
+
+function recetaDisponible(receta) {
+    return Object.keys(receta.ingredientes).every(productoDisponible);
+}
+
+// Un pedido solo es válido si el jugador ya puede producir lo que pide.
+function pedidoDisponible(pedido) {
+    const receta = RECETAS_COCINA.find(item => item.id === pedido.tipo);
+    if (receta) return estado.nivel >= receta.nivelRequerido && recetaDisponible(receta);
+    return productoDisponible(pedido.tipo);
+}
+
 function generarPedido() {
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
     const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
-    const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel);
+    const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel && recetaDisponible(receta));
     let pedido;
 
     if (platosDisponibles.length > 0 && Math.random() < 0.7) {
@@ -348,7 +382,8 @@ function generarPedido() {
             recompensa: Math.round(receta.precio * 1.5 * cantidad)
         };
     } else {
-        const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
+        const tiposDisponibles = tiposDePedido.filter(tipo => productoDisponible(tipo.id));
+        const tipoAleatorio = tiposDisponibles[Math.floor(Math.random() * tiposDisponibles.length)];
         pedido = {
             tipo: tipoAleatorio.id,
             producto: tipoAleatorio.nombre,
@@ -632,6 +667,7 @@ if (!progresoLocalCargado || pedidosActivos.length === 0) {
     pedidosActivos.push(generarPedido());
     pedidosActivos.push(generarPedido());
 }
+pedidosActivos = pedidosActivos.map(pedido => (pedidoDisponible(pedido) ? pedido : generarPedido()));
 actualizarNPCs();
 
 function abrirModal(pedido) {
