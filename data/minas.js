@@ -12,5 +12,19 @@
         recurso: "hierro", 
         cantidad: 1, 
         icono: "⚫" 
+    },
+    cobre: { 
+        nombre: "Mina de Cobre", 
+        tiempoRecarga: 25000, 
+        recurso: "cobre", 
+        cantidad: 1, 
+        icono: "🟤" 
+    },
+    oro: { 
+        nombre: "Mina de Oro", 
+        tiempoRecarga: 30000, 
+        recurso: "oro", 
+        cantidad: 1, 
+        icono: "🟡" 
     }
 };

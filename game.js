@@ -16,9 +16,16 @@ let estado = {
     madera: 0,
     carbon: 0,
     metal: 0,
+    hierro: 0,
+    cobre: 0,
+    oro: 0,
     ingoteMetal: 0,
     ingoteHierro: 0,
     manzana: 0,
+    banano: 0,
+    arandano: 0,
+    coco: 0,
+    miel: 0,
     parcelas: 4,
     semillasTrigo: 5,
     semillasZanahoria: 3,
@@ -76,12 +83,9 @@ let herramientaSeleccionada = "parcela";
 let objetoMoviendose = null;
 
 let cultivosRegados = {};
-
-const TIEMPO_RECARGA_MINA = MINAS.metal.tiempoRecarga; 
 let tiemposMina = {}; 
-
-// Para árboles frutales
 let arbolesFrutalesVacios = {}; 
+let panalesVacios = {};
 
 // --- SISTEMA DE EXPANSIÓN ---
 let expansionActual = 0; 
@@ -97,11 +101,18 @@ const tiposDePedido = [
     { id: 'tablas', nombre: 'Tablas', icono: '🪵', cantidad: 1, recompensa: 35 },
     { id: 'metal', nombre: 'Metal', icono: '⛏️', cantidad: 2, recompensa: 60 },
     { id: 'manzana', nombre: 'Manzana', icono: '🍎', cantidad: 2, recompensa: 80 },
+    { id: 'banano', nombre: 'Banano', icono: '🍌', cantidad: 1, recompensa: 90 },
+    { id: 'arandano', nombre: 'Arándano', icono: '🫐', cantidad: 2, recompensa: 70 },
+    { id: 'coco', nombre: 'Coco', icono: '🥥', cantidad: 1, recompensa: 100 },
+    { id: 'miel', nombre: 'Miel', icono: '🍯', cantidad: 1, recompensa: 120 },
+    { id: 'hierro', nombre: 'Hierro', icono: '⚫', cantidad: 2, recompensa: 80 },
+    { id: 'cobre', nombre: 'Cobre', icono: '🟤', cantidad: 2, recompensa: 90 },
+    { id: 'oro', nombre: 'Oro', icono: '🟡', cantidad: 1, recompensa: 150 },
     { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', cantidad: 1, recompensa: 100 }
 ];
 
-const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero"];
-const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼"];
+const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
+const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
 
 function generarPedido() {
     const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
@@ -155,6 +166,13 @@ function entregarPedido() {
     else if (tipo === 'tablas' && estado.tablas >= cantidadPedida) { estado.tablas -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'metal' && estado.metal >= cantidadPedida) { estado.metal -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'manzana' && estado.manzana >= cantidadPedida) { estado.manzana -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'banano' && estado.banano >= cantidadPedida) { estado.banano -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'arandano' && estado.arandano >= cantidadPedida) { estado.arandano -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'coco' && estado.coco >= cantidadPedida) { estado.coco -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'miel' && estado.miel >= cantidadPedida) { estado.miel -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'hierro' && estado.hierro >= cantidadPedida) { estado.hierro -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'cobre' && estado.cobre >= cantidadPedida) { estado.cobre -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'oro' && estado.oro >= cantidadPedida) { estado.oro -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'ingoteMetal' && estado.ingoteMetal >= cantidadPedida) { estado.ingoteMetal -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
@@ -198,8 +216,10 @@ function abrirModalFab(tipo, fila, col) {
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div>
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div>
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>
+            <div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div>
+            <div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>
         `;
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera, ${estado.metal} Metal, ${estado.ingoteHierro || 0} Hierro`;
+        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
     }
     modal.style.display = 'block';
 }
@@ -213,13 +233,17 @@ function actualizarModalFabStock() {
     if (!fabricacionSeleccionada || fabricacionSeleccionada.tipo !== 'fundicion') return;
     let receta = fabricacionSeleccionada.receta;
     if (receta === 'carbon') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>`;
+        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
     } else if (receta === 'metal') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>`;
+        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
     } else if (receta === 'hierro') {
-        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div>`;
+        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
+    } else if (receta === 'cobre') {
+        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
+    } else if (receta === 'oro') {
+        document.getElementById('modal-fab-recipe').innerHTML = `<div style="color: #f1c40f; font-weight: bold;">Costo: 3 Oro → 1 Lingote Oro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('carbon')">3 Madera → 1 Carbón</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('metal')">3 Metal → 1 Lingote Metal</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('hierro')">3 Hierro → 1 Lingote Hierro</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('cobre')">3 Cobre → 1 Lingote Cobre</div><div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>`;
     }
-    document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} Madera, ${estado.metal} Metal, ${estado.ingoteHierro || 0} Hierro`;
+    document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
 }
 
 function cerrarModalFab() {
@@ -249,8 +273,14 @@ function fabricar() {
             if (estado.metal >= 3) { estado.metal -= 3; estado.ingoteMetal += 1; exito = true; } 
             else { alert("Necesitas 3 Metal."); }
         } else if (receta === 'hierro') {
-            if (estado.ingoteHierro >= 3) { estado.ingoteHierro -= 3; estado.ingoteHierro += 1; exito = true; } 
+            if (estado.hierro >= 3) { estado.hierro -= 3; estado.ingoteHierro += 1; exito = true; } 
             else { alert("Necesitas 3 Hierro."); }
+        } else if (receta === 'cobre') {
+            if (estado.cobre >= 3) { estado.cobre -= 3; estado.ingoteCobre = (estado.ingoteCobre || 0) + 1; exito = true; } 
+            else { alert("Necesitas 3 Cobre."); }
+        } else if (receta === 'oro') {
+            if (estado.oro >= 3) { estado.oro -= 3; estado.ingoteOro = (estado.ingoteOro || 0) + 1; exito = true; } 
+            else { alert("Necesitas 3 Oro."); }
         }
     }
 
@@ -322,12 +352,36 @@ function dibujar() {
                 mapa[f][c] = 2; 
                 delete tiemposTocon[llave];
             }
-            if (mapa[f][c] === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= TIEMPO_RECARGA_MINA) {
+            if (mapa[f][c] === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.metal.tiempoRecarga) {
                 mapa[f][c] = 60;
+                delete tiemposMina[llave];
+            }
+            if (mapa[f][c] === 62 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.hierro.tiempoRecarga) {
+                mapa[f][c] = 64;
+                delete tiemposMina[llave];
+            }
+            if (mapa[f][c] === 63 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.cobre.tiempoRecarga) {
+                mapa[f][c] = 66;
+                delete tiemposMina[llave];
+            }
+            if (mapa[f][c] === 65 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.oro.tiempoRecarga) {
+                mapa[f][c] = 68;
                 delete tiemposMina[llave];
             }
             if ((mapa[f][c] === 70 || mapa[f][c] === 71) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.manzano.tiempo) {
                 mapa[f][c] = 70;
+                delete arbolesFrutalesVacios[llave];
+            }
+            if ((mapa[f][c] === 72 || mapa[f][c] === 73) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.banano.tiempo) {
+                mapa[f][c] = 72;
+                delete arbolesFrutalesVacios[llave];
+            }
+            if ((mapa[f][c] === 74 || mapa[f][c] === 75) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.arandano.tiempo) {
+                mapa[f][c] = 74;
+                delete arbolesFrutalesVacios[llave];
+            }
+            if ((mapa[f][c] === 76 || mapa[f][c] === 78) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.coco.tiempo) {
+                mapa[f][c] = 76;
                 delete arbolesFrutalesVacios[llave];
             }
         }
@@ -354,8 +408,8 @@ function dibujar() {
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
                 else if (tipo >= 50 && tipo <= 53) ctx.fillStyle = "#8d6e63";
-                else if (tipo === 60 || tipo === 61) ctx.fillStyle = "#7f8c8d";
-                else if (tipo === 70 || tipo === 71) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
+                else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
+                else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -378,6 +432,39 @@ function dibujar() {
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                 }
+                else if (tipo === 72) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#f1c40f"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 73) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 74) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#2980b9"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 4, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 75) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 76) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
+                }
+                else if (tipo === 78) { 
+                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+                }
                 else if (tipo === 99) {
                     ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
                     ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -388,12 +475,12 @@ function dibujar() {
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
                 
-                else if (tipo === 60 || tipo === 61) {
+                else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
                     ctx.fillStyle = "#2c3e50";
                     ctx.beginPath(); ctx.arc(x + 20, y + 30, 12, Math.PI, 0); ctx.fill();
                     
                     let carritoPos = 0;
-                    if (tipo === 61) {
+                    if (tipo === 61 || tipo === 62 || tipo === 63 || tipo === 65) {
                         let tiempoPasado = Date.now() - tiemposMina[llave];
                         carritoPos = Math.min(20, (tiempoPasado / 1000) * 10);
                     } else {
@@ -488,7 +575,7 @@ canvas.addEventListener('mousedown', (e) => {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 60, 61, 70, 71].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { alert("Ese objeto no se puede mover."); }
                 } else {
@@ -513,7 +600,7 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
-            if (tipoActual === 2 || tipoActual === 70 || tipoActual === 71) {
+            if (tipoActual === 2 || tipoActual === 70 || tipoActual === 71 || tipoActual === 72 || tipoActual === 73 || tipoActual === 74 || tipoActual === 75 || tipoActual === 76 || tipoActual === 78) {
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 estado.madera += 10; ganarXP(1); actualizarUI();
             } else { alert("Usa el hacha en un árbol."); }
@@ -525,7 +612,19 @@ canvas.addEventListener('mousedown', (e) => {
                 mapa[fila][col] = 61; 
                 tiemposMina[llave] = Date.now(); 
                 estado.metal += 1; ganarXP(2); actualizarUI();
-            } else if (tipoActual === 61) {
+            } else if (tipoActual === 64) {
+                mapa[fila][col] = 62; 
+                tiemposMina[llave] = Date.now(); 
+                estado.hierro += 1; ganarXP(2); actualizarUI();
+            } else if (tipoActual === 66) {
+                mapa[fila][col] = 63; 
+                tiemposMina[llave] = Date.now(); 
+                estado.cobre += 1; ganarXP(2); actualizarUI();
+            } else if (tipoActual === 68) {
+                mapa[fila][col] = 65; 
+                tiemposMina[llave] = Date.now(); 
+                estado.oro += 1; ganarXP(2); actualizarUI();
+            } else if (tipoActual === 61 || tipoActual === 62 || tipoActual === 63 || tipoActual === 65) {
                 // Inactiva
             } else {
                 alert("Usa el pico en una mina.");
@@ -539,7 +638,22 @@ canvas.addEventListener('mousedown', (e) => {
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.manzana += 1;
                 ganarXP(2); actualizarUI();
-            } else if (tipoActual === 71) {
+            } else if (tipoActual === 72) {
+                mapa[fila][col] = 73; 
+                arbolesFrutalesVacios[llave] = Date.now();
+                estado.banano += 1;
+                ganarXP(2); actualizarUI();
+            } else if (tipoActual === 74) {
+                mapa[fila][col] = 75; 
+                arbolesFrutalesVacios[llave] = Date.now();
+                estado.arandano += 1;
+                ganarXP(2); actualizarUI();
+            } else if (tipoActual === 76) {
+                mapa[fila][col] = 78; 
+                arbolesFrutalesVacios[llave] = Date.now();
+                estado.coco += 1;
+                ganarXP(2); actualizarUI();
+            } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78) {
                 alert("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
             } else {
                 alert("Usa la cesta en un árbol frutal.");
@@ -596,10 +710,22 @@ canvas.addEventListener('mousedown', (e) => {
                     if (posFila < FILAS && posCol < COLUMNAS) { mapa[posFila][posCol] = 2; posFila++; }
                 }
                 if (exp.recompensas.arbolFrutal) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { mapa[posFila][posCol] = 70; posFila++; }
+                    if (posFila < FILAS && posCol < COLUMNAS) { 
+                        if (exp.recompensas.arbolFrutal === 'manzano') mapa[posFila][posCol] = 70;
+                        else if (exp.recompensas.arbolFrutal === 'banano') mapa[posFila][posCol] = 72;
+                        else if (exp.recompensas.arbolFrutal === 'arandano') mapa[posFila][posCol] = 74;
+                        else if (exp.recompensas.arbolFrutal === 'coco') mapa[posFila][posCol] = 76;
+                        posFila++; 
+                    }
                 }
                 if (exp.recompensas.mina) {
-                    if (posFila < FILAS && posCol < COLUMNAS) { mapa[posFila][posCol] = 60; posFila++; }
+                    if (posFila < FILAS && posCol < COLUMNAS) { 
+                        if (exp.recompensas.mina === 'metal') mapa[posFila][posCol] = 60;
+                        else if (exp.recompensas.mina === 'hierro') mapa[posFila][posCol] = 64;
+                        else if (exp.recompensas.mina === 'cobre') mapa[posFila][posCol] = 66;
+                        else if (exp.recompensas.mina === 'oro') mapa[posFila][posCol] = 68;
+                        posFila++; 
+                    }
                 }
 
                 mapa[expansionFila][expansionCol] = 0;
@@ -620,7 +746,7 @@ canvas.addEventListener('mousedown', (e) => {
 
         if (e.button === 0) {
             if (tipoActual === 99) { 
-                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0 || estado.manzana > 0 || estado.ingoteMetal > 0) {
+                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0 || estado.manzana > 0 || estado.ingoteMetal > 0 || estado.banano > 0 || estado.arandano > 0 || estado.coco > 0 || estado.miel > 0 || estado.hierro > 0 || estado.cobre > 0 || estado.oro > 0) {
                     let ganancia = 0;
                     if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
                     if (estado.zanahoria > 0) { ganancia += estado.zanahoria * 25; estado.zanahoria = 0; }
@@ -630,6 +756,13 @@ canvas.addEventListener('mousedown', (e) => {
                     if (estado.metal > 0) { ganancia += estado.metal * 50; estado.metal = 0; }
                     if (estado.manzana > 0) { ganancia += estado.manzana * 80; estado.manzana = 0; }
                     if (estado.ingoteMetal > 0) { ganancia += estado.ingoteMetal * 100; estado.ingoteMetal = 0; }
+                    if (estado.banano > 0) { ganancia += estado.banano * 90; estado.banano = 0; }
+                    if (estado.arandano > 0) { ganancia += estado.arandano * 70; estado.arandano = 0; }
+                    if (estado.coco > 0) { ganancia += estado.coco * 100; estado.coco = 0; }
+                    if (estado.miel > 0) { ganancia += estado.miel * 120; estado.miel = 0; }
+                    if (estado.hierro > 0) { ganancia += estado.hierro * 80; estado.hierro = 0; }
+                    if (estado.cobre > 0) { ganancia += estado.cobre * 90; estado.cobre = 0; }
+                    if (estado.oro > 0) { ganancia += estado.oro * 150; estado.oro = 0; }
                     estado.dinero += ganancia;
                     alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
@@ -679,19 +812,6 @@ function gameLoop() {
     dibujar();
     requestAnimationFrame(gameLoop);
 }
-
-Object.assign(window, {
-    abrirTienda,
-    abrirMercadoP2P,
-    entregarPedido,
-    cerrarModal,
-    fabricar,
-    cerrarModalFab,
-    comprarSemilla,
-    cerrarTienda,
-    seleccionarHerramienta,
-    seleccionarRecetaFundicion
-});
 
 actualizarUI();
 gameLoop();
