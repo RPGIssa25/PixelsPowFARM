@@ -1,4 +1,4 @@
-body {
+ body {
     margin: 0;
     padding: 0;
     overflow: hidden;
@@ -32,7 +32,7 @@ body {
 
 #npc-panel {
     position: absolute;
-    top: 260px;
+    top: 300px;
     left: 10px;
     display: flex;
     flex-direction: column;
@@ -104,7 +104,7 @@ body {
     flex-wrap: wrap;
     justify-content: center;
     z-index: 10;
-    max-width: 90%;
+    max-width: 95%;
 }
 .inv-item {
     width: 70px;
