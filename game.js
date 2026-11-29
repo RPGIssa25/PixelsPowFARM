@@ -5,6 +5,7 @@ import { EXPANSIONES } from './data/expansion.js';
 import { ANIMALES } from './data/animales.js';
 import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
+import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato } from './data/recetas.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -75,6 +76,8 @@ let estado = {
     mesas: 1,
     fundiciones: 1
 };
+// Cada platillo es un producto más del inventario; se inicializa en 0 para que se guarde y se cargue.
+RECETAS_COCINA.forEach(receta => { estado[receta.id] = 0; });
 
 const habilidadesJugador = {
     agricultura: { nivel: 1, xp: 0 },
@@ -169,6 +172,14 @@ Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
         icono: cultivo.icono,
         id: `txt-${tipoId}`,
         estado: tipo
+    });
+});
+RECETAS_COCINA.forEach(receta => {
+    recursosMochila.push({
+        nombre: receta.nombre,
+        icono: receta.icono,
+        id: `txt-plato-${receta.id}`,
+        estado: receta.id
     });
 });
 Object.entries(ANIMALES).forEach(([tipo, animal]) => {
@@ -275,18 +286,43 @@ const tiposDePedido = [
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
 const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
 
+let contadorPedidos = 0;
+
 function generarPedido() {
-    const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
     const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
+    const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel);
+    let pedido;
+
+    if (platosDisponibles.length > 0 && Math.random() < 0.7) {
+        // Pide platillos de los niveles cercanos al del jugador: el reto sube junto con su nivel.
+        const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
+        const lista = recientes.length > 0 ? recientes : platosDisponibles;
+        const receta = lista[Math.floor(Math.random() * lista.length)];
+        const cantidad = cantidadPedidoPlato(receta);
+        pedido = {
+            tipo: receta.id,
+            producto: receta.nombre,
+            icono: receta.icono,
+            cantidad,
+            recompensa: Math.round(receta.precio * 1.5 * cantidad)
+        };
+    } else {
+        const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
+        pedido = {
+            tipo: tipoAleatorio.id,
+            producto: tipoAleatorio.nombre,
+            icono: tipoAleatorio.icono,
+            cantidad: tipoAleatorio.cantidad,
+            recompensa: tipoAleatorio.recompensa
+        };
+    }
+
     return {
-        id: Date.now(),
-        tipo: tipoAleatorio.id,
-        icono: tipoAleatorio.icono,
+        id: Date.now() + contadorPedidos++,
         nombre: nombreAleatorio,
         cara: caraAleatoria,
-        cantidad: tipoAleatorio.cantidad,
-        recompensa: tipoAleatorio.recompensa
+        ...pedido
     };
 }
 
@@ -422,7 +458,10 @@ function cargarProgresoLocal() {
     }
 
     if (Array.isArray(progreso.pedidosActivos)) {
-        const tiposPedido = new Set(tiposDePedido.map(pedido => pedido.id));
+        const tiposPedido = new Set([
+            ...tiposDePedido.map(pedido => pedido.id),
+            ...RECETAS_COCINA.map(receta => receta.id)
+        ]);
         pedidosActivos = progreso.pedidosActivos.filter(pedido =>
             pedido && typeof pedido === 'object' &&
             tiposPedido.has(pedido.tipo) && Number.isFinite(pedido.id) &&
@@ -535,7 +574,7 @@ actualizarNPCs();
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
     document.getElementById('modal-npc-name').innerText = pedido.nombre;
-    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${pedido.icono}`;
+    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${pedido.producto || ''} ${pedido.icono}`.replace(/\s+/g, ' ');
     document.getElementById('modal-pedido').style.display = 'block';
 }
 
@@ -565,6 +604,7 @@ function entregarPedido() {
     else if (tipo === 'cobre' && estado.cobre >= cantidadPedida) { estado.cobre -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'oro' && estado.oro >= cantidadPedida) { estado.oro -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'ingoteMetal' && estado.ingoteMetal >= cantidadPedida) { estado.ingoteMetal -= cantidadPedida; puedeEntregar = true; }
+    else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
         estado.dinero += pedidoSeleccionado.recompensa;
@@ -591,8 +631,8 @@ function abrirModalFab(tipo, fila, col) {
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo`;
     } else if (tipo === 'parrilla') {
         document.getElementById('modal-fab-titulo').innerText = "Parrillera";
-        document.getElementById('modal-fab-recipe').innerHTML = "Receta: 1 Zanahoria + 1 Madera → 1 Carne Asada";
-        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.zanahoria} Zanahoria, ${estado.madera} Madera`;
+        fabricacionSeleccionada.receta = RECETAS_COCINA.find(receta => receta.nivelRequerido <= estado.nivel)?.id;
+        renderizarRecetasParrilla();
     } else if (tipo === 'mesa') {
         document.getElementById('modal-fab-titulo').innerText = "Mesa de Carpintería";
         document.getElementById('modal-fab-recipe').innerHTML = "Receta: 3 Madera → 1 Tabla";
@@ -675,6 +715,74 @@ function actualizarModalFabStock() {
     document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
 }
 
+function renderizarRecetasParrilla() {
+    const contenedor = document.getElementById('modal-fab-recipe');
+    contenedor.replaceChildren();
+    contenedor.style.maxHeight = '50vh';
+    contenedor.style.overflowY = 'auto';
+    const seleccionada = RECETAS_COCINA.find(receta => receta.id === fabricacionSeleccionada?.receta);
+
+    RECETAS_COCINA.forEach(receta => {
+        const desbloqueada = estado.nivel >= receta.nivelRequerido;
+        const opcion = document.createElement('div');
+        opcion.className = `recipe-option${receta.id === seleccionada?.id ? ' selected' : ''}`;
+        const descripcion = document.createElement('span');
+        const ingredientes = Object.entries(receta.ingredientes)
+            .map(([id, cantidad]) => `${cantidad} ${NOMBRES_INGREDIENTES[id]}`)
+            .join(' + ');
+        descripcion.textContent = desbloqueada
+            ? `${receta.icono} ${receta.nombre}: ${ingredientes}`
+            : `🔒 Nivel ${receta.nivelRequerido} · ${receta.nombre}`;
+        opcion.appendChild(descripcion);
+        if (desbloqueada) {
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            boton.textContent = 'Seleccionar';
+            boton.addEventListener('click', () => seleccionarRecetaParrilla(receta.id));
+            opcion.appendChild(boton);
+        }
+        contenedor.appendChild(opcion);
+    });
+
+    if (seleccionada) {
+        const stock = Object.keys(seleccionada.ingredientes)
+            .map(id => `${NOMBRES_INGREDIENTES[id]}: ${estado[id]}`)
+            .join(', ');
+        document.getElementById('modal-fab-stock').innerText = `Ingredientes — ${stock}`;
+    } else {
+        document.getElementById('modal-fab-stock').innerText = 'Selecciona una receta.';
+    }
+}
+
+function seleccionarRecetaParrilla(idReceta) {
+    if (fabricacionSeleccionada?.tipo !== 'parrilla') return;
+    const receta = RECETAS_COCINA.find(item => item.id === idReceta);
+    if (!receta || estado.nivel < receta.nivelRequerido) return;
+    fabricacionSeleccionada.receta = idReceta;
+    renderizarRecetasParrilla();
+}
+
+function cocinarPlato(idReceta) {
+    const receta = RECETAS_COCINA.find(item => item.id === idReceta);
+    if (!receta) return;
+    if (estado.nivel < receta.nivelRequerido) {
+        alert(`Necesitas nivel ${receta.nivelRequerido} para cocinar ${receta.nombre}.`);
+        return;
+    }
+    const faltantes = Object.entries(receta.ingredientes)
+        .filter(([id, cantidad]) => estado[id] < cantidad)
+        .map(([id, cantidad]) => `${cantidad} ${NOMBRES_INGREDIENTES[id]}`);
+    if (faltantes.length > 0) {
+        alert(`Ingredientes insuficientes. Necesitas: ${faltantes.join(', ')}.`);
+        return;
+    }
+    Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
+    estado[receta.id] += 1;
+    ganarXPHabilidad('cocina', 'cocinar');
+    actualizarUI();
+    renderizarRecetasParrilla();
+}
+
 function cerrarModalFab() {
     document.getElementById('modal-fabricacion').style.display = 'none';
     fabricacionSeleccionada = null;
@@ -683,14 +791,15 @@ function cerrarModalFab() {
 function fabricar() {
     if (!fabricacionSeleccionada) return;
     const { tipo, receta } = fabricacionSeleccionada;
+    if (tipo === 'parrilla') {
+        cocinarPlato(receta);
+        return;
+    }
     let exito = false;
 
     if (tipo === 'horno') {
-        if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; } 
+        if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; }
         else { alert("Necesitas 2 Trigo."); }
-    } else if (tipo === 'parrilla') {
-        if (estado.zanahoria >= 1 && estado.madera >= 1) { estado.zanahoria -= 1; estado.madera -= 1; exito = true; } 
-        else { alert("Necesitas 1 Zanahoria y 1 Madera."); }
     } else if (tipo === 'mesa') {
         if (estado.madera >= 3) { estado.madera -= 3; estado.tablas += 1; exito = true; } 
         else { alert("Necesitas 3 Madera."); }
@@ -1583,7 +1692,7 @@ canvas.addEventListener('mousedown', (e) => {
 
         if (e.button === 0) {
             if (tipoActual === 99) { 
-                if (Object.keys(CULTIVOS).some(tipo => estado[tipo] > 0) || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0 || estado.manzana > 0 || estado.ingoteMetal > 0 || estado.banano > 0 || estado.arandano > 0 || estado.coco > 0 || estado.miel > 0 || estado.hierro > 0 || estado.cobre > 0 || estado.oro > 0) {
+                if (Object.keys(CULTIVOS).some(tipo => estado[tipo] > 0) || RECETAS_COCINA.some(receta => estado[receta.id] > 0) || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0 || estado.manzana > 0 || estado.ingoteMetal > 0 || estado.banano > 0 || estado.arandano > 0 || estado.coco > 0 || estado.miel > 0 || estado.hierro > 0 || estado.cobre > 0 || estado.oro > 0) {
                     let ganancia = 0;
                     Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
                         if (estado[tipo] > 0) {
@@ -1604,6 +1713,12 @@ canvas.addEventListener('mousedown', (e) => {
                     if (estado.hierro > 0) { ganancia += estado.hierro * 80; estado.hierro = 0; }
                     if (estado.cobre > 0) { ganancia += estado.cobre * 90; estado.cobre = 0; }
                     if (estado.oro > 0) { ganancia += estado.oro * 150; estado.oro = 0; }
+                    RECETAS_COCINA.forEach(receta => {
+                        if (estado[receta.id] > 0) {
+                            ganancia += estado[receta.id] * receta.precio;
+                            estado[receta.id] = 0;
+                        }
+                    });
                     estado.dinero += ganancia;
                     alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
