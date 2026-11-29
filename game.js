@@ -2111,6 +2111,36 @@ function aplicarTransformacion() {
     ctx.msImageSmoothingEnabled = false;
 }
 
+// Land de invierno: la zona inicial de 6×6 casillas se cubre con la imagen.
+// El recorte es el área sólida de la imagen (sin la sombra), medido en píxeles de assets/land_invierno.png.
+const LAND_INVIERNO = { ruta: 'assets/land_invierno.png', recorte: { x: 96, y: 109, w: 836, h: 786 } };
+
+function landInviernoLista() {
+    const imagen = obtenerImagenSprite(LAND_INVIERNO.ruta);
+    return imagen.complete && imagen.naturalWidth > 0;
+}
+
+function dibujarLandInvierno(offsetX, offsetY) {
+    const imagen = obtenerImagenSprite(LAND_INVIERNO.ruta);
+    const { x, y, w, h } = LAND_INVIERNO.recorte;
+    const area = 6 * TAMANO_CUADRO;
+    const escalaX = area / w;
+    const escalaY = area / h;
+    const origenX = offsetX + zonaInicioCol * TAMANO_CUADRO;
+    const origenY = offsetY + zonaInicioFila * TAMANO_CUADRO;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+        imagen,
+        Math.round(origenX - x * escalaX),
+        Math.round(origenY - y * escalaY),
+        Math.round(imagen.naturalWidth * escalaX),
+        Math.round(imagen.naturalHeight * escalaY)
+    );
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -2124,15 +2154,19 @@ function dibujar() {
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
 
-    // Superficie de la isla: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
-    ctx.fillStyle = coloresCesped[0];
-    for (let f = 0; f < FILAS; f++) {
-        let c = 0;
-        while (c < COLUMNAS) {
-            if (mapa[f][c] === 88) { c++; continue; }
-            const inicio = c;
-            while (c < COLUMNAS && mapa[f][c] !== 88) c++;
-            ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
+    if (temporadaActual().nombre === 'Invierno' && landInviernoLista()) {
+        dibujarLandInvierno(offsetX, offsetY);
+    } else {
+        // Superficie de la isla: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
+        ctx.fillStyle = coloresCesped[0];
+        for (let f = 0; f < FILAS; f++) {
+            let c = 0;
+            while (c < COLUMNAS) {
+                if (mapa[f][c] === 88) { c++; continue; }
+                const inicio = c;
+                while (c < COLUMNAS && mapa[f][c] !== 88) c++;
+                ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
+            }
         }
     }
 
