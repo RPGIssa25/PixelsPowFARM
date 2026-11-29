@@ -389,10 +389,9 @@ canvas.addEventListener('mousedown', (e) => {
 
         if (e.button === 0 && herramientaSeleccionada === "regadera") {
             if (tipoActual === 10 || tipoActual === 20) {
-                // Acelerar el crecimiento (simulado reduciendo el tiempo de plantado)
                 let llave = fila + "-" + col;
                 if (tiemposPlantado[llave]) {
-                    tiemposPlantado[llave] -= 2000; // Resta 2 segundos de crecimiento
+                    tiemposPlantado[llave] -= 2000; 
                     alert("¡Has regado el cultivo! Crecerá más rápido.");
                 }
             } else { alert("Usa la regadera en un cultivo que esté creciendo."); }
@@ -400,7 +399,13 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         if (e.button === 0 && herramientaSeleccionada === "tijera") {
-            alert("La tijera se usará para árboles frutales (próximamente).");
+            if (tipoActual === 11) { // Trigo listo
+                mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
+            } else if (tipoActual === 21) { // Zanahoria lista
+                mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
+            } else {
+                alert("Usa la tijera en un cultivo que ya esté listo para cosechar (amarillo o naranja).");
+            }
             return;
         }
 
@@ -436,7 +441,7 @@ canvas.addEventListener('mousedown', (e) => {
 
         // --- COLOCAR OBJETOS Y PLANTAR ---
         if (e.button === 0) {
-            if (tipoActual === 99) { // Caja de venta
+            if (tipoActual === 99) { 
                 if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0) {
                     let ganancia = 0;
                     if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
@@ -467,21 +472,6 @@ canvas.addEventListener('mousedown', (e) => {
                 estado.semillasZanahoria--; ganarXP(1); actualizarUI();
             }
         } 
-        else if (e.button === 2) {
-            // Clic derecho para cosechar (sigue igual)
-            if (tipoActual === 10) {
-                if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
-            }
-            else if (tipoActual === 11) {
-                mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
-            }
-            else if (tipoActual === 20) {
-                if (calcularProgreso(fila, col, "zanahoria") >= 1) { mapa[fila][col] = 21; actualizarUI(); }
-            }
-            else if (tipoActual === 21) {
-                mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
-            }
-        }
     }
 });
 
