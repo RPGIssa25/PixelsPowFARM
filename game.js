@@ -2,6 +2,7 @@
 import { ARBOLES } from './data/arboles.js';
 import { MINAS } from './data/minas.js';
 import { EXPANSIONES } from './data/expansion.js';
+import { ANIMALES } from './data/animales.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -38,6 +39,10 @@ let estado = {
     zanahoria: 0,
     pan: 0,
     tablas: 0,
+    huevo: 0,
+    leche: 0,
+    carne: 0,
+    animalesEnMochila: {},
     nivel: 1,
     xp: 0,
     hornos: 1,
@@ -61,7 +66,17 @@ const objetosEquipables = [
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' }
 ];
+Object.entries(ANIMALES).forEach(([tipo, animal]) => {
+    objetosEquipables.push({
+        id: `animal-${tipo}`,
+        nombre: animal.nombre,
+        icono: animal.icono,
+        tipo: 'animal',
+        animalTipo: tipo
+    });
+});
 const hotbar = [null, null, null, null, null];
+let animalesEnMapa = [];
 
 const FILAS = 12;
 const COLUMNAS = 20;
@@ -320,6 +335,30 @@ function fabricar() {
 function abrirTienda() { document.getElementById('modal-tienda').style.display = 'block'; }
 function cerrarTienda() { document.getElementById('modal-tienda').style.display = 'none'; }
 
+function abrirTiendaAnimales() {
+    document.getElementById('modal-tienda-animales').style.display = 'block';
+}
+
+function cerrarTiendaAnimales() {
+    document.getElementById('modal-tienda-animales').style.display = 'none';
+}
+
+function comprarAnimal(tipo) {
+    const animal = ANIMALES[tipo];
+    if (!animal) {
+        alert('Animal no válido.');
+        return;
+    }
+    if (estado.dinero < animal.precio) {
+        alert(`Necesitas ${animal.precio} monedas para comprar una ${animal.nombre}.`);
+        return;
+    }
+
+    estado.dinero -= animal.precio;
+    estado.animalesEnMochila[tipo] = (estado.animalesEnMochila[tipo] || 0) + 1;
+    actualizarUI();
+}
+
 function comprarSemilla(tipo) {
     if (tipo === 'trigo') {
         if (estado.dinero >= 10) { estado.dinero -= 10; estado.semillasTrigo += 1; actualizarUI(); } 
@@ -331,6 +370,7 @@ function comprarSemilla(tipo) {
 }
 
 function abrirMochila() {
+    actualizarUI();
     document.getElementById('modal-backpack').style.display = 'block';
 }
 
@@ -339,12 +379,13 @@ function cerrarMochila() {
 }
 
 function obtenerCantidadObjeto(objeto) {
-    return objeto.tipo === 'herramienta' ? 1 : estado[objeto.estado];
+    if (objeto.tipo === 'herramienta') return 1;
+    if (objeto.tipo === 'animal') return estado.animalesEnMochila[objeto.animalTipo] || 0;
+    return estado[objeto.estado];
 }
 
 function renderizarHotbar() {
-    document.querySelectorAll('.hotbar-slot').forEach(slot => {
-        const indice = Number(slot.dataset.slot);
+    document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
         slot.replaceChildren();
         slot.classList.toggle('selected', indice === espacioHotbarSeleccionado);
@@ -367,7 +408,7 @@ function renderizarHotbar() {
         nombre.textContent = objeto.nombre;
         slot.append(icono, nombre);
 
-        if (objeto.tipo === 'inventario') {
+        if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
             const cantidad = document.createElement('span');
             cantidad.className = 'hotbar-slot-count';
             cantidad.textContent = `x${obtenerCantidadObjeto(objeto)}`;
@@ -393,10 +434,10 @@ function renderizarMochila() {
         nombre.textContent = `${objeto.icono} ${objeto.nombre}`;
         detalles.appendChild(nombre);
 
-        if (objeto.tipo === 'inventario') {
+        if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
             const contador = document.createElement('span');
             contador.className = 'backpack-equipment-count';
-            contador.id = objeto.contador;
+            if (objeto.contador) contador.id = objeto.contador;
             contador.textContent = cantidad;
             detalles.appendChild(contador);
         }
@@ -425,6 +466,37 @@ function renderizarMochila() {
         }
 
         lista.appendChild(tarjeta);
+    });
+}
+
+function actualizarContadoresProductos() {
+    const modal = document.getElementById('modal-backpack');
+    let seccion = document.getElementById('backpack-animal-resources');
+    if (!seccion) {
+        seccion = document.createElement('div');
+        seccion.id = 'backpack-animal-resources';
+        const titulo = document.createElement('h3');
+        titulo.textContent = 'Productos animales';
+        seccion.appendChild(titulo);
+        modal.insertBefore(seccion, document.getElementById('backpack-equipment-list'));
+    }
+
+    [
+        { id: 'txt-huevo', nombre: 'Huevos', icono: '🥚', recurso: 'huevo' },
+        { id: 'txt-leche', nombre: 'Leche', icono: '🥛', recurso: 'leche' },
+        { id: 'txt-carne', nombre: 'Carne', icono: '🥩', recurso: 'carne' }
+    ].forEach(({ id, nombre, icono, recurso }) => {
+        let contador = document.getElementById(id);
+        if (!contador) {
+            const item = document.createElement('div');
+            item.className = 'backpack-item';
+            item.textContent = `${icono} ${nombre} `;
+            contador = document.createElement('span');
+            contador.id = id;
+            item.appendChild(contador);
+            seccion.appendChild(item);
+        }
+        contador.textContent = estado[recurso];
     });
 }
 
@@ -696,6 +768,26 @@ function dibujar() {
             ctx.globalAlpha = 1.0;
         }
     }
+
+    animalesEnMapa.forEach(animal => {
+        const definicion = ANIMALES[animal.tipo];
+        if (!definicion) return;
+
+        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= definicion.tiempoProduccion) {
+            animal.productoListo = true;
+        }
+
+        const x = offsetX + animal.col * TAMANO_CUADRO;
+        const y = offsetY + animal.fila * TAMANO_CUADRO;
+        ctx.font = "28px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(definicion.icono, x + 20, y + 22);
+        if (animal.productoListo) {
+            ctx.font = "16px Arial";
+            ctx.fillText(definicion.iconoProducto, x + 34, y + 7);
+        }
+    });
 }
 
 function calcularProgreso(f, c, tipo) {
@@ -794,6 +886,23 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         if (e.button === 0 && herramientaSeleccionada === "cesta") {
+            const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
+            if (animalEnCasilla) {
+                const definicion = ANIMALES[animalEnCasilla.tipo];
+                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= definicion.tiempoProduccion) {
+                    animalEnCasilla.productoListo = true;
+                }
+                if (animalEnCasilla.productoListo) {
+                    estado[definicion.producto] += 1;
+                    animalEnCasilla.productoListo = false;
+                    animalEnCasilla.tiempoProduccion = Date.now();
+                    actualizarUI();
+                } else {
+                    alert(`${definicion.nombre} todavía no tiene producto listo.`);
+                }
+                return;
+            }
+
             if (tipoActual === 70) {
                 mapa[fila][col] = 71; 
                 arbolesFrutalesVacios[llave] = Date.now();
@@ -931,6 +1040,27 @@ canvas.addEventListener('mousedown', (e) => {
                 return;
             }
 
+            if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
+                const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
+                if (tipoActual !== 0 || animalesEnMapa.some(animal => animal.fila === fila && animal.col === col)) {
+                    alert('Coloca el animal en una casilla de pasto vacía.');
+                    return;
+                }
+
+                animalesEnMapa.push({
+                    id: `${tipoAnimal}-${Date.now()}-${fila}-${col}`,
+                    tipo: tipoAnimal,
+                    fila,
+                    col,
+                    tiempoProduccion: Date.now(),
+                    productoListo: false
+                });
+                estado.animalesEnMochila[tipoAnimal] -= 1;
+                retirarDeHotbar(`animal-${tipoAnimal}`);
+                actualizarUI();
+                return;
+            }
+
             if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; retirarSiAgotado('parcela'); actualizarUI(); }
             else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
             else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
@@ -947,31 +1077,37 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 function actualizarUI() {
     renderizarHotbar();
     renderizarMochila();
-    document.getElementById('txt-energy').innerText = `${estado.energia} / ${estado.energiaMaxima}`;
-    document.getElementById('txt-money').innerText = estado.dinero;
-    document.getElementById('txt-pow').innerText = estado.pow;
-    document.getElementById('txt-wood').innerText = estado.madera;
-    document.getElementById('txt-charcoal').innerText = estado.carbon;
-    document.getElementById('txt-metal').innerText = estado.metal;
-    document.getElementById('txt-iron').innerText = estado.hierro;
-    document.getElementById('txt-copper').innerText = estado.cobre;
-    document.getElementById('txt-gold').innerText = estado.oro;
-    document.getElementById('txt-ingot-metal').innerText = estado.ingoteMetal;
-    document.getElementById('txt-ingot-iron').innerText = estado.ingoteHierro;
-    document.getElementById('txt-ingot-copper').innerText = estado.ingoteCobre;
-    document.getElementById('txt-ingot-gold').innerText = estado.ingoteOro;
-    document.getElementById('txt-apple').innerText = estado.manzana;
-    document.getElementById('txt-banana').innerText = estado.banano;
-    document.getElementById('txt-blueberry').innerText = estado.arandano;
-    document.getElementById('txt-coconut').innerText = estado.coco;
-    document.getElementById('txt-honey').innerText = estado.miel;
-    document.getElementById('txt-wheat').innerText = estado.trigo;
-    document.getElementById('txt-carrot').innerText = estado.zanahoria;
-    document.getElementById('txt-bread').innerText = estado.pan;
-    document.getElementById('txt-planks').innerText = estado.tablas;
-    document.getElementById('txt-level').innerText = estado.nivel;
-    document.getElementById('txt-xp').innerText = estado.xp;
-
+    actualizarContadoresProductos();
+    const contadores = {
+        'txt-energy': `${estado.energia} / ${estado.energiaMaxima}`,
+        'txt-money': estado.dinero,
+        'txt-pow': estado.pow,
+        'txt-wood': estado.madera,
+        'txt-charcoal': estado.carbon,
+        'txt-metal': estado.metal,
+        'txt-iron': estado.hierro,
+        'txt-copper': estado.cobre,
+        'txt-gold': estado.oro,
+        'txt-ingot-metal': estado.ingoteMetal,
+        'txt-ingot-iron': estado.ingoteHierro,
+        'txt-ingot-copper': estado.ingoteCobre,
+        'txt-ingot-gold': estado.ingoteOro,
+        'txt-apple': estado.manzana,
+        'txt-banana': estado.banano,
+        'txt-blueberry': estado.arandano,
+        'txt-coconut': estado.coco,
+        'txt-honey': estado.miel,
+        'txt-wheat': estado.trigo,
+        'txt-carrot': estado.zanahoria,
+        'txt-bread': estado.pan,
+        'txt-planks': estado.tablas,
+        'txt-level': estado.nivel,
+        'txt-xp': estado.xp
+    };
+    Object.entries(contadores).forEach(([id, value]) => {
+        const elemento = document.getElementById(id);
+        if (elemento) elemento.innerText = value;
+    });
 }
 
 function gameLoop() {
@@ -993,11 +1129,11 @@ Object.assign(window, {
     abrirMochila,
     cerrarMochila,
     equiparEnHotbar,
-    devolverAMochila
-});
-
-document.querySelectorAll('.hotbar-slot').forEach(slot => {
-    slot.addEventListener('click', () => seleccionarHerramienta(Number(slot.dataset.slot)));
+    devolverAMochila,
+    abrirTiendaAnimales,
+    cerrarTiendaAnimales,
+    comprarAnimal,
+    seleccionarSlot: seleccionarHerramienta
 });
 
 actualizarUI();
