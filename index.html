@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Expansión</title>
+    <title>PixelPlow - Modo Diseño</title>
     <style>
         body {
             margin: 0;
@@ -92,6 +92,10 @@
     </div>
 
     <div id="inventory">
+        <div class="inv-item" id="tool-mover" onclick="seleccionarHerramienta('mover')">
+            <span class="icon">✋</span>
+            <span class="name">Mover</span>
+        </div>
         <div class="inv-item selected" id="tool-parcela" onclick="seleccionarHerramienta('parcela')">
             <span class="icon">🟫</span>
             <span class="name">Parcela</span>
@@ -133,58 +137,61 @@
         const FILAS = 12;
         const COLUMNAS = 20;
         
-        // 0=pasto, 1=parcela vacía, 2=árbol, 3=tocón (esperando crecer)
+        // 0=pasto, 1=parcela vacía, 2=árbol, 3=tocón
         // 10=trigo creciendo, 11=trigo listo, 20=zanahoria creciendo, 21=zanahoria lista
-        // 99 = Caja de venta
-        // 88 = Agua / Mar
-        // 77 = Botón de expandir (tierra fantasma)
+        // 99 = Caja de venta, 88 = Agua, 77 = Botón de expandir
         let mapa = [];
         for (let f = 0; f < FILAS; f++) {
             let fila = [];
             for (let c = 0; c < COLUMNAS; c++) {
-                fila.push(88); // Todo es agua inicialmente
+                fila.push(88);
             }
             mapa.push(fila);
         }
 
-        // Desbloquear la ZONA INICIAL (un cuadrado de 6x6 en el medio)
+        // Desbloquear la ZONA INICIAL
         const zonaInicioFila = 3;
         const zonaInicioCol = 6;
         for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
             for (let c = zonaInicioCol; c < zonaInicioCol + 6; c++) {
-                mapa[f][c] = 0; // Poner pasto
+                mapa[f][c] = 0;
             }
         }
 
-        // Colocar 4 árboles en la zona inicial
+        // Colocar 4 árboles
         mapa[4][7] = 2;
         mapa[6][9] = 2;
         mapa[5][6] = 2;
         mapa[7][8] = 2;
         
-        // Colocar la caja de venta en la zona inicial
+        // Colocar la caja de venta
         mapa[5][10] = 99;
 
-        // Definir la zona a expandir (a la derecha)
+        // Zona a expandir y botón
         const expansionFila = 4;
         const expansionCol = 13;
-        
-        // Poner el botón de expandir en el medio de esa zona (flotando en el agua)
         mapa[expansionFila][expansionCol] = 77; 
 
         const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000, arbol: 15000 };
         let tiemposPlantado = {};
         let tiemposTocon = {};
         let herramientaSeleccionada = "parcela";
+        
+        // Variables para el modo mover
+        let objetoMoviendose = null; // Guarda {fila, col} del objeto seleccionado
 
         function seleccionarHerramienta(herramienta) {
             document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
             document.getElementById('tool-' + herramienta).classList.add('selected');
             herramientaSeleccionada = herramienta;
+            
+            // Si cambiamos de herramienta, cancelamos cualquier movimiento
+            if (herramienta !== 'mover' && objetoMoviendose) {
+                objetoMoviendose = null;
+            }
         }
 
         function dibujar() {
-            // Fondo de Agua
             ctx.fillStyle = "#2980b9"; 
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -193,13 +200,13 @@
             const offsetX = (canvas.width - anchoMapa) / 2;
             const offsetY = (canvas.height - altoMapa) / 2 + 30;
 
-            // Revisar si los tocones ya crecieron
+            // Revisar si los tocones crecieron
             for (let f = 0; f < FILAS; f++) {
                 for (let c = 0; c < COLUMNAS; c++) {
                     if (mapa[f][c] === 3) {
                         let llave = f + "-" + c;
                         if (tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
-                            mapa[f][c] = 2; // Volver a ser árbol
+                            mapa[f][c] = 2; 
                             delete tiemposTocon[llave];
                         }
                     }
@@ -212,53 +219,48 @@
                     let y = offsetY + (f * TAMANO_CUADRO);
                     let tipo = mapa[f][c];
 
-                    // Dibujar fondo de cada cuadro
+                    // Si este objeto es el que estamos moviendo, lo dibujamos transparente
+                    let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
+                    if (esElMoviendose) {
+                        ctx.globalAlpha = 0.5;
+                    }
+
+                    // Dibujar fondo
                     if (tipo === 88) {
-                        // Es agua. La dibujamos con un tono azul y ondas simples
                         ctx.fillStyle = "#3498db";
                         ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                        
-                        // Dibujar una pequeña onda
                         ctx.strokeStyle = "rgba(255,255,255,0.2)";
                         ctx.beginPath();
                         ctx.moveTo(x + 10, y + 20);
                         ctx.lineTo(x + 30, y + 20);
                         ctx.stroke();
                     } else if (tipo === 77) {
-                        // Botón de expandir (tierra fantasma con un +)
-                        ctx.fillStyle = "#d4b483"; // Tierra clara
+                        ctx.fillStyle = "#d4b483";
                         ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
                         ctx.strokeStyle = "#8b5a2b";
                         ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                        
-                        ctx.fillStyle = "#2e7d32"; // Verde oscuro para el +
+                        ctx.fillStyle = "#2e7d32";
                         ctx.font = "bold 24px Arial";
                         ctx.textAlign = "center";
                         ctx.textBaseline = "middle";
                         ctx.fillText("+", x + 20, y + 20);
                     } else {
-                        // Es pasto o tierra de cultivo
                         if (tipo === 1 || tipo >= 10) {
-                            ctx.fillStyle = "#6d4c41"; // Tierra
+                            ctx.fillStyle = "#6d4c41";
                         } else {
-                            ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342"; // Pasto
+                            ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                         }
                         ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                        
-                        // Borde del pasto
                         ctx.strokeStyle = "rgba(0,0,0,0.1)";
                         ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
-                        // Dibujar elementos encima
                         if (tipo === 2) {
                             ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
                             ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                             ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                         } 
                         else if (tipo === 3) {
-                            // Tocon (tronco pequeño)
-                            ctx.fillStyle = "#5d4037"; 
-                            ctx.fillRect(x + 15, y + 25, 10, 10);
+                            ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 25, 10, 10);
                         }
                         else if (tipo === 99) {
                             ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
@@ -282,6 +284,9 @@
                             ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8);
                         }
                     }
+                    
+                    // Restaurar la opacidad
+                    ctx.globalAlpha = 1.0;
                 }
             }
         }
@@ -320,7 +325,52 @@
             if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
                 let tipoActual = mapa[fila][col];
 
-                // Lógica del botón de expandir
+                // --- MODO MOVER ---
+                if (herramientaSeleccionada === "mover") {
+                    if (e.button === 0) {
+                        // Si no tenemos objeto agarrado, intentamos agarrar uno
+                        if (!objetoMoviendose) {
+                            // Los tipos movibles son: 1 (parcela), 2 (árbol), 3 (tocón), 10, 11, 20, 21 (cultivos)
+                            if ([1, 2, 3, 10, 11, 20, 21].includes(tipoActual)) {
+                                objetoMoviendose = { fila: fila, col: col };
+                            } else {
+                                alert("Ese objeto no se puede mover (o es agua).");
+                            }
+                        } 
+                        // Si ya tenemos objeto agarrado, intentamos soltarlo
+                        else {
+                            // No podemos soltarlo en el mismo lugar
+                            if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
+                                objetoMoviendose = null; // Cancelar
+                            } 
+                            // Solo podemos soltarlo en pasto vacío (tipo 0)
+                            else if (tipoActual === 0) {
+                                // Mover el objeto
+                                mapa[fila][col] = mapa[objetoMoviendose.fila][objetoMoviendose.col];
+                                mapa[objetoMoviendose.fila][objetoMoviendose.col] = 0; // Dejar pasto vacío
+                                
+                                // Mover el tiempo de crecimiento si es un cultivo
+                                let llaveVieja = objetoMoviendose.fila + "-" + objetoMoviendose.col;
+                                let llaveNueva = fila + "-" + col;
+                                if (tiemposPlantado[llaveVieja]) {
+                                    tiemposPlantado[llaveNueva] = tiemposPlantado[llaveVieja];
+                                    delete tiemposPlantado[llaveVieja];
+                                }
+                                if (tiemposTocon[llaveVieja]) {
+                                    tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja];
+                                    delete tiemposTocon[llaveVieja];
+                                }
+                                
+                                objetoMoviendose = null;
+                            } else {
+                                alert("Solo puedes mover objetos a pasto vacío.");
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                // --- LÓGICA DEL BOTÓN DE EXPANDIR ---
                 if (e.button === 0 && tipoActual === 77) {
                     if (estado.nivel < 2) {
                         alert("Necesitas ser Nivel 2 para expandir. ¡Sigue plantando y cosechando!");
@@ -339,22 +389,19 @@
                         estado.madera -= 20;
                         estado.dinero -= 10;
                         
-                        // Convertir la zona de agua alrededor del botón en pasto (isla de 4x4)
                         for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
                             for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
                                 if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) {
-                                    mapa[f][c] = 0; // Pasto
+                                    mapa[f][c] = 0;
                                 }
                             }
                         }
                         
-                        // Añadir recompensas: 2 parcelas y 2 árboles
                         mapa[expansionFila][expansionCol - 1] = 1; 
                         mapa[expansionFila + 1][expansionCol] = 1; 
                         mapa[expansionFila + 1][expansionCol + 1] = 2; 
                         mapa[expansionFila][expansionCol + 1] = 2; 
                         
-                        // Quitar el botón
                         mapa[expansionFila][expansionCol] = 0;
                         
                         actualizarUI();
@@ -363,7 +410,7 @@
                     return;
                 }
 
-                // Lógica normal de juego
+                // --- LÓGICA NORMAL DEL JUEGO ---
                 if (e.button === 0) {
                     if (tipoActual === 99) {
                         if (estado.trigo > 0 || estado.zanahoria > 0) {
@@ -391,10 +438,8 @@
                 } 
                 else if (e.button === 2) {
                     if (tipoActual === 2) {
-                        mapa[fila][col] = 3; // Se convierte en tocón
-                        tiemposTocon[fila + "-" + col] = Date.now();
-                        estado.madera += 10; // Ahora da 10 de madera
-                        ganarXP(1); actualizarUI();
+                        mapa[fila][col] = 3; tiemposTocon[fila + "-" + col] = Date.now();
+                        estado.madera += 10; ganarXP(1); actualizarUI();
                     }
                     else if (tipoActual === 10) {
                         if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
