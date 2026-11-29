@@ -18,7 +18,7 @@ const SPRITES_POR_TIPO = {
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55 },
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55 },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55 },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.5 },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 1.8 },
     55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55 },
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55 },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55 },
@@ -26,12 +26,12 @@ const SPRITES_POR_TIPO = {
     77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80 },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95 },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95 },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.15 }
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.0 }
 };
 const SPRITES_ANIMALES = {
-    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.95 },
-    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.95 },
-    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.95 }
+    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8 },
+    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8 },
+    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.8 }
 };
 const IMAGENES_SPRITES = new Map();
 function obtenerImagenSprite(src) {
