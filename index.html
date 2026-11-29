@@ -133,7 +133,7 @@
         const FILAS = 12;
         const COLUMNAS = 20;
         
-        // 0=pasto, 1=parcela vacía, 2=árbol, 
+        // 0=pasto, 1=parcela vacía, 2=árbol, 3=tocón (esperando crecer)
         // 10=trigo creciendo, 11=trigo listo, 20=zanahoria creciendo, 21=zanahoria lista
         // 99 = Caja de venta
         // 88 = Agua / Mar
@@ -172,8 +172,9 @@
         // Poner el botón de expandir en el medio de esa zona (flotando en el agua)
         mapa[expansionFila][expansionCol] = 77; 
 
-        const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000 };
+        const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000, arbol: 15000 };
         let tiemposPlantado = {};
+        let tiemposTocon = {};
         let herramientaSeleccionada = "parcela";
 
         function seleccionarHerramienta(herramienta) {
@@ -191,6 +192,19 @@
             const altoMapa = FILAS * TAMANO_CUADRO;
             const offsetX = (canvas.width - anchoMapa) / 2;
             const offsetY = (canvas.height - altoMapa) / 2 + 30;
+
+            // Revisar si los tocones ya crecieron
+            for (let f = 0; f < FILAS; f++) {
+                for (let c = 0; c < COLUMNAS; c++) {
+                    if (mapa[f][c] === 3) {
+                        let llave = f + "-" + c;
+                        if (tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
+                            mapa[f][c] = 2; // Volver a ser árbol
+                            delete tiemposTocon[llave];
+                        }
+                    }
+                }
+            }
 
             for (let f = 0; f < FILAS; f++) {
                 for (let c = 0; c < COLUMNAS; c++) {
@@ -241,6 +255,11 @@
                             ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                             ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                         } 
+                        else if (tipo === 3) {
+                            // Tocon (tronco pequeño)
+                            ctx.fillStyle = "#5d4037"; 
+                            ctx.fillRect(x + 15, y + 25, 10, 10);
+                        }
                         else if (tipo === 99) {
                             ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
                             ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -329,16 +348,17 @@
                             }
                         }
                         
-                        // Añadir recompensas: 2 parcelas y 1 árbol
-                        mapa[expansionFila][expansionCol - 1] = 1; // Parcela 1
-                        mapa[expansionFila + 1][expansionCol] = 1; // Parcela 2
-                        mapa[expansionFila + 1][expansionCol + 1] = 2; // Árbol
+                        // Añadir recompensas: 2 parcelas y 2 árboles
+                        mapa[expansionFila][expansionCol - 1] = 1; 
+                        mapa[expansionFila + 1][expansionCol] = 1; 
+                        mapa[expansionFila + 1][expansionCol + 1] = 2; 
+                        mapa[expansionFila][expansionCol + 1] = 2; 
                         
                         // Quitar el botón
                         mapa[expansionFila][expansionCol] = 0;
                         
                         actualizarUI();
-                        alert("¡Granja expandida! Has obtenido 2 parcelas y 1 árbol nuevo.");
+                        alert("¡Granja expandida! Has obtenido 2 parcelas y 2 árboles nuevos.");
                     }
                     return;
                 }
@@ -371,7 +391,10 @@
                 } 
                 else if (e.button === 2) {
                     if (tipoActual === 2) {
-                        mapa[fila][col] = 0; estado.madera += 5; ganarXP(1); actualizarUI();
+                        mapa[fila][col] = 3; // Se convierte en tocón
+                        tiemposTocon[fila + "-" + col] = Date.now();
+                        estado.madera += 10; // Ahora da 10 de madera
+                        ganarXP(1); actualizarUI();
                     }
                     else if (tipoActual === 10) {
                         if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
