@@ -49,6 +49,10 @@
             <span>🎒</span>
             <span class="label">Mochila</span>
         </div>
+        <div class="building-icon" onclick="abrirMisiones()">
+            <span>📜</span>
+            <span class="label">Misiones</span>
+        </div>
     </div>
 
     <!-- NPCs -->
@@ -132,6 +136,13 @@
         <h3>Habilidades</h3>
         <div id="profile-skills-list"></div>
         <button class="btn-cerrar" onclick="cerrarPerfil()">Cerrar</button>
+    </div>
+
+    <!-- Ventana de misiones -->
+    <div id="modal-misiones">
+        <h2>📜 Misiones</h2>
+        <div id="misiones-contenido"></div>
+        <button class="btn-cerrar" onclick="cerrarMisiones()">Cerrar</button>
     </div>
 
     <!-- Pregunta de confirmación dentro del juego -->

@@ -6,6 +6,7 @@ import { ANIMALES } from './data/animales.js';
 import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
+import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -289,6 +290,8 @@ let arbolesFrutalesVacios = {};
 let panalesVacios = {};
 // Trabajos en curso de cada estación (horno, parrillera, mesa, fundición, molino), por posición de la casilla.
 let trabajosEstaciones = {};
+// Progreso de cada misión: { clave del periodo, valor, reclamada }.
+let misionesProgreso = {};
 // Un panal lleno (casilla 80) se vuelve a llenar tras 1 hora (en ms) de haber sido cosechado (casilla 81).
 const tiempoRecargaPanal = 3600000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
@@ -391,6 +394,7 @@ function guardarProgresoLocal() {
             arbolesFrutalesVacios,
             panalesVacios,
             trabajosEstaciones,
+            misionesProgreso,
             expansionActual,
             pedidosActivos
         }));
@@ -488,6 +492,11 @@ function cargarProgresoLocal() {
     tiemposMina = restaurarTiempos(progreso.tiemposMina);
     arbolesFrutalesVacios = restaurarTiempos(progreso.arbolesFrutalesVacios);
     panalesVacios = restaurarTiempos(progreso.panalesVacios);
+    if (progreso.misionesProgreso && typeof progreso.misionesProgreso === 'object') {
+        misionesProgreso = Object.fromEntries(Object.entries(progreso.misionesProgreso).filter(([, p]) =>
+            p && typeof p.clave === 'string' && Number.isFinite(p.valor) && typeof p.reclamada === 'boolean'
+        ));
+    }
     if (progreso.trabajosEstaciones && typeof progreso.trabajosEstaciones === 'object') {
         trabajosEstaciones = Object.fromEntries(Object.entries(progreso.trabajosEstaciones).filter(([, trabajo]) =>
             trabajo && typeof trabajo.nombre === 'string' && typeof trabajo.icono === 'string' &&
@@ -605,7 +614,7 @@ async function intentarExpandirGranja() {
 
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
-    expansionActual++;
+    expansionActual++; registrarMision('expandir');
 
     const siguienteZona = zonasExpansion[expansionActual];
     if (siguienteZona) {
@@ -663,7 +672,7 @@ function entregarPedido() {
     else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
-        estado.dinero += pedidoSeleccionado.recompensa;
+        estado.dinero += pedidoSeleccionado.recompensa; registrarMision('pedido');
         ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
         pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
         pedidosActivos.push(generarPedido());
@@ -866,7 +875,7 @@ function procesarTrabajos() {
         Object.entries(trabajo.salida).forEach(([id, cantidad]) => {
             estado[id] = (estado[id] || 0) + cantidad;
         });
-        delete trabajosEstaciones[llave];
+        delete trabajosEstaciones[llave]; registrarMision(trabajo.tipo === 'parrilla' ? 'cocinar' : 'fabricar');
         notificar(`¡${trabajo.nombre} listo en tu ${trabajo.estacion}!`);
         actualizarUI();
     });
@@ -962,6 +971,123 @@ function dibujarTemporizadores() {
     });
 }
 
+
+// ---- Misiones ----
+let ultimoRefrescoMisiones = 0;
+
+// Progreso de una misión en su periodo actual. Si el periodo cambió, empieza de nuevo.
+function progresoMision(mision) {
+    const clave = claveDelPeriodo(mision.periodo);
+    let progreso = misionesProgreso[mision.id];
+    if (!progreso || progreso.clave !== clave) {
+        progreso = { clave, valor: 0, reclamada: false };
+        misionesProgreso[mision.id] = progreso;
+    }
+    return progreso;
+}
+
+function valorMision(mision) {
+    if (mision.tipo === 'nivel') return estado.nivel;
+    if (mision.tipo === 'expansion') return expansionActual;
+    return progresoMision(mision).valor;
+}
+
+function misionCompletada(mision) {
+    return valorMision(mision) >= mision.meta;
+}
+
+// Llama esto cada vez que el jugador hace una acción que cuenta para alguna misión.
+function registrarMision(tipo, cantidad = 1) {
+    MISIONES.filter(mision => mision.tipo === tipo).forEach(mision => {
+        const progreso = progresoMision(mision);
+        if (progreso.valor >= mision.meta) return;
+        progreso.valor = Math.min(mision.meta, progreso.valor + cantidad);
+        if (progreso.valor >= mision.meta) {
+            notificar(`¡Misión completada: ${mision.titulo}! Reclama tu recompensa en Misiones.`);
+        }
+    });
+}
+
+function reclamarMision(id) {
+    const mision = MISIONES.find(item => item.id === id);
+    if (!mision) return;
+    const progreso = progresoMision(mision);
+    if (progreso.reclamada || !misionCompletada(mision)) return;
+    progreso.reclamada = true;
+    estado.dinero += mision.monedas;
+    notificar(`¡Recibiste ${mision.monedas} monedas por "${mision.titulo}"!`);
+    actualizarUI();
+    renderizarMisiones();
+}
+
+function renderizarMisiones() {
+    const contenedor = document.getElementById('misiones-contenido');
+    contenedor.replaceChildren();
+    const periodos = [
+        ['diaria', 'Diarias'],
+        ['semanal', 'Semanales'],
+        ['mensual', 'Mensuales'],
+        ['permanente', 'Permanentes']
+    ];
+
+    periodos.forEach(([periodo, titulo]) => {
+        const encabezado = document.createElement('h3');
+        const renovacion = msHastaRenovacion(periodo);
+        encabezado.textContent = renovacion === null ? titulo : `${titulo} · se renuevan en ${formatoTiempo(renovacion)}`;
+        contenedor.appendChild(encabezado);
+
+        MISIONES.filter(mision => mision.periodo === periodo).forEach(mision => {
+            const progreso = progresoMision(mision);
+            const valor = valorMision(mision);
+            const fila = document.createElement('div');
+            fila.className = 'mision';
+
+            const texto = document.createElement('span');
+            texto.textContent = `${mision.icono} ${mision.titulo} · ${Math.min(valor, mision.meta)}/${mision.meta} · 💰 ${mision.monedas}`;
+
+            const barra = document.createElement('div');
+            barra.className = 'mision-barra';
+            const relleno = document.createElement('div');
+            relleno.style.width = `${Math.min(100, (valor / mision.meta) * 100)}%`;
+            barra.appendChild(relleno);
+
+            const boton = document.createElement('button');
+            boton.type = 'button';
+            if (progreso.reclamada) {
+                boton.textContent = '✔ Reclamada';
+                boton.disabled = true;
+            } else if (valor >= mision.meta) {
+                boton.textContent = 'Reclamar';
+                boton.className = 'btn-entregar';
+                boton.addEventListener('click', () => reclamarMision(mision.id));
+            } else {
+                boton.textContent = 'En curso';
+                boton.disabled = true;
+            }
+
+            fila.append(texto, barra, boton);
+            contenedor.appendChild(fila);
+        });
+    });
+}
+
+function abrirMisiones() {
+    renderizarMisiones();
+    ultimoRefrescoMisiones = Date.now();
+    document.getElementById('modal-misiones').style.display = 'block';
+}
+
+function cerrarMisiones() {
+    document.getElementById('modal-misiones').style.display = 'none';
+}
+
+// Mientras la ventana de misiones está abierta, se actualizan los contadores y el progreso.
+function refrescarMisionesAbiertas() {
+    if (document.getElementById('modal-misiones').style.display !== 'block') return;
+    if (Date.now() - ultimoRefrescoMisiones < 1000) return;
+    ultimoRefrescoMisiones = Date.now();
+    renderizarMisiones();
+}
 
 function abrirTienda() {
     const modal = document.getElementById('modal-tienda');
@@ -1645,7 +1771,7 @@ function manejarAccion(e) {
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 estado.madera += maderaExtra ? 20 : 10;
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
-                ganarXPHabilidad('tala', 'talar');
+                ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
             } else if ([70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
                 notificar("Los árboles frutales no se pueden talar.");
@@ -1660,7 +1786,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.metal += mineralExtra ? 2 : 1;
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
-                ganarXPHabilidad('mineria', 'minar');
+                ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
                 mapa[fila][col] = 62; 
@@ -1668,7 +1794,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.hierro += mineralExtra ? 2 : 1;
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
-                ganarXPHabilidad('mineria', 'minar');
+                ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
                 mapa[fila][col] = 63; 
@@ -1676,7 +1802,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.cobre += mineralExtra ? 2 : 1;
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
-                ganarXPHabilidad('mineria', 'minar');
+                ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
                 mapa[fila][col] = 65; 
@@ -1684,7 +1810,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.oro += mineralExtra ? 2 : 1;
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
-                ganarXPHabilidad('mineria', 'minar');
+                ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 61 || tipoActual === 62 || tipoActual === 63 || tipoActual === 65) {
                 // Inactiva
@@ -1703,7 +1829,7 @@ function manejarAccion(e) {
                 animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
                 estado[herramientaSeleccionada] -= 1;
                 retirarSiAgotado(herramientaSeleccionada);
-                ganarXPHabilidad('ganaderia', 'alimentar');
+                ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
                 actualizarUI();
             } else {
                 notificar(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
@@ -1728,7 +1854,7 @@ function manejarAccion(e) {
                     estado[definicion.producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
-                    ganarXPHabilidad('ganaderia', 'recolectar');
+                    ganarXPHabilidad('ganaderia', 'recolectar'); registrarMision('recolectar');
                     actualizarUI();
                 } else {
                     notificar(`${definicion.nombre} todavía no tiene producto listo.`);
@@ -1753,25 +1879,25 @@ function manejarAccion(e) {
                 mapa[fila][col] = 71; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.manzana += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar');
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 72) {
                 mapa[fila][col] = 73; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.banano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar');
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 74) {
                 mapa[fila][col] = 75; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.arandano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar');
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
                 mapa[fila][col] = 78; 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar');
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78) {
                 notificar("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
@@ -1797,7 +1923,7 @@ function manejarAccion(e) {
                 estado[tipoCultivo] += calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1;
                 delete tiemposPlantado[llave];
                 delete cultivosRegados[llave];
-                ganarXPHabilidad('agricultura', 'cosechar');
+                ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
                 ganarXP(2);
                 actualizarUI();
             }
@@ -1845,7 +1971,7 @@ function manejarAccion(e) {
                             estado[receta.id] = 0;
                         }
                     });
-                    estado.dinero += ganancia;
+                    estado.dinero += ganancia; registrarMision('vender', ganancia);
                     notificar("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
                 } else { notificar("No tienes nada para vender."); }
@@ -2001,6 +2127,7 @@ function actualizarUI() {
 
 function gameLoop() {
     procesarTrabajos();
+    refrescarMisionesAbiertas();
     dibujar();
     dibujarTemporizadores();
     requestAnimationFrame(gameLoop);
@@ -2010,6 +2137,8 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
+    abrirMisiones,
+    cerrarMisiones,
     cambiarZoom,
     centrarCamara,
     abrirTienda,
