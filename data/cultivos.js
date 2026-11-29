@@ -12,5 +12,12 @@
         precio: 25, 
         icono: "🥕", 
         semilla: "zanahoria" 
+    },
+    manzana: {
+        nombre: "Manzana",
+        tiempo: 20000,
+        precio: 40,
+        icono: "🍎",
+        semilla: null // No se siembra, se recoge del árbol
     }
 };

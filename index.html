@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Minería</title>
+    <title>PixelPlow - Frutas y Fundición</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,6 +16,9 @@
         <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
         <div class="stat">🪨 Carbón: <span id="txt-charcoal">0</span></div>
         <div class="stat">⛏️ Metal: <span id="txt-metal">0</span></div>
+        <div class="stat">🔩 Lingote Metal: <span id="txt-ingot-metal">0</span></div>
+        <div class="stat">⚙️ Lingote Hierro: <span id="txt-ingot-iron">0</span></div>
+        <div class="stat">🍎 Manzanas: <span id="txt-apple">0</span></div>
         <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
         <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
         <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
@@ -80,6 +83,10 @@
         <div class="inv-item" id="tool-hacha" onclick="seleccionarHerramienta('hacha')">
             <span class="icon">🪓</span>
             <span class="name">Hacha</span>
+        </div>
+        <div class="inv-item" id="tool-cesta" onclick="seleccionarHerramienta('cesta')">
+            <span class="icon">🧺</span>
+            <span class="name">Cesta</span>
         </div>
         <div class="inv-item" id="tool-regadera" onclick="seleccionarHerramienta('regadera')">
             <span class="icon">🚰</span>

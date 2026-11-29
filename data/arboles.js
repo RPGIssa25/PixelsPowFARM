@@ -8,9 +8,10 @@
     },
     manzano: { 
         nombre: "Manzano", 
-        tiempo: 20000, 
+        tiempo: 25000, // Tiempo que tarda en volver a dar frutas
         recompensa: "manzana", 
         cantidad: 1, 
-        icono: "🍎" 
+        icono: "🍎",
+        esFrutal: true
     }
 };
