@@ -396,31 +396,26 @@ let pedidosActivos = [];
 let pedidoSeleccionado = null;
 
 const tiposDePedido = [
-    { id: 'trigo', nombre: 'Trigo', icono: '🌾', cantidad: 2, recompensa: 20 },
-    { id: 'zanahoria', nombre: 'Zanahoria', icono: '🥕', cantidad: 1, recompensa: 25 },
-    { id: 'madera', nombre: 'Madera', icono: '🌲', cantidad: 10, recompensa: 50 },
     { id: 'pan', nombre: 'Pan', icono: '🍞', cantidad: 1, recompensa: 40 },
     { id: 'tablas', nombre: 'Tablas', icono: '🪵', cantidad: 1, recompensa: 35 },
-    { id: 'metal', nombre: 'Metal', icono: '⛏️', cantidad: 2, recompensa: 60 },
-    { id: 'manzana', nombre: 'Manzana', icono: '🍎', cantidad: 2, recompensa: 80 },
-    { id: 'banano', nombre: 'Banano', icono: '🍌', cantidad: 1, recompensa: 90 },
-    { id: 'arandano', nombre: 'Arándano', icono: '🫐', cantidad: 2, recompensa: 70 },
-    { id: 'coco', nombre: 'Coco', icono: '🥥', cantidad: 1, recompensa: 100 },
-    { id: 'miel', nombre: 'Miel', icono: '🍯', cantidad: 1, recompensa: 120 },
-    { id: 'hierro', nombre: 'Hierro', icono: '⚫', cantidad: 2, recompensa: 80 },
-    { id: 'cobre', nombre: 'Cobre', icono: '🟤', cantidad: 2, recompensa: 90 },
-    { id: 'oro', nombre: 'Oro', icono: '🟡', cantidad: 1, recompensa: 150 },
+    { id: 'harina', nombre: 'Harina', icono: '🥣', cantidad: 2, recompensa: 30 },
+    { id: 'masa', nombre: 'Masa', icono: '🫓', cantidad: 1, recompensa: 50 },
+    { id: 'mantequilla', nombre: 'Mantequilla', icono: '🧈', cantidad: 1, recompensa: 45 },
+    { id: 'queso', nombre: 'Queso', icono: '🧀', cantidad: 1, recompensa: 60 },
+    { id: 'yogurt', nombre: 'Yogur', icono: '🍶', cantidad: 1, recompensa: 40 },
+    { id: 'carbon', nombre: 'Carbón', icono: '🪨', cantidad: 2, recompensa: 50 },
+    { id: 'aceiteMaiz', nombre: 'Aceite de maíz', icono: '🫗', cantidad: 1, recompensa: 50 },
+    { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', cantidad: 1, recompensa: 55 },
+    { id: 'salsa', nombre: 'Salsa de tomate', icono: '🍅', cantidad: 1, recompensa: 60 },
     { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', cantidad: 1, recompensa: 100 }
 ];
 
-// Pedidos especiales: ingredientes raros que piden algunos NPC. Pagan el triple.
+// Pedidos especiales: productos fabricados más difíciles (lingotes, aceite de oliva). Pagan más.
 const PEDIDOS_ESPECIALES = [
-    { id: 'mango', nombre: 'Mango', icono: '🥭', cantidad: 3, recompensa: 400 },
-    { id: 'aceituna', nombre: 'Aceituna', icono: '🫒', cantidad: 4, recompensa: 350 },
-    { id: 'cafe', nombre: 'Café', icono: '☕', cantidad: 3, recompensa: 450 },
-    { id: 'avena', nombre: 'Avena', icono: '🌾', cantidad: 4, recompensa: 380 },
-    { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', cantidad: 3, recompensa: 300 },
-    { id: 'queso', nombre: 'Queso', icono: '🧀', cantidad: 3, recompensa: 360 }
+    { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', cantidad: 2, recompensa: 300 },
+    { id: 'ingoteHierro', nombre: 'Lingote de Hierro', icono: '⚙️', cantidad: 1, recompensa: 400 },
+    { id: 'ingoteCobre', nombre: 'Lingote de Cobre', icono: '🔔', cantidad: 1, recompensa: 450 },
+    { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', cantidad: 1, recompensa: 500 }
 ];
 
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
@@ -432,6 +427,8 @@ const platillosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
 const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
 const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
+// Lo que se puede pedir también necesita su estación (lingotes salen de la fundición).
+const ESTACION_DE_PEDIDO = { ...ESTACION_DE_INGREDIENTE, ingoteMetal: 'fundiciones', ingoteHierro: 'fundiciones', ingoteCobre: 'fundiciones', ingoteOro: 'fundiciones' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
@@ -472,73 +469,93 @@ function recetaDisponible(receta) {
 }
 
 // Un pedido solo es válido si el jugador ya puede producir lo que pide.
-function pedidoDisponible(pedido) {
-    const receta = RECETAS_COCINA.find(item => item.id === pedido.tipo);
+// Un ítem se puede pedir si el jugador ya puede producirlo (receta, estación y expansión).
+function itemDisponible(tipo) {
+    const receta = RECETAS_COCINA.find(item => item.id === tipo);
     if (receta) return estado.nivel >= receta.nivelRequerido && recetaDisponible(receta);
-    return productoDisponible(pedido.tipo);
+    if (!productoDisponible(tipo)) return false;
+    const estacion = ESTACION_DE_PEDIDO[tipo];
+    return !estacion || estado[estacion] >= 1;
+}
+
+// Un pedido solo es válido si todos sus ítems se pueden producir.
+function pedidoDisponible(pedido) {
+    return pedido.items.every(item => itemDisponible(item.tipo));
+}
+
+// Crea un ítem del pedido: platillo, producto básico o especial, sin repetir los que ya están en el pedido.
+function generarItemPedido(multiplicador, extraCantidad, tiposUsados) {
+    const elegir = lista => lista[Math.floor(Math.random() * lista.length)];
+    const platosDisponibles = RECETAS_COCINA.filter(receta => itemDisponible(receta.id) && !tiposUsados.has(receta.id));
+    const especialesDisponibles = PEDIDOS_ESPECIALES.filter(item => itemDisponible(item.id) && !tiposUsados.has(item.id));
+    const basicosDisponibles = tiposDePedido.filter(item => itemDisponible(item.id) && !tiposUsados.has(item.id));
+
+    const hacerEspecial = () => {
+        const item = elegir(especialesDisponibles);
+        return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad: item.cantidad + extraCantidad, recompensa: Math.round(item.recompensa * multiplicador) };
+    };
+    const hacerBasico = () => {
+        const item = elegir(basicosDisponibles);
+        const cantidad = item.cantidad + extraCantidad;
+        return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad, recompensa: Math.round(item.recompensa * multiplicador * (cantidad / item.cantidad)) };
+    };
+    const hacerPlato = () => {
+        // Pide platillos de los niveles cercanos al del jugador y evita repetir los recientes o los que ya están pidiendo.
+        const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
+        const lista = recientes.length > 0 ? recientes : platosDisponibles;
+        const pedidosVigentes = new Set(pedidosActivos.flatMap(p => p.items.map(i => i.tipo)));
+        const sinRepetir = lista.filter(r => !pedidosVigentes.has(r.id) && !platillosRecientes.includes(r.id));
+        const sinActivos = lista.filter(r => !pedidosVigentes.has(r.id));
+        const opciones = sinRepetir.length > 0 ? sinRepetir : (sinActivos.length > 0 ? sinActivos : lista);
+        const receta = elegir(opciones);
+        platillosRecientes.push(receta.id);
+        if (platillosRecientes.length > 6) platillosRecientes.shift();
+        const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
+        return { tipo: receta.id, producto: receta.nombre, icono: receta.icono, cantidad, recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador) };
+    };
+
+    if (especialesDisponibles.length > 0 && Math.random() < 0.12 + sumaEfectoNFT('especiales')) return hacerEspecial();
+    if (platosDisponibles.length > 0 && Math.random() < 0.7) return hacerPlato();
+    if (basicosDisponibles.length > 0) return hacerBasico();
+    if (platosDisponibles.length > 0) return hacerPlato();
+    if (especialesDisponibles.length > 0) return hacerEspecial();
+    return null;
 }
 
 function generarPedido() {
-    // Cada 5 pedidos entregados la recompensa sube 15% (máximo x3). Cada 10 pide una unidad más (máximo +2).
+    // Cada 5 pedidos entregados la recompensa sube 15% (máximo x3). Cada 10 pide una unidad más por ítem (máximo +2).
     const entregados = estado.pedidosEntregados || 0;
     const multiplicador = Math.min(3, 1 + Math.floor(entregados / 5) * 0.15);
     const extraCantidad = Math.min(2, Math.floor(entregados / 10));
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
     const caraAleatoria = carasNPC[Math.floor(Math.random() * carasNPC.length)];
-    const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel && recetaDisponible(receta));
-    let pedido;
 
-    const especialesDisponibles = PEDIDOS_ESPECIALES.filter(item => productoDisponible(item.id));
-    if (especialesDisponibles.length > 0 && Math.random() < 0.12 + sumaEfectoNFT('especiales')) {
-        const item = especialesDisponibles[Math.floor(Math.random() * especialesDisponibles.length)];
-        pedido = {
-            tipo: item.id,
-            producto: item.nombre,
-            icono: item.icono,
-            cantidad: item.cantidad + extraCantidad,
-            recompensa: Math.round(item.recompensa * multiplicador),
-            especial: true
-        };
-    } else if (platosDisponibles.length > 0 && Math.random() < 0.7) {
-        // Pide platillos de los niveles cercanos al del jugador: el reto sube junto con su nivel.
-        const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
-        const lista = recientes.length > 0 ? recientes : platosDisponibles;
-        const pedidosVigentes = new Set(pedidosActivos.map(p => p.tipo));
-        const sinRepetir = lista.filter(r => !pedidosVigentes.has(r.id) && !platillosRecientes.includes(r.id));
-        const sinActivos = lista.filter(r => !pedidosVigentes.has(r.id));
-        const opciones = sinRepetir.length > 0 ? sinRepetir : (sinActivos.length > 0 ? sinActivos : lista);
-        const receta = opciones[Math.floor(Math.random() * opciones.length)];
-        platillosRecientes.push(receta.id);
-        if (platillosRecientes.length > 6) platillosRecientes.shift();
-        const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
-        pedido = {
-            tipo: receta.id,
-            producto: receta.nombre,
-            icono: receta.icono,
-            cantidad,
-            recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador)
-        };
-    } else {
-        const tiposDisponibles = tiposDePedido.filter(tipo => productoDisponible(tipo.id));
-        const tipoAleatorio = tiposDisponibles[Math.floor(Math.random() * tiposDisponibles.length)];
-        const cantidad = tipoAleatorio.cantidad + extraCantidad;
-        pedido = {
-            tipo: tipoAleatorio.id,
-            producto: tipoAleatorio.nombre,
-            icono: tipoAleatorio.icono,
-            cantidad,
-            recompensa: Math.round(tipoAleatorio.recompensa * multiplicador * (cantidad / tipoAleatorio.cantidad))
-        };
+    // Pedidos más difíciles: desde 5 entregas puede pedir 2 cosas; desde 15, hasta 3.
+    let numeroItems = 1;
+    if (entregados >= 5 && Math.random() < 0.35) numeroItems = 2;
+    if (entregados >= 15 && Math.random() < 0.3) numeroItems = 3;
+
+    const tiposUsados = new Set();
+    const items = [];
+    for (let i = 0; i < numeroItems; i++) {
+        const item = generarItemPedido(multiplicador, extraCantidad, tiposUsados);
+        if (!item) break;
+        tiposUsados.add(item.tipo);
+        items.push(item);
+    }
+    if (items.length === 0) {
+        const respaldo = tiposDePedido.find(item => item.id === 'tablas');
+        items.push({ tipo: respaldo.id, producto: respaldo.nombre, icono: respaldo.icono, cantidad: respaldo.cantidad + extraCantidad, recompensa: Math.round(respaldo.recompensa * multiplicador) });
     }
 
     return {
         id: Date.now() + contadorPedidos++,
         nombre: nombreAleatorio,
         cara: caraAleatoria,
-        ...pedido
+        items,
+        recompensa: items.reduce((total, item) => total + item.recompensa, 0)
     };
 }
-
 function actualizarNPCs() {
     const panel = document.getElementById('npc-panel');
     panel.innerHTML = '';
@@ -709,9 +726,9 @@ function cargarProgresoLocal() {
         ]);
         pedidosActivos = progreso.pedidosActivos.filter(pedido =>
             pedido && typeof pedido === 'object' &&
-            tiposPedido.has(pedido.tipo) && Number.isFinite(pedido.id) &&
-            typeof pedido.nombre === 'string' && typeof pedido.cara === 'string' &&
-            typeof pedido.icono === 'string' && Number.isFinite(pedido.cantidad) &&
+            Array.isArray(pedido.items) && pedido.items.length > 0 &&
+            pedido.items.every(item => tiposPedido.has(item.tipo) && Number.isFinite(item.cantidad)) &&
+            Number.isFinite(pedido.id) && typeof pedido.nombre === 'string' && typeof pedido.cara === 'string' &&
             Number.isFinite(pedido.recompensa)
         );
     }
@@ -831,14 +848,10 @@ actualizarNPCs();
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
     document.getElementById('modal-npc-name').innerText = pedido.nombre;
-    const nombreProducto = pedido.producto ||
-        RECETAS_COCINA.find(receta => receta.id === pedido.tipo)?.nombre ||
-        tiposDePedido.find(tipo => tipo.id === pedido.tipo)?.nombre ||
-        pedido.tipo;
-    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${nombreProducto} ${pedido.icono}\n💰 Paga ${pedido.recompensa} monedas`;
+    const lineas = pedido.items.map(item => `Quiero ${item.cantidad} ${item.producto} ${item.icono}`);
+    document.getElementById('modal-npc-text').innerText = [...lineas, `💰 Paga ${pedido.recompensa} monedas`].join('\n');
     document.getElementById('modal-pedido').style.display = 'block';
 }
-
 function cerrarModal() {
     document.getElementById('modal-pedido').style.display = 'none';
     pedidoSeleccionado = null;
@@ -846,43 +859,22 @@ function cerrarModal() {
 
 function entregarPedido() {
     if (!pedidoSeleccionado) return;
-    let puedeEntregar = false;
-    let cantidadPedida = pedidoSeleccionado.cantidad;
-    let tipo = pedidoSeleccionado.tipo;
-
-    if (tipo === 'trigo' && estado.trigo >= cantidadPedida) { estado.trigo -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'zanahoria' && estado.zanahoria >= cantidadPedida) { estado.zanahoria -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'madera' && estado.madera >= cantidadPedida) { estado.madera -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'pan' && estado.pan >= cantidadPedida) { estado.pan -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'tablas' && estado.tablas >= cantidadPedida) { estado.tablas -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'metal' && estado.metal >= cantidadPedida) { estado.metal -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'manzana' && estado.manzana >= cantidadPedida) { estado.manzana -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'banano' && estado.banano >= cantidadPedida) { estado.banano -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'arandano' && estado.arandano >= cantidadPedida) { estado.arandano -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'coco' && estado.coco >= cantidadPedida) { estado.coco -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'miel' && estado.miel >= cantidadPedida) { estado.miel -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'hierro' && estado.hierro >= cantidadPedida) { estado.hierro -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'cobre' && estado.cobre >= cantidadPedida) { estado.cobre -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'oro' && estado.oro >= cantidadPedida) { estado.oro -= cantidadPedida; puedeEntregar = true; }
-    else if (tipo === 'ingoteMetal' && estado.ingoteMetal >= cantidadPedida) { estado.ingoteMetal -= cantidadPedida; puedeEntregar = true; }
-    else if (pedidoSeleccionado.especial && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
-    else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
-
-    if (puedeEntregar) {
-        estado.dinero += Math.round(pedidoSeleccionado.recompensa * (1 + sumaEfectoNFT('recompensa')));
-        estado.pedidosEntregados = (estado.pedidosEntregados || 0) + 1;
-        registrarMision('pedido');
-        ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
-        pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
-        pedidosActivos.push(generarPedido());
-        cerrarModal();
-        actualizarNPCs();
-        actualizarUI();
-    } else {
+    const faltan = pedidoSeleccionado.items.some(item => (estado[item.tipo] || 0) < item.cantidad);
+    if (faltan) {
         notificar("No tienes suficientes recursos para este pedido.");
+        return;
     }
+    pedidoSeleccionado.items.forEach(item => { estado[item.tipo] -= item.cantidad; });
+    estado.dinero += Math.round(pedidoSeleccionado.recompensa * (1 + sumaEfectoNFT('recompensa')));
+    estado.pedidosEntregados = (estado.pedidosEntregados || 0) + 1;
+    registrarMision('pedido');
+    ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
+    pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
+    pedidosActivos.push(generarPedido());
+    cerrarModal();
+    actualizarNPCs();
+    actualizarUI();
 }
-
 let fabricacionSeleccionada = null;
 
 const MINUTO = 60000;
