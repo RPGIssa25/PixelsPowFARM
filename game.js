@@ -235,6 +235,8 @@ let cultivosRegados = {};
 let tiemposMina = {}; 
 let arbolesFrutalesVacios = {}; 
 let panalesVacios = {};
+const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
+let almacenamientoLocalDisponible = true;
 
 // --- SISTEMA DE EXPANSIÓN ---
 let expansionActual = 0; 
@@ -290,6 +292,146 @@ function actualizarNPCs() {
     });
 }
 
+function guardarProgresoLocal() {
+    if (!almacenamientoLocalDisponible) return;
+
+    try {
+        localStorage.setItem(claveProgresoLocal, JSON.stringify({
+            version: 1,
+            estado,
+            habilidadesJugador,
+            mapa,
+            hotbar,
+            animalesEnMapa,
+            tiemposPlantado,
+            tiemposTocon,
+            cultivosRegados,
+            tiemposMina,
+            arbolesFrutalesVacios,
+            panalesVacios,
+            expansionActual,
+            pedidosActivos
+        }));
+    } catch (error) {
+        almacenamientoLocalDisponible = false;
+        console.error('No se pudo guardar el progreso local del juego.', error);
+    }
+}
+
+function cargarProgresoLocal() {
+    if (!almacenamientoLocalDisponible) return false;
+
+    let guardado;
+    try {
+        guardado = localStorage.getItem(claveProgresoLocal);
+    } catch (error) {
+        almacenamientoLocalDisponible = false;
+        console.error('No se pudo acceder al progreso local del juego.', error);
+        return false;
+    }
+    if (!guardado) return false;
+
+    let progreso;
+    try {
+        progreso = JSON.parse(guardado);
+    } catch (error) {
+        console.error('El progreso local está dañado; se iniciará una partida nueva.', error);
+        try {
+            localStorage.removeItem(claveProgresoLocal);
+        } catch (storageError) {
+            almacenamientoLocalDisponible = false;
+            console.error('No se pudo eliminar el progreso local dañado.', storageError);
+        }
+        return false;
+    }
+    if (!progreso || progreso.version !== 1) return false;
+
+    if (progreso.estado && typeof progreso.estado === 'object') {
+        Object.entries(progreso.estado).forEach(([clave, valor]) => {
+            if (typeof estado[clave] === 'number' && Number.isFinite(valor)) {
+                estado[clave] = valor;
+            }
+        });
+        if (progreso.estado.animalesEnMochila && typeof progreso.estado.animalesEnMochila === 'object' &&
+            !Array.isArray(progreso.estado.animalesEnMochila)) {
+            estado.animalesEnMochila = Object.fromEntries(
+                Object.entries(progreso.estado.animalesEnMochila)
+                    .filter(([tipo, cantidad]) => ANIMALES[tipo] && Number.isInteger(cantidad) && cantidad >= 0)
+            );
+        }
+    }
+
+    if (progreso.habilidadesJugador && typeof progreso.habilidadesJugador === 'object') {
+        Object.entries(habilidadesJugador).forEach(([id, habilidad]) => {
+            const guardada = progreso.habilidadesJugador[id];
+            if (!guardada || !Number.isInteger(guardada.nivel) || !Number.isFinite(guardada.xp)) return;
+            habilidad.nivel = Math.max(1, Math.min(HABILIDADES[id].maxNivel, guardada.nivel));
+            habilidad.xp = Math.max(0, guardada.xp);
+        });
+    }
+
+    if (Array.isArray(progreso.mapa) && progreso.mapa.length === FILAS &&
+        progreso.mapa.every(fila => Array.isArray(fila) && fila.length === COLUMNAS &&
+            fila.every(tipo => Number.isInteger(tipo)))) {
+        mapa = progreso.mapa.map(fila => [...fila]);
+    }
+
+    if (Array.isArray(progreso.hotbar) && progreso.hotbar.length === hotbar.length &&
+        progreso.hotbar.every(id => id === null || objetosEquipables.some(objeto => objeto.id === id))) {
+        hotbar.splice(0, hotbar.length, ...progreso.hotbar);
+    }
+
+    if (Array.isArray(progreso.animalesEnMapa)) {
+        animalesEnMapa = progreso.animalesEnMapa.filter(animal =>
+            animal && typeof animal === 'object' &&
+            ANIMALES[animal.tipo] &&
+            Number.isInteger(animal.fila) && animal.fila >= 0 && animal.fila < FILAS &&
+            Number.isInteger(animal.col) && animal.col >= 0 && animal.col < COLUMNAS &&
+            Number.isFinite(animal.tiempoProduccion) &&
+            Number.isFinite(animal.comida) && animal.comida >= 0 && animal.comida <= 100 &&
+            Number.isFinite(animal.agua) && animal.agua >= 0 && animal.agua <= 100 &&
+            typeof animal.productoListo === 'boolean'
+        );
+    }
+
+    const restaurarTiempos = (datos, esBooleano = false) => {
+        if (!datos || typeof datos !== 'object' || Array.isArray(datos)) return {};
+        return Object.fromEntries(Object.entries(datos).filter(([, valor]) =>
+            esBooleano ? typeof valor === 'boolean' : Number.isFinite(valor)
+        ));
+    };
+    tiemposPlantado = restaurarTiempos(progreso.tiemposPlantado);
+    tiemposTocon = restaurarTiempos(progreso.tiemposTocon);
+    cultivosRegados = restaurarTiempos(progreso.cultivosRegados, true);
+    tiemposMina = restaurarTiempos(progreso.tiemposMina);
+    arbolesFrutalesVacios = restaurarTiempos(progreso.arbolesFrutalesVacios);
+    panalesVacios = restaurarTiempos(progreso.panalesVacios);
+
+    if (Number.isInteger(progreso.expansionActual)) {
+        expansionActual = Math.max(0, Math.min(Object.keys(EXPANSIONES).length, progreso.expansionActual));
+    }
+
+    if (Array.isArray(progreso.pedidosActivos)) {
+        const tiposPedido = new Set(tiposDePedido.map(pedido => pedido.id));
+        pedidosActivos = progreso.pedidosActivos.filter(pedido =>
+            pedido && typeof pedido === 'object' &&
+            tiposPedido.has(pedido.tipo) && Number.isFinite(pedido.id) &&
+            typeof pedido.nombre === 'string' && typeof pedido.cara === 'string' &&
+            typeof pedido.icono === 'string' && Number.isFinite(pedido.cantidad) &&
+            Number.isFinite(pedido.recompensa)
+        );
+    }
+
+    return true;
+}
+
+const progresoLocalCargado = cargarProgresoLocal();
+if (!progresoLocalCargado || pedidosActivos.length === 0) {
+    pedidosActivos.push(generarPedido());
+    pedidosActivos.push(generarPedido());
+}
+actualizarNPCs();
+
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
     document.getElementById('modal-npc-name').innerText = pedido.nombre;
@@ -336,10 +478,6 @@ function entregarPedido() {
         alert("No tienes suficientes recursos para este pedido.");
     }
 }
-
-pedidosActivos.push(generarPedido());
-pedidosActivos.push(generarPedido());
-actualizarNPCs();
 
 let fabricacionSeleccionada = null;
 
@@ -1069,7 +1207,7 @@ function ganarXPHabilidad(habilidad, accion) {
 }
 
 function actualizarHabilidadesUI() {
-    const lista = document.getElementById('backpack-skills-list');
+    const lista = document.getElementById('profile-skills-list');
     if (!lista) return;
     lista.replaceChildren();
 
@@ -1079,10 +1217,10 @@ function actualizarHabilidadesUI() {
             ? definicion.xpParaSubir(habilidad.nivel)
             : 0;
         const tarjeta = document.createElement('div');
-        tarjeta.className = 'backpack-skill';
+        tarjeta.className = 'profile-skill';
 
         const encabezado = document.createElement('div');
-        encabezado.className = 'backpack-skill-header';
+        encabezado.className = 'profile-skill-header';
         const nombre = document.createElement('span');
         nombre.textContent = `${definicion.icono} ${definicion.nombre}`;
         const nivel = document.createElement('strong');
@@ -1090,12 +1228,12 @@ function actualizarHabilidadesUI() {
         encabezado.append(nombre, nivel);
 
         const barra = document.createElement('progress');
-        barra.className = 'backpack-skill-progress';
+        barra.className = 'profile-skill-progress';
         barra.max = requisito || 1;
         barra.value = requisito ? habilidad.xp : 1;
 
         const experiencia = document.createElement('div');
-        experiencia.className = 'backpack-skill-xp';
+        experiencia.className = 'profile-skill-xp';
         const xpActual = document.createElement('span');
         xpActual.textContent = requisito ? `${habilidad.xp} / ${requisito} XP` : 'Nivel máximo';
         experiencia.appendChild(xpActual);
@@ -1103,6 +1241,27 @@ function actualizarHabilidadesUI() {
         tarjeta.append(encabezado, barra, experiencia);
         lista.appendChild(tarjeta);
     });
+}
+
+function actualizarPerfilUI() {
+    const nivel = document.getElementById('txt-profile-level');
+    const xp = document.getElementById('txt-profile-xp');
+    const progreso = document.getElementById('profile-account-progress');
+    if (!nivel || !xp || !progreso) return;
+
+    nivel.textContent = estado.nivel;
+    xp.textContent = `${estado.xp} / 10 XP`;
+    progreso.value = estado.xp;
+}
+
+function abrirPerfil() {
+    actualizarPerfilUI();
+    actualizarHabilidadesUI();
+    document.getElementById('modal-profile').style.display = 'block';
+}
+
+function cerrarPerfil() {
+    document.getElementById('modal-profile').style.display = 'none';
 }
 
 function calcularExtra(nivelHabilidad) {
@@ -1154,13 +1313,15 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
-            if (tipoActual === 2 || tipoActual === 70 || tipoActual === 71 || tipoActual === 72 || tipoActual === 73 || tipoActual === 74 || tipoActual === 75 || tipoActual === 76 || tipoActual === 78) {
+            if (tipoActual === 2) {
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 estado.madera += maderaExtra ? 20 : 10;
                 if (maderaExtra) alert("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar');
                 ganarXP(1); actualizarUI();
+            } else if ([70, 71, 72, 73, 74, 75, 76, 78].includes(tipoActual)) {
+                alert("Los árboles frutales no se pueden talar.");
             } else { alert("Usa el hacha en un árbol."); }
             return;
         }
@@ -1455,6 +1616,7 @@ function actualizarUI() {
     renderizarMochila();
     actualizarContadoresProductos();
     actualizarHabilidadesUI();
+    actualizarPerfilUI();
     const contadores = {
         'txt-energy': `${estado.energia} / ${estado.energiaMaxima}`,
         'txt-money': estado.dinero,
@@ -1485,12 +1647,16 @@ function actualizarUI() {
         const elemento = document.getElementById(id);
         if (elemento) elemento.innerText = value;
     });
+    guardarProgresoLocal();
 }
 
 function gameLoop() {
     dibujar();
     requestAnimationFrame(gameLoop);
 }
+
+window.addEventListener('pagehide', guardarProgresoLocal);
+window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
     abrirTienda,
@@ -1505,6 +1671,8 @@ Object.assign(window, {
     seleccionarRecetaFundicion,
     abrirMochila,
     cerrarMochila,
+    abrirPerfil,
+    cerrarPerfil,
     equiparEnHotbar,
     devolverAMochila,
     abrirTiendaAnimales,

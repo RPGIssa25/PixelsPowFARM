@@ -10,6 +10,11 @@
 
     <canvas id="gameCanvas"></canvas>
 
+    <button id="player-profile-button" type="button" onclick="abrirPerfil()" aria-label="Abrir perfil de jugador">
+        <span class="player-avatar" aria-hidden="true">🧑‍🌾</span>
+        <span>Perfil</span>
+    </button>
+
     <!-- Barra Superior (HUD) -->
     <div id="top-bar">
         <div id="energy-bar">
@@ -109,9 +114,24 @@
             <div class="backpack-resource-item" data-resource="maiz">🌽 Maíz <span id="txt-maiz">0</span></div>
         </div>
         <div id="backpack-equipment-list"></div>
-        <h3>Habilidades</h3>
-        <div id="backpack-skills-list"></div>
         <button class="btn-cerrar" onclick="cerrarMochila()">Cerrar</button>
+    </div>
+
+    <div id="modal-profile">
+        <div class="profile-heading">
+            <span class="player-avatar player-avatar-large" aria-hidden="true">🧑‍🌾</span>
+            <h2>Perfil de jugador</h2>
+        </div>
+        <div class="profile-account">
+            <div class="profile-account-heading">
+                <strong>Nivel de usuario <span id="txt-profile-level">1</span></strong>
+                <span id="txt-profile-xp">0 / 10 XP</span>
+            </div>
+            <progress id="profile-account-progress" max="10" value="0"></progress>
+        </div>
+        <h3>Habilidades</h3>
+        <div id="profile-skills-list"></div>
+        <button class="btn-cerrar" onclick="cerrarPerfil()">Cerrar</button>
     </div>
 
     <!-- Hotbar (5 espacios) -->
