@@ -3,6 +3,7 @@ import { ARBOLES } from './data/arboles.js';
 import { MINAS } from './data/minas.js';
 import { EXPANSIONES } from './data/expansion.js';
 import { ANIMALES } from './data/animales.js';
+import { ESTACIONES } from './data/estaciones.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -39,6 +40,7 @@ let estado = {
     zanahoria: 0,
     pan: 0,
     tablas: 0,
+    comidaAnimal: 0,
     huevo: 0,
     leche: 0,
     carne: 0,
@@ -64,7 +66,8 @@ const objetosEquipables = [
     { id: 'horno', nombre: 'Horno de pan', icono: '🍞', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
-    { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' }
+    { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
+    { id: 'comida-animal', nombre: ESTACIONES.comidaAnimal.nombre, icono: ESTACIONES.comidaAnimal.icono, tipo: 'inventario', estado: 'comidaAnimal' }
 ];
 const recursosMochila = [
     { nombre: 'Trigo', icono: '🌾', id: 'txt-wheat', estado: 'trigo' },
@@ -84,6 +87,7 @@ const recursosMochila = [
     { nombre: 'Arándano', icono: '🫐', id: 'txt-blueberry', estado: 'arandano' },
     { nombre: 'Coco', icono: '🥥', id: 'txt-coconut', estado: 'coco' },
     { nombre: 'Miel', icono: '🍯', id: 'txt-honey', estado: 'miel' },
+    { nombre: 'Comida Animal', icono: ESTACIONES.comidaAnimal.icono, id: 'txt-animal-feed', estado: 'comidaAnimal' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
@@ -124,6 +128,7 @@ mapa[6][9] = 2;
 mapa[5][6] = 2;
 mapa[7][8] = 2;
 mapa[5][10] = 99;
+mapa[3][6] = 54;
 
 const expansionFila = 4;
 const expansionCol = 13;
@@ -279,6 +284,10 @@ function abrirModalFab(tipo, fila, col) {
             <div class="recipe-option" onclick="seleccionarRecetaFundicion('oro')">3 Oro → 1 Lingote Oro</div>
         `;
         document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.madera} M, ${estado.metal} Me, ${estado.hierro} H, ${estado.cobre} C, ${estado.oro} O`;
+    } else if (tipo === 'molino') {
+        document.getElementById('modal-fab-titulo').innerText = ESTACIONES.molino.nombre;
+        document.getElementById('modal-fab-recipe').innerText = `${ESTACIONES.molino.receta.trigo} Trigo → ${ESTACIONES.molino.receta.comidadAnimal} Comida Animal`;
+        document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo, ${estado.comidaAnimal} Comida Animal`;
     }
     modal.style.display = 'block';
 }
@@ -341,12 +350,23 @@ function fabricar() {
             if (estado.oro >= 3) { estado.oro -= 3; estado.ingoteOro = (estado.ingoteOro || 0) + 1; exito = true; } 
             else { alert("Necesitas 3 Oro."); }
         }
+    } else if (tipo === 'molino') {
+        const recetaMolino = ESTACIONES.molino.receta;
+        if (estado.trigo >= recetaMolino.trigo) {
+            estado.trigo -= recetaMolino.trigo;
+            estado.comidaAnimal += recetaMolino.comidadAnimal;
+            exito = true;
+        } else {
+            alert(`Necesitas ${recetaMolino.trigo} Trigo.`);
+        }
     }
 
     if (exito) {
         actualizarUI();
         if (tipo === 'fundicion') {
             actualizarModalFabStock();
+        } else if (tipo === 'molino') {
+            document.getElementById('modal-fab-stock').innerText = `Tienes: ${estado.trigo} Trigo, ${estado.comidaAnimal} Comida Animal`;
         } else {
             cerrarModalFab();
         }
@@ -681,7 +701,7 @@ function dibujar() {
                 ctx.fillText("+", x + 20, y + 20);
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
-                else if (tipo >= 50 && tipo <= 53) ctx.fillStyle = "#8d6e63";
+                else if (tipo >= 50 && tipo <= 54) ctx.fillStyle = "#8d6e63";
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) ctx.fillStyle = "#7f8c8d";
                 else if (tipo === 70 || tipo === 71 || tipo === 72 || tipo === 73 || tipo === 74 || tipo === 75 || tipo === 76 || tipo === 78) ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
@@ -748,6 +768,7 @@ function dibujar() {
                 else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
+                else if (tipo === 54) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ESTACIONES.molino.icono, x + 20, y + 20); }
                 
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
                     ctx.fillStyle = "#2c3e50";
@@ -814,12 +835,23 @@ function dibujar() {
         const definicion = ANIMALES[animal.tipo];
         if (!definicion) return;
 
-        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= definicion.tiempoProduccion) {
+        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= definicion.tiempoProduccion && animal.comida > 0 && animal.agua > 0) {
+            animal.comida -= 1;
+            animal.agua -= 1;
             animal.productoListo = true;
         }
 
         const x = offsetX + animal.col * TAMANO_CUADRO;
         const y = offsetY + animal.fila * TAMANO_CUADRO;
+        const anchoBarra = 18;
+        ctx.fillStyle = "#222";
+        ctx.fillRect(x + 11, y + 1, anchoBarra, 3);
+        ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
+        ctx.fillRect(x + 11, y + 1, anchoBarra * Math.max(0, animal.comida) / 100, 3);
+        ctx.fillStyle = "#222";
+        ctx.fillRect(x + 11, y + 5, anchoBarra, 3);
+        ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
+        ctx.fillRect(x + 11, y + 5, anchoBarra * Math.max(0, animal.agua) / 100, 3);
         ctx.font = "28px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -926,11 +958,30 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
+        const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
+        if (e.button === 0 && animalEnCasilla && herramientaSeleccionada === 'comida-animal') {
+            if (estado.comidaAnimal > 0) {
+                animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
+                estado.comidaAnimal -= 1;
+                retirarSiAgotado('comida-animal');
+                actualizarUI();
+            } else {
+                alert('No tienes Comida Animal.');
+            }
+            return;
+        }
+
+        if (e.button === 0 && animalEnCasilla && herramientaSeleccionada === 'regadera') {
+            animalEnCasilla.agua = Math.min(100, animalEnCasilla.agua + 20);
+            return;
+        }
+
         if (e.button === 0 && herramientaSeleccionada === "cesta") {
-            const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
             if (animalEnCasilla) {
                 const definicion = ANIMALES[animalEnCasilla.tipo];
-                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= definicion.tiempoProduccion) {
+                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= definicion.tiempoProduccion && animalEnCasilla.comida > 0 && animalEnCasilla.agua > 0) {
+                    animalEnCasilla.comida -= 1;
+                    animalEnCasilla.agua -= 1;
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
@@ -992,6 +1043,10 @@ canvas.addEventListener('mousedown', (e) => {
             else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
             else if (tipoActual === 52) abrirModalFab('mesa', fila, col);
             else if (tipoActual === 53) abrirModalFab('fundicion', fila, col);
+            return;
+        }
+        if (e.button === 0 && tipoActual === 54) {
+            abrirModalFab('molino', fila, col);
             return;
         }
 
@@ -1094,6 +1149,8 @@ canvas.addEventListener('mousedown', (e) => {
                     fila,
                     col,
                     tiempoProduccion: Date.now(),
+                    comida: 100,
+                    agua: 100,
                     productoListo: false
                 });
                 estado.animalesEnMochila[tipoAnimal] -= 1;
