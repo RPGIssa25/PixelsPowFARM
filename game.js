@@ -13,6 +13,9 @@ const TAMANO_CUADRO = 40;
 
 let estado = {
     dinero: 100,
+    pow: 0,
+    energia: 1000,
+    energiaMaxima: 1000,
     madera: 0,
     carbon: 0,
     metal: 0,
@@ -21,6 +24,8 @@ let estado = {
     oro: 0,
     ingoteMetal: 0,
     ingoteHierro: 0,
+    ingoteCobre: 0,
+    ingoteOro: 0,
     manzana: 0,
     banano: 0,
     arandano: 0,
@@ -305,6 +310,14 @@ function comprarSemilla(tipo) {
         if (estado.dinero >= 15) { estado.dinero -= 15; estado.semillasZanahoria += 1; actualizarUI(); } 
         else { alert("Necesitas 15 monedas."); }
     }
+}
+
+function abrirMochila() {
+    document.getElementById('modal-backpack').style.display = 'block';
+}
+
+function cerrarMochila() {
+    document.getElementById('modal-backpack').style.display = 'none';
 }
 
 function abrirMercadoP2P() {
@@ -784,18 +797,31 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function actualizarUI() {
+    document.getElementById('txt-energy').innerText = `${estado.energia} / ${estado.energiaMaxima}`;
     document.getElementById('txt-money').innerText = estado.dinero;
+    document.getElementById('txt-pow').innerText = estado.pow;
     document.getElementById('txt-wood').innerText = estado.madera;
     document.getElementById('txt-charcoal').innerText = estado.carbon;
     document.getElementById('txt-metal').innerText = estado.metal;
+    document.getElementById('txt-iron').innerText = estado.hierro;
+    document.getElementById('txt-copper').innerText = estado.cobre;
+    document.getElementById('txt-gold').innerText = estado.oro;
     document.getElementById('txt-ingot-metal').innerText = estado.ingoteMetal;
     document.getElementById('txt-ingot-iron').innerText = estado.ingoteHierro;
+    document.getElementById('txt-ingot-copper').innerText = estado.ingoteCobre;
+    document.getElementById('txt-ingot-gold').innerText = estado.ingoteOro;
     document.getElementById('txt-apple').innerText = estado.manzana;
+    document.getElementById('txt-banana').innerText = estado.banano;
+    document.getElementById('txt-blueberry').innerText = estado.arandano;
+    document.getElementById('txt-coconut').innerText = estado.coco;
+    document.getElementById('txt-honey').innerText = estado.miel;
     document.getElementById('txt-parcelas').innerText = estado.parcelas;
     document.getElementById('txt-wheat').innerText = estado.trigo;
     document.getElementById('txt-carrot').innerText = estado.zanahoria;
     document.getElementById('txt-bread').innerText = estado.pan;
     document.getElementById('txt-planks').innerText = estado.tablas;
+    document.getElementById('txt-seeds-wheat').innerText = estado.semillasTrigo;
+    document.getElementById('txt-seeds-carrot').innerText = estado.semillasZanahoria;
     document.getElementById('txt-level').innerText = estado.nivel;
     document.getElementById('txt-xp').innerText = estado.xp;
 
@@ -812,6 +838,21 @@ function gameLoop() {
     dibujar();
     requestAnimationFrame(gameLoop);
 }
+
+Object.assign(window, {
+    abrirTienda,
+    abrirMercadoP2P,
+    entregarPedido,
+    cerrarModal,
+    fabricar,
+    cerrarModalFab,
+    comprarSemilla,
+    cerrarTienda,
+    seleccionarHerramienta,
+    seleccionarRecetaFundicion,
+    abrirMochila,
+    cerrarMochila
+});
 
 actualizarUI();
 gameLoop();

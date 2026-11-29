@@ -10,35 +10,17 @@
 
     <canvas id="gameCanvas"></canvas>
 
-    <div id="ui-panel">
-        <h3>Estadísticas</h3>
-        <div class="stat">💰 Dinero: <span id="txt-money">100</span></div>
-        <div class="stat">🌲 Madera: <span id="txt-wood">0</span></div>
-        <div class="stat">🪨 Carbón: <span id="txt-charcoal">0</span></div>
-        <div class="stat">⛏️ Metal: <span id="txt-metal">0</span></div>
-        <div class="stat">⚫ Hierro: <span id="txt-iron">0</span></div>
-        <div class="stat">🟤 Cobre: <span id="txt-copper">0</span></div>
-        <div class="stat">🟡 Oro: <span id="txt-gold">0</span></div>
-        <div class="stat">🔩 Lingote Metal: <span id="txt-ingot-metal">0</span></div>
-        <div class="stat">⚙️ Lingote Hierro: <span id="txt-ingot-iron">0</span></div>
-        <div class="stat">🔔 Lingote Cobre: <span id="txt-ingot-copper">0</span></div>
-        <div class="stat">🏆 Lingote Oro: <span id="txt-ingot-gold">0</span></div>
-        <div class="stat">🍎 Manzanas: <span id="txt-apple">0</span></div>
-        <div class="stat">🍌 Bananos: <span id="txt-banana">0</span></div>
-        <div class="stat">🫐 Arándanos: <span id="txt-blueberry">0</span></div>
-        <div class="stat">🥥 Cocos: <span id="txt-coconut">0</span></div>
-        <div class="stat">🍯 Miel: <span id="txt-honey">0</span></div>
-        <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
-        <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
-        <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
-        <div class="stat">🍞 Pan: <span id="txt-bread">0</span></div>
-        <div class="stat">🪵 Tablas: <span id="txt-planks">0</span></div>
-        <div class="stat" style="color: #f1c40f; margin-top: 10px; border-top: 1px solid #555; padding-top: 5px;">
-            ⭐ Nivel: <span id="txt-level">1</span> (<span id="txt-xp">0</span>/10 XP)
-        </div>
+    <div id="top-bar">
+        <div id="energy-bar" class="hud-item">⚡ Energía: <span id="txt-energy">1000 / 1000</span></div>
+        <div class="hud-item">💰 Monedas: <span id="txt-money">100</span></div>
+        <div class="hud-item">🪙 POW: <span id="txt-pow">0</span></div>
     </div>
 
     <div id="building-panel">
+        <div class="building-icon" onclick="window.abrirMochila()">
+            <span>🎒</span>
+            <span class="label">Mochila</span>
+        </div>
         <div class="building-icon" onclick="abrirTienda()">
             <span>🏪</span>
             <span class="label">Semillas</span>
@@ -47,6 +29,36 @@
             <span>🤝</span>
             <span class="label">Mercado P2P</span>
         </div>
+    </div>
+
+    <div id="modal-backpack" role="dialog" aria-modal="true" aria-labelledby="backpack-title">
+        <h2 id="backpack-title">🎒 Mochila</h2>
+        <div class="backpack-grid">
+            <div class="backpack-item">🌲 Madera <span id="txt-wood">0</span></div>
+            <div class="backpack-item">🪨 Carbón <span id="txt-charcoal">0</span></div>
+            <div class="backpack-item">⛏️ Metal <span id="txt-metal">0</span></div>
+            <div class="backpack-item">⚫ Hierro <span id="txt-iron">0</span></div>
+            <div class="backpack-item">🟤 Cobre <span id="txt-copper">0</span></div>
+            <div class="backpack-item">🟡 Oro <span id="txt-gold">0</span></div>
+            <div class="backpack-item">🔩 Lingote de metal <span id="txt-ingot-metal">0</span></div>
+            <div class="backpack-item">⚙️ Lingote de hierro <span id="txt-ingot-iron">0</span></div>
+            <div class="backpack-item">🔔 Lingote de cobre <span id="txt-ingot-copper">0</span></div>
+            <div class="backpack-item">🏆 Lingote de oro <span id="txt-ingot-gold">0</span></div>
+            <div class="backpack-item">🍎 Manzanas <span id="txt-apple">0</span></div>
+            <div class="backpack-item">🍌 Bananos <span id="txt-banana">0</span></div>
+            <div class="backpack-item">🫐 Arándanos <span id="txt-blueberry">0</span></div>
+            <div class="backpack-item">🥥 Cocos <span id="txt-coconut">0</span></div>
+            <div class="backpack-item">🍯 Miel <span id="txt-honey">0</span></div>
+            <div class="backpack-item">🌱 Parcelas <span id="txt-parcelas">4</span></div>
+            <div class="backpack-item">🌾 Trigo <span id="txt-wheat">0</span></div>
+            <div class="backpack-item">🥕 Zanahorias <span id="txt-carrot">0</span></div>
+            <div class="backpack-item">🍞 Pan <span id="txt-bread">0</span></div>
+            <div class="backpack-item">🪵 Tablas <span id="txt-planks">0</span></div>
+            <div class="backpack-item">🌾 Semillas de trigo <span id="txt-seeds-wheat">5</span></div>
+            <div class="backpack-item">🥕 Semillas de zanahoria <span id="txt-seeds-carrot">3</span></div>
+        </div>
+        <div class="backpack-level">⭐ Nivel <span id="txt-level">1</span> · <span id="txt-xp">0</span>/10 XP</div>
+        <button class="btn-cerrar" onclick="window.cerrarMochila()">Cerrar</button>
     </div>
 
     <div id="npc-panel"></div>
