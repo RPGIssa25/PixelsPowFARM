@@ -23,7 +23,7 @@ const SPRITES_POR_TIPO = {
     56: { src: 'assets/prensa.png', fallback: '🫒' },
     57: { src: 'assets/licuadora.png', fallback: '🥤' },
     58: { src: 'assets/conserva.png', fallback: '🫙' },
-    77: { src: 'assets/cartel_expansion.png' },
+    77: { src: 'assets/cartel_expansion.png', fallback: '+' },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯' },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹' },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾' }
@@ -46,7 +46,7 @@ function obtenerImagenSprite(src) {
 
 function dibujarSpriteCanvas(src, x, y, anchoMaximo, altoMaximo, fallback, alpha = 1) {
     const imagen = obtenerImagenSprite(src);
-    if (imagen.naturalWidth > 0) {
+    if (imagen && imagen.complete && imagen.naturalWidth > 0) {
         const escala = Math.min(anchoMaximo / imagen.naturalWidth, altoMaximo / imagen.naturalHeight);
         const ancho = imagen.naturalWidth * escala;
         const alto = imagen.naturalHeight * escala;
@@ -54,7 +54,7 @@ function dibujarSpriteCanvas(src, x, y, anchoMaximo, altoMaximo, fallback, alpha
         ctx.globalAlpha *= alpha;
         ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, y + TAMANO_CUADRO - alto, ancho, alto);
         ctx.globalAlpha = alphaAnterior;
-    } else if (imagen.dataset.failed === 'true' && fallback) {
+    } else if (fallback) {
         const alphaAnterior = ctx.globalAlpha;
         ctx.globalAlpha *= alpha;
         ctx.font = '24px Arial';
@@ -1310,7 +1310,6 @@ function dibujarTemporizadores() {
     const altoMapa = FILAS * TAMANO_CUADRO;
     const offsetX = (canvas.width - anchoMapa) / 2;
     const offsetY = (canvas.height - altoMapa) / 2 + 30;
-    const coloresCesped = temporadaActual().cesped;
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
@@ -2052,6 +2051,7 @@ function dibujar() {
     const altoMapa = FILAS * TAMANO_CUADRO;
     const offsetX = (canvas.width - anchoMapa) / 2;
     const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const coloresCesped = temporadaActual().cesped;
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
