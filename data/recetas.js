@@ -114,15 +114,20 @@ export const RECETAS_COCINA = [
     { id: 'tartaManzanaCanela', nombre: 'Tarta de manzana y canela', icono: '🥧', nivelRequerido: 7, estacion: 'horno', ingredientes: { masa: 1, manzana: 2, azucar: 1 }, precio: 250 },
     { id: 'tamalesCarne', nombre: 'Tamales de maíz con carne', icono: '🫔', nivelRequerido: 8, ingredientes: { masa: 1, maiz: 2, carne: 2 }, precio: 400 },
     // Avanzadas: pollo, mango, avena y café
-    { id: 'polloAsado', nombre: 'Pollo asado', icono: '🍗', nivelRequerido: 10, ingredientes: { pollo: 2, oregano: 1, cebolla: 1 }, precio: 500 },
-    { id: 'sopaPollo', nombre: 'Sopa de pollo', icono: '🍲', nivelRequerido: 10, ingredientes: { pollo: 2, zanahoria: 2, cebolla: 1 }, precio: 480 },
-    { id: 'tacosPollo', nombre: 'Tacos de pollo', icono: '🌮', nivelRequerido: 12, ingredientes: { pollo: 2, masa: 1, salsa: 1, cebolla: 1 }, precio: 600 },
-    { id: 'polloMango', nombre: 'Pollo con mango', icono: '🍗', nivelRequerido: 11, ingredientes: { pollo: 2, mango: 2, aderezo: 1 }, precio: 700 },
+    { id: 'polloAsado', requiereNFT: true, nombre: 'Pollo asado', icono: '🍗', nivelRequerido: 10, ingredientes: { pollo: 2, oregano: 1, cebolla: 1 }, precio: 500 },
+    { id: 'sopaPollo', requiereNFT: true, nombre: 'Sopa de pollo', icono: '🍲', nivelRequerido: 10, ingredientes: { pollo: 2, zanahoria: 2, cebolla: 1 }, precio: 480 },
+    { id: 'tacosPollo', requiereNFT: true, nombre: 'Tacos de pollo', icono: '🌮', nivelRequerido: 12, ingredientes: { pollo: 2, masa: 1, salsa: 1, cebolla: 1 }, precio: 600 },
+    { id: 'polloMango', requiereNFT: true, nombre: 'Pollo con mango', icono: '🍗', nivelRequerido: 11, ingredientes: { pollo: 2, mango: 2, aderezo: 1 }, precio: 700 },
     { id: 'ensaladaMango', nombre: 'Ensalada de mango', icono: '🥭', nivelRequerido: 11, ingredientes: { mango: 2, lechuga: 2, aderezo: 1 }, precio: 640 },
     { id: 'batidoMango', nombre: 'Batido de mango', icono: '🥭', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { mango: 2, leche: 2, miel: 1 }, precio: 650 },
     { id: 'avenaLecheFresa', nombre: 'Avena con leche y fresa', icono: '🥣', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { avena: 2, leche: 2, fresa: 2 }, precio: 600 },
     { id: 'galletasAvena', nombre: 'Galletas de avena', icono: '🍪', nivelRequerido: 11, estacion: 'horno', ingredientes: { avena: 2, masa: 1, azucar: 1 }, precio: 550 },
-    { id: 'cafeLeche', nombre: 'Café con leche', icono: '☕', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { cafe: 2, leche: 2, azucar: 1 }, precio: 620 }
+    { id: 'cafeLeche', nombre: 'Café con leche', icono: '☕', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { cafe: 2, leche: 2, azucar: 1 }, precio: 620 },
+    // Recetas secretas: aparecen como "Receta secreta" hasta que alguien las cocina. Pagan el doble.
+    { id: 'secretoCafeCanela', nombre: 'Pastel de café y canela', icono: '☕', nivelRequerido: 11, estacion: 'horno', secreta: true, ingredientes: { cafe: 1, masa: 1, azucar: 1, leche: 1 }, precio: 1100 },
+    { id: 'secretoCremaMango', nombre: 'Crema de mango y miel', icono: '🥭', nivelRequerido: 9, estacion: 'licuadora', secreta: true, ingredientes: { mango: 2, miel: 1, yogurt: 1 }, precio: 900 },
+    { id: 'secretoAceitunasQueso', nombre: 'Aceitunas con queso', icono: '🫒', nivelRequerido: 6, secreta: true, ingredientes: { aceituna: 2, queso: 2 }, precio: 600 },
+    { id: 'secretoTrioGranja', nombre: 'Trío de la granja', icono: '🌟', nivelRequerido: 9, secreta: true, ingredientes: { carne: 1, maiz: 1, calabaza: 1, tomate: 1, cebolla: 1 }, precio: 950 }
 ];
 
 // Cuántos platillos pide un NPC según la dificultad de la receta.

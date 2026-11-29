@@ -116,6 +116,9 @@ let estado = {
     pollo: 0,
     semillasAvena: 0,
     semillasCafe: 0,
+    recetasDistintas: 0,
+    recetarioNivel: 1,
+    nftPollo: 0,
     maiz: 0,
     huevo: 0,
     leche: 0,
@@ -136,6 +139,10 @@ let estado = {
 };
 // Cada platillo es un producto más del inventario; se inicializa en 0 para que se guarde y se cargue.
 RECETAS_COCINA.forEach(receta => { estado[receta.id] = 0; });
+RECETAS_COCINA.forEach(receta => {
+    estado[`cocinada_${receta.id}`] = 0;
+    if (receta.secreta) estado[`descubierta_${receta.id}`] = 0;
+});
 
 const habilidadesJugador = {
     agricultura: { nivel: 1, xp: 0 },
@@ -340,6 +347,31 @@ let trabajosEstaciones = {};
 // Hasta qué momento está encendida cada parrilla (clave = casilla). Se enciende con 1 carbón + 1 aceite.
 let combustibleEstaciones = {};
 const DURACION_COMBUSTIBLE = 1800000; // 30 minutos
+
+// Temporadas: cada una dura 7 días de juego y da +1 unidad a sus cultivos.
+const TEMPORADAS = [
+    { nombre: 'Primavera', icono: '🌸', cultivos: ['fresa', 'lechuga', 'tomate'] },
+    { nombre: 'Verano', icono: '☀️', cultivos: ['maiz', 'calabaza', 'mango'] },
+    { nombre: 'Otoño', icono: '🍂', cultivos: ['cebolla', 'oregano', 'manzana'] },
+    { nombre: 'Invierno', icono: '❄️', cultivos: ['trigo', 'avena', 'cafe'] }
+];
+const DURACION_TEMPORADA = 7 * 24 * 3600000;
+const INICIO_TEMPORADAS = Date.UTC(2026, 0, 1);
+function temporadaActual() {
+    const indice = Math.floor((Date.now() - INICIO_TEMPORADAS) / DURACION_TEMPORADA);
+    return TEMPORADAS[((indice % TEMPORADAS.length) + TEMPORADAS.length) % TEMPORADAS.length];
+}
+function bonoTemporada(producto) {
+    return temporadaActual().cultivos.includes(producto) ? 1 : 0;
+}
+let temporadaAnunciada = null;
+function actualizarTemporada() {
+    const temporada = temporadaActual();
+    if (temporadaAnunciada === temporada.nombre) return;
+    temporadaAnunciada = temporada.nombre;
+    notificar(`¡Temporada de ${temporada.nombre}! Rinden +1: ${temporada.cultivos.join(', ')}.`);
+    actualizarUI();
+}
 // Progreso de cada misión: { clave del periodo, valor, reclamada }.
 let misionesProgreso = {};
 // Pedido activo del personaje (un platillo que quiere comer), o null.
@@ -377,6 +409,16 @@ const tiposDePedido = [
     { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', cantidad: 1, recompensa: 100 }
 ];
 
+// Pedidos especiales: ingredientes raros que piden algunos NPC. Pagan el triple.
+const PEDIDOS_ESPECIALES = [
+    { id: 'mango', nombre: 'Mango', icono: '🥭', cantidad: 3, recompensa: 400 },
+    { id: 'aceituna', nombre: 'Aceituna', icono: '🫒', cantidad: 4, recompensa: 350 },
+    { id: 'cafe', nombre: 'Café', icono: '☕', cantidad: 3, recompensa: 450 },
+    { id: 'avena', nombre: 'Avena', icono: '🌾', cantidad: 4, recompensa: 380 },
+    { id: 'aceite', nombre: 'Aceite', icono: '🫗', cantidad: 3, recompensa: 300 },
+    { id: 'queso', nombre: 'Queso', icono: '🧀', cantidad: 3, recompensa: 360 }
+];
+
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
 const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒", "🧑‍🍼", "🧑‍🌾"];
 
@@ -412,6 +454,8 @@ function productoDisponible(id) {
 }
 
 function recetaDisponible(receta) {
+    if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
     return Object.keys(receta.ingredientes).every(productoDisponible);
 }
 
@@ -432,7 +476,18 @@ function generarPedido() {
     const platosDisponibles = RECETAS_COCINA.filter(receta => receta.nivelRequerido <= estado.nivel && recetaDisponible(receta));
     let pedido;
 
-    if (platosDisponibles.length > 0 && Math.random() < 0.7) {
+    const especialesDisponibles = PEDIDOS_ESPECIALES.filter(item => productoDisponible(item.id));
+    if (especialesDisponibles.length > 0 && Math.random() < 0.12) {
+        const item = especialesDisponibles[Math.floor(Math.random() * especialesDisponibles.length)];
+        pedido = {
+            tipo: item.id,
+            producto: item.nombre,
+            icono: item.icono,
+            cantidad: item.cantidad + extraCantidad,
+            recompensa: Math.round(item.recompensa * multiplicador),
+            especial: true
+        };
+    } else if (platosDisponibles.length > 0 && Math.random() < 0.7) {
         // Pide platillos de los niveles cercanos al del jugador: el reto sube junto con su nivel.
         const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
         const lista = recientes.length > 0 ? recientes : platosDisponibles;
@@ -623,6 +678,7 @@ function cargarProgresoLocal() {
     if (Array.isArray(progreso.pedidosActivos)) {
         const tiposPedido = new Set([
             ...tiposDePedido.map(pedido => pedido.id),
+            ...PEDIDOS_ESPECIALES.map(pedido => pedido.id),
             ...RECETAS_COCINA.map(receta => receta.id)
         ]);
         pedidosActivos = progreso.pedidosActivos.filter(pedido =>
@@ -783,6 +839,7 @@ function entregarPedido() {
     else if (tipo === 'cobre' && estado.cobre >= cantidadPedida) { estado.cobre -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'oro' && estado.oro >= cantidadPedida) { estado.oro -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'ingoteMetal' && estado.ingoteMetal >= cantidadPedida) { estado.ingoteMetal -= cantidadPedida; puedeEntregar = true; }
+    else if (pedidoSeleccionado.especial && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
     else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
@@ -826,7 +883,10 @@ function recetasDeEstacion(estacion) {
         ingredientes: receta.ingredientes,
         salida: { [receta.id]: 1 },
         duracion: duracionCocina(receta),
-        nivelRequerido: receta.nivelRequerido
+        nivelRequerido: receta.nivelRequerido,
+        secreta: receta.secreta,
+        requiereNFT: receta.requiereNFT,
+        id: receta.id
     }));
 }
 
@@ -893,6 +953,7 @@ function nombreRecurso(id) {
 }
 
 function estaDesbloqueada(receta) {
+    if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
     return receta.nivelRequerido === undefined || estado.nivel >= receta.nivelRequerido;
 }
 
@@ -926,9 +987,13 @@ function renderizarEstacion() {
         const ingredientes = Object.entries(receta.ingredientes)
             .map(([id, cantidad]) => `${cantidad} ${nombreRecurso(id)}`)
             .join(' + ');
-        descripcion.textContent = desbloqueada
-            ? `${receta.icono} ${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`
-            : `🔒 Nivel ${receta.nivelRequerido} · ${receta.nombre}`;
+        const oculta = receta.secreta && !estado[`descubierta_${receta.id}`];
+        const nombreVisible = oculta ? 'Receta secreta' : receta.nombre;
+        descripcion.textContent = !desbloqueada
+            ? `🔒 ${receta.requiereNFT && !(estado.nftPollo > 0) ? 'Requiere NFT de gallina' : `Nivel ${receta.nivelRequerido}`} · ${nombreVisible}`
+            : oculta
+                ? `❔ ${nombreVisible} · ⏱ ${formatoTiempo(receta.duracion)}`
+                : `${receta.icono} ${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`;
         opcion.appendChild(descripcion);
         if (desbloqueada) {
             const boton = document.createElement('button');
@@ -1010,6 +1075,7 @@ function fabricar() {
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
     trabajosEstaciones[llave] = {
         tipo,
+        receta: idReceta,
         nombre: receta.nombre,
         icono: receta.icono,
         salida: receta.salida,
@@ -1023,6 +1089,27 @@ function fabricar() {
 }
 
 // Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
+function registrarRecetaCocinada(idReceta) {
+    const receta = RECETAS_COCINA.find(item => item.id === idReceta);
+    if (!receta) return;
+    if (receta.secreta && !estado[`descubierta_${receta.id}`]) {
+        estado[`descubierta_${receta.id}`] = 1;
+        notificar(`¡Descubriste una receta secreta: ${receta.nombre}!`);
+    }
+    if (!estado[`cocinada_${receta.id}`]) {
+        estado[`cocinada_${receta.id}`] = 1;
+        estado.recetasDistintas += 1;
+    }
+    // Recetario: el nivel t pide 3·t recetas distintas. Recompensa: 100·t monedas y 20·t XP.
+    while (estado.recetasDistintas >= 3 * estado.recetarioNivel) {
+        const nivel = estado.recetarioNivel;
+        estado.dinero += 100 * nivel;
+        ganarXP(20 * nivel);
+        estado.recetarioNivel += 1;
+        notificar(`¡Recetario nivel ${nivel} completado! Ganaste ${100 * nivel} monedas.`);
+    }
+}
+
 function procesarTrabajos() {
     const ahora = Date.now();
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
@@ -1031,6 +1118,7 @@ function procesarTrabajos() {
             estado[id] = (estado[id] || 0) + cantidad;
         });
         delete trabajosEstaciones[llave]; registrarMision(trabajo.tipo === 'parrilla' ? 'cocinar' : 'fabricar');
+        if (trabajo.receta) registrarRecetaCocinada(trabajo.receta);
         notificar(`¡${trabajo.nombre} listo en tu ${trabajo.estacion}!`);
         actualizarUI();
     });
@@ -2201,7 +2289,7 @@ function manejarAccion(e) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
-                    const producto = definicion.productoAlternativo && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
+                    const producto = definicion.productoAlternativo && estado.nftPollo > 0 && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
                     estado[producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
@@ -2229,7 +2317,7 @@ function manejarAccion(e) {
             if (tipoActual === 70) {
                 mapa[fila][col] = 71; 
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.manzana += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                estado.manzana += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('manzana');
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 72) {
@@ -2253,7 +2341,7 @@ function manejarAccion(e) {
             } else if (tipoActual === 87) {
                 mapa[fila][col] = 89;
                 arbolesFrutalesVacios[llave] = Date.now();
-                estado.mango += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+                estado.mango += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('mango');
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
@@ -2285,7 +2373,7 @@ function manejarAccion(e) {
             if (tipoCultivo) {
                 if (!gastarEnergia(1)) return;
                 mapa[fila][col] = 1;
-                estado[tipoCultivo] += calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1;
+                estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo);
                 delete tiemposPlantado[llave];
                 delete cultivosRegados[llave];
                 ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
@@ -2479,6 +2567,7 @@ function actualizarUI() {
     actualizarPerfilUI();
     const contadores = {
         'txt-energy': `${Math.floor(estado.energia)} / ${estado.energiaMaxima}`,
+        'txt-temporada': `${temporadaActual().icono} ${temporadaActual().nombre}`,
         'txt-money': estado.dinero,
         'txt-pow': estado.pow,
         'txt-wood': estado.madera,
@@ -2511,6 +2600,7 @@ function actualizarUI() {
 }
 
 function gameLoop() {
+    actualizarTemporada();
     procesarTrabajos();
     actualizarNecesidades();
     refrescarMisionesAbiertas();
@@ -2523,6 +2613,7 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
+    activarNFTPollo: () => { estado.nftPollo = 1; actualizarUI(); notificar('¡NFT de gallina activado (modo prueba)!'); },
     abrirPersonaje,
     cerrarPersonaje,
     darDeComer,
