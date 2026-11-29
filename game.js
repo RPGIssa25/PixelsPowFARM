@@ -2270,7 +2270,11 @@ function actualizarHabilidadesUI() {
         xpActual.textContent = requisito ? `${habilidad.xp} / ${requisito} XP` : 'Nivel máximo';
         experiencia.appendChild(xpActual);
 
-        tarjeta.append(encabezado, barra, experiencia);
+        const beneficio = document.createElement('div');
+        beneficio.className = 'profile-skill-beneficio';
+        beneficio.textContent = textoBeneficio(id);
+
+        tarjeta.append(encabezado, barra, experiencia, beneficio);
         lista.appendChild(tarjeta);
     });
 }
@@ -2311,8 +2315,26 @@ function cerrarPerfil() {
     document.getElementById('modal-profile').style.display = 'none';
 }
 
+// Probabilidad de obtener el doble en una acción. Es la única fórmula; el perfil la muestra igual.
+function probabilidadExtra(nivelHabilidad) {
+    return (nivelHabilidad / 100) * 0.5;
+}
+
 function calcularExtra(nivelHabilidad) {
-    return Math.random() < (nivelHabilidad / 100) * 0.5;
+    return Math.random() < probabilidadExtra(nivelHabilidad);
+}
+
+// Texto del beneficio actual (y del siguiente nivel) para la tarjeta de la habilidad.
+function textoBeneficio(id) {
+    const definicion = HABILIDADES[id];
+    const nivel = habilidadesJugador[id].nivel;
+    if (definicion.sinBeneficio) return definicion.sinBeneficio;
+    const actual = (probabilidadExtra(nivel) * 100).toFixed(1);
+    if (nivel >= definicion.maxNivel) {
+        return `Al ${definicion.beneficioDoble}: ${actual}% de probabilidad de obtener el doble. Nivel máximo.`;
+    }
+    const siguiente = (probabilidadExtra(nivel + 1) * 100).toFixed(1);
+    return `Al ${definicion.beneficioDoble}: ${actual}% de probabilidad de obtener el doble (siguiente nivel: ${siguiente}%).`;
 }
 
 function manejarAccion(e) {
