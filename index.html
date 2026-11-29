@@ -131,21 +131,15 @@
         // 0=pasto, 1=parcela vacía, 2=árbol, 
         // 10=trigo creciendo, 11=trigo listo, 20=zanahoria creciendo, 21=zanahoria lista
         // 99 = Caja de venta
-        // 88 = Niebla (bloqueada)
+        // 88 = Agua / Mar
+        // 77 = Botón de expandir (tierra fantasma)
         let mapa = [];
         for (let f = 0; f < FILAS; f++) {
             let fila = [];
             for (let c = 0; c < COLUMNAS; c++) {
-                fila.push(0);
+                fila.push(88); // Todo es agua inicialmente
             }
             mapa.push(fila);
-        }
-
-        // Llenar todo de niebla inicialmente
-        for (let f = 0; f < FILAS; f++) {
-            for (let c = 0; c < COLUMNAS; c++) {
-                mapa[f][c] = 88;
-            }
         }
 
         // Desbloquear la ZONA INICIAL (un cuadrado de 6x6 en el medio)
@@ -166,16 +160,12 @@
         // Colocar la caja de venta en la zona inicial
         mapa[5][10] = 99;
 
-        // Definir la zona a expandir (la niebla de la derecha)
-        const expansionFila = 3;
-        const expansionCol = 12;
-        const expansionFilas = 6;
-        const expansionCols = 6;
+        // Definir la zona a expandir (a la derecha)
+        const expansionFila = 4;
+        const expansionCol = 13;
         
-        // Poner el botón de expandir en el medio de esa niebla
-        const btnExpandirFila = expansionFila + Math.floor(expansionFilas / 2);
-        const btnExpandirCol = expansionCol + Math.floor(expansionCols / 2);
-        mapa[btnExpandirFila][btnExpandirCol] = 77; // 77 = Botón de expandir
+        // Poner el botón de expandir en el medio de esa zona
+        mapa[expansionFila][expansionCol] = 77; // 77 = Botón de expandir
 
         const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000 };
         let tiemposPlantado = {};
@@ -188,7 +178,8 @@
         }
 
         function dibujar() {
-            ctx.fillStyle = "#2c3e50";
+            // Fondo de Agua
+            ctx.fillStyle = "#2980b9"; 
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
             const anchoMapa = COLUMNAS * TAMANO_CUADRO;
@@ -202,54 +193,70 @@
                     let y = offsetY + (f * TAMANO_CUADRO);
                     let tipo = mapa[f][c];
 
-                    // Dibujar fondo
+                    // Dibujar fondo de cada cuadro
                     if (tipo === 88) {
-                        ctx.fillStyle = "#1a1a2e"; // Niebla oscura
-                    } else if (tipo === 1 || tipo >= 10) {
-                        ctx.fillStyle = "#6d4c41"; // Tierra
+                        // Es agua. La dibujamos con un tono azul y ondas simples
+                        ctx.fillStyle = "#3498db";
+                        ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                        
+                        // Dibujar una pequeña onda
+                        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+                        ctx.beginPath();
+                        ctx.moveTo(x + 10, y + 20);
+                        ctx.lineTo(x + 30, y + 20);
+                        ctx.stroke();
+                    } else if (tipo === 77) {
+                        // Botón de expandir (tierra fantasma con un +)
+                        ctx.fillStyle = "#d4b483"; // Tierra clara
+                        ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                        ctx.strokeStyle = "#8b5a2b";
+                        ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                        
+                        ctx.fillStyle = "#2e7d32"; // Verde oscuro para el +
+                        ctx.font = "bold 24px Arial";
+                        ctx.textAlign = "center";
+                        ctx.textBaseline = "middle";
+                        ctx.fillText("+", x + 20, y + 20);
                     } else {
-                        ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342"; // Pasto
-                    }
-                    ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                    
-                    // Borde
-                    ctx.strokeStyle = "rgba(0,0,0,0.2)";
-                    ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                        // Es pasto o tierra de cultivo
+                        if (tipo === 1 || tipo >= 10) {
+                            ctx.fillStyle = "#6d4c41"; // Tierra
+                        } else {
+                            ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342"; // Pasto
+                        }
+                        ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                        
+                        // Borde del pasto
+                        ctx.strokeStyle = "rgba(0,0,0,0.1)";
+                        ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
 
-                    // Dibujar elementos
-                    if (tipo === 2) {
-                        ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                        ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
-                    } 
-                    else if (tipo === 99) {
-                        ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
-                        ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                        ctx.fillText("$", x + 20, y + 20);
-                    }
-                    else if (tipo === 77) {
-                        // Botón de expandir
-                        ctx.fillStyle = "rgba(241, 196, 15, 0.8)";
-                        ctx.fillRect(x + 5, y + 5, 30, 30);
-                        ctx.fillStyle = "#000";
-                        ctx.font = "bold 16px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                        ctx.fillText("🔒", x + 20, y + 20);
-                    }
-                    else if (tipo === 10) {
-                        let progreso = calcularProgreso(f, c, "trigo");
-                        ctx.fillStyle = "#a5d6a7"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
-                    }
-                    else if (tipo === 11) {
-                        ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20);
-                        ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10);
-                    }
-                    else if (tipo === 20) {
-                        let progreso = calcularProgreso(f, c, "zanahoria");
-                        ctx.fillStyle = "#81c784"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
-                    }
-                    else if (tipo === 21) {
-                        ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill();
-                        ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8);
+                        // Dibujar elementos encima
+                        if (tipo === 2) {
+                            ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
+                            ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
+                            ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+                        } 
+                        else if (tipo === 99) {
+                            ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
+                            ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                            ctx.fillText("$", x + 20, y + 20);
+                        }
+                        else if (tipo === 10) {
+                            let progreso = calcularProgreso(f, c, "trigo");
+                            ctx.fillStyle = "#a5d6a7"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
+                        }
+                        else if (tipo === 11) {
+                            ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20);
+                            ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10);
+                        }
+                        else if (tipo === 20) {
+                            let progreso = calcularProgreso(f, c, "zanahoria");
+                            ctx.fillStyle = "#81c784"; ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
+                        }
+                        else if (tipo === 21) {
+                            ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill();
+                            ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8);
+                        }
                     }
                 }
             }
@@ -285,17 +292,21 @@
                         if (confirm("¿Quieres gastar 20 de Madera para expandir la granja?")) {
                             estado.madera -= 20;
                             
-                            // Quitar la niebla de la zona derecha
-                            for (let f = expansionFila; f < expansionFila + expansionFilas; f++) {
-                                for (let c = expansionCol; c < expansionCol + expansionCols; c++) {
-                                    mapa[f][c] = 0; // Pasto
+                            // Convertir la zona de agua alrededor del botón en pasto
+                            // Hacemos una isla de 4x4 alrededor del botón
+                            for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
+                                for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
+                                    if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) {
+                                        mapa[f][c] = 0; // Pasto
+                                    }
                                 }
                             }
+                            
                             // Añadir un árbol nuevo como recompensa
-                            mapa[expansionFila + 2][expansionCol + 2] = 2;
+                            mapa[expansionFila + 1][expansionCol + 1] = 2;
                             
                             // Quitar el botón
-                            mapa[btnExpandirFila][btnExpandirCol] = 0;
+                            mapa[expansionFila][expansionCol] = 0;
                             
                             actualizarUI();
                             alert("¡Granja expandida! Has obtenido una nueva zona y un árbol.");
@@ -306,10 +317,9 @@
                     return;
                 }
 
-                // Lógica normal de juego (si no es el botón)
+                // Lógica normal de juego
                 if (e.button === 0) {
                     if (tipoActual === 99) {
-                        // Venta
                         if (estado.trigo > 0 || estado.zanahoria > 0) {
                             let ganancia = 0;
                             if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
