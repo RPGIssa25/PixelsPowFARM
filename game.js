@@ -66,6 +66,27 @@ const objetosEquipables = [
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' }
 ];
+const recursosMochila = [
+    { nombre: 'Trigo', icono: '🌾', id: 'txt-wheat', estado: 'trigo' },
+    { nombre: 'Zanahoria', icono: '🥕', id: 'txt-carrot', estado: 'zanahoria' },
+    { nombre: 'Madera', icono: '🌲', id: 'txt-wood', estado: 'madera' },
+    { nombre: 'Carbón', icono: '🪨', id: 'txt-charcoal', estado: 'carbon' },
+    { nombre: 'Metal', icono: '⛏️', id: 'txt-metal', estado: 'metal' },
+    { nombre: 'Hierro', icono: '⚫', id: 'txt-iron', estado: 'hierro' },
+    { nombre: 'Cobre', icono: '🟤', id: 'txt-copper', estado: 'cobre' },
+    { nombre: 'Oro', icono: '🟡', id: 'txt-gold', estado: 'oro' },
+    { nombre: 'Lingote Metal', icono: '🔩', id: 'txt-ingot-metal', estado: 'ingoteMetal' },
+    { nombre: 'Lingote Hierro', icono: '⚙️', id: 'txt-ingot-iron', estado: 'ingoteHierro' },
+    { nombre: 'Lingote Cobre', icono: '🔔', id: 'txt-ingot-copper', estado: 'ingoteCobre' },
+    { nombre: 'Lingote Oro', icono: '🏆', id: 'txt-ingot-gold', estado: 'ingoteOro' },
+    { nombre: 'Manzana', icono: '🍎', id: 'txt-apple', estado: 'manzana' },
+    { nombre: 'Banano', icono: '🍌', id: 'txt-banana', estado: 'banano' },
+    { nombre: 'Arándano', icono: '🫐', id: 'txt-blueberry', estado: 'arandano' },
+    { nombre: 'Coco', icono: '🥥', id: 'txt-coconut', estado: 'coco' },
+    { nombre: 'Miel', icono: '🍯', id: 'txt-honey', estado: 'miel' },
+    { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
+    { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
+];
 Object.entries(ANIMALES).forEach(([tipo, animal]) => {
     objetosEquipables.push({
         id: `animal-${tipo}`,
@@ -372,6 +393,26 @@ function comprarSemilla(tipo) {
 function abrirMochila() {
     actualizarUI();
     document.getElementById('modal-backpack').style.display = 'block';
+}
+
+function renderizarRecursosMochila() {
+    const lista = document.getElementById('backpack-resources-list');
+    lista.replaceChildren();
+
+    recursosMochila.forEach(recurso => {
+        const cantidad = estado[recurso.estado];
+        if (cantidad <= 0) return;
+
+        const item = document.createElement('div');
+        item.className = 'backpack-resource-item';
+        const nombre = document.createElement('span');
+        nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
+        const contador = document.createElement('span');
+        contador.id = recurso.id;
+        contador.textContent = cantidad;
+        item.append(nombre, contador);
+        lista.appendChild(item);
+    });
 }
 
 function cerrarMochila() {
@@ -1075,6 +1116,7 @@ canvas.addEventListener('mousedown', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function actualizarUI() {
+    renderizarRecursosMochila();
     renderizarHotbar();
     renderizarMochila();
     actualizarContadoresProductos();
