@@ -86,6 +86,9 @@
         <div class="stat">🌱 Parcelas: <span id="txt-parcelas">4</span></div>
         <div class="stat">🌾 Trigo: <span id="txt-wheat">0</span></div>
         <div class="stat">🥕 Zanahoria: <span id="txt-carrot">0</span></div>
+        <div class="stat" style="color: #f1c40f; margin-top: 10px; border-top: 1px solid #555; padding-top: 5px;">
+            ⭐ Nivel: <span id="txt-level">1</span> (<span id="txt-xp">0</span>/10 XP)
+        </div>
     </div>
 
     <div id="inventory">
@@ -122,7 +125,9 @@
             semillasTrigo: 5,
             semillasZanahoria: 3,
             trigo: 0,
-            zanahoria: 0
+            zanahoria: 0,
+            nivel: 1,
+            xp: 0
         };
 
         const FILAS = 12;
@@ -164,8 +169,8 @@
         const expansionFila = 4;
         const expansionCol = 13;
         
-        // Poner el botón de expandir en el medio de esa zona
-        mapa[expansionFila][expansionCol] = 77; // 77 = Botón de expandir
+        // Poner el botón de expandir en el medio de esa zona (flotando en el agua)
+        mapa[expansionFila][expansionCol] = 77; 
 
         const tiempoCrecimiento = { trigo: 5000, zanahoria: 8000 };
         let tiemposPlantado = {};
@@ -270,6 +275,16 @@
             return Math.min(transcurrido / total, 1);
         }
 
+        function ganarXP(cantidad) {
+            estado.xp += cantidad;
+            if (estado.xp >= 10) {
+                estado.xp -= 10;
+                estado.nivel++;
+                alert("¡Has subido al Nivel " + estado.nivel + "! Ahora puedes expandir la granja si tienes los recursos.");
+            }
+            actualizarUI();
+        }
+
         canvas.addEventListener('mousedown', (e) => {
             const rect = canvas.getBoundingClientRect();
             const mouseX = e.clientX - rect.left;
@@ -288,31 +303,42 @@
 
                 // Lógica del botón de expandir
                 if (e.button === 0 && tipoActual === 77) {
-                    if (estado.madera >= 20) {
-                        if (confirm("¿Quieres gastar 20 de Madera para expandir la granja?")) {
-                            estado.madera -= 20;
-                            
-                            // Convertir la zona de agua alrededor del botón en pasto
-                            // Hacemos una isla de 4x4 alrededor del botón
-                            for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
-                                for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
-                                    if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) {
-                                        mapa[f][c] = 0; // Pasto
-                                    }
+                    if (estado.nivel < 2) {
+                        alert("Necesitas ser Nivel 2 para expandir. ¡Sigue plantando y cosechando!");
+                        return;
+                    }
+                    if (estado.madera < 20) {
+                        alert("No tienes suficiente madera. Necesitas 20 y tienes " + estado.madera + ".");
+                        return;
+                    }
+                    if (estado.dinero < 10) {
+                        alert("No tienes suficiente dinero. Necesitas 10 monedas y tienes " + estado.dinero + ".");
+                        return;
+                    }
+
+                    if (confirm("¿Quieres gastar 20 de Madera y 10 Monedas para expandir la granja?")) {
+                        estado.madera -= 20;
+                        estado.dinero -= 10;
+                        
+                        // Convertir la zona de agua alrededor del botón en pasto (isla de 4x4)
+                        for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
+                            for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
+                                if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) {
+                                    mapa[f][c] = 0; // Pasto
                                 }
                             }
-                            
-                            // Añadir un árbol nuevo como recompensa
-                            mapa[expansionFila + 1][expansionCol + 1] = 2;
-                            
-                            // Quitar el botón
-                            mapa[expansionFila][expansionCol] = 0;
-                            
-                            actualizarUI();
-                            alert("¡Granja expandida! Has obtenido una nueva zona y un árbol.");
                         }
-                    } else {
-                        alert("No tienes suficiente madera. Necesitas 20 y tienes " + estado.madera + ".");
+                        
+                        // Añadir recompensas: 2 parcelas y 1 árbol
+                        mapa[expansionFila][expansionCol - 1] = 1; // Parcela 1
+                        mapa[expansionFila + 1][expansionCol] = 1; // Parcela 2
+                        mapa[expansionFila + 1][expansionCol + 1] = 2; // Árbol
+                        
+                        // Quitar el botón
+                        mapa[expansionFila][expansionCol] = 0;
+                        
+                        actualizarUI();
+                        alert("¡Granja expandida! Has obtenido 2 parcelas y 1 árbol nuevo.");
                     }
                     return;
                 }
@@ -336,28 +362,28 @@
                     } 
                     else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) {
                         mapa[fila][col] = 10; tiemposPlantado[fila + "-" + col] = Date.now();
-                        estado.semillasTrigo--; actualizarUI();
+                        estado.semillasTrigo--; ganarXP(1); actualizarUI();
                     }
                     else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) {
                         mapa[fila][col] = 20; tiemposPlantado[fila + "-" + col] = Date.now();
-                        estado.semillasZanahoria--; actualizarUI();
+                        estado.semillasZanahoria--; ganarXP(1); actualizarUI();
                     }
                 } 
                 else if (e.button === 2) {
                     if (tipoActual === 2) {
-                        mapa[fila][col] = 0; estado.madera += 5; actualizarUI();
+                        mapa[fila][col] = 0; estado.madera += 5; ganarXP(1); actualizarUI();
                     }
                     else if (tipoActual === 10) {
                         if (calcularProgreso(fila, col, "trigo") >= 1) { mapa[fila][col] = 11; actualizarUI(); }
                     }
                     else if (tipoActual === 11) {
-                        mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; actualizarUI();
+                        mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
                     }
                     else if (tipoActual === 20) {
                         if (calcularProgreso(fila, col, "zanahoria") >= 1) { mapa[fila][col] = 21; actualizarUI(); }
                     }
                     else if (tipoActual === 21) {
-                        mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; actualizarUI();
+                        mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
                     }
                 }
             }
@@ -371,6 +397,8 @@
             document.getElementById('txt-parcelas').innerText = estado.parcelas;
             document.getElementById('txt-wheat').innerText = estado.trigo;
             document.getElementById('txt-carrot').innerText = estado.zanahoria;
+            document.getElementById('txt-level').innerText = estado.nivel;
+            document.getElementById('txt-xp').innerText = estado.xp;
 
             document.getElementById('count-parcela').innerText = estado.parcelas;
             document.getElementById('count-trigo').innerText = estado.semillasTrigo;
