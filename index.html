@@ -67,13 +67,15 @@
 
     <div id="modal-tienda">
         <h2>🏪 Tienda de Semillas</h2>
-        <div class="shop-item">
-            <span>Semilla de Trigo 🌾 (10 monedas)</span>
-            <button class="btn-comprar" onclick="comprarSemilla('trigo')">Comprar</button>
-        </div>
-        <div class="shop-item">
-            <span>Semilla de Zanahoria 🥕 (15 monedas)</span>
-            <button class="btn-comprar" onclick="comprarSemilla('zanahoria')">Comprar</button>
+        <div id="tienda-items-container">
+            <div class="shop-item">
+                <span>Semilla de Trigo 🌾 (10 monedas)</span>
+                <button class="btn-comprar" onclick="comprarSemilla('trigo')">Comprar</button>
+            </div>
+            <div class="shop-item">
+                <span>Semilla de Zanahoria 🥕 (15 monedas)</span>
+                <button class="btn-comprar" onclick="comprarSemilla('zanahoria')">Comprar</button>
+            </div>
         </div>
         <button class="btn-cerrar" onclick="cerrarTienda()">Cerrar</button>
     </div>

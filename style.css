@@ -131,9 +131,38 @@
      overflow-y: auto;
  }
 
+ #modal-tienda {
+     display: none;
+     flex-direction: column;
+     align-items: stretch;
+     width: min(700px, 80vw);
+     max-height: 80vh;
+     overflow: hidden;
+ }
+
+ #modal-tienda h2 {
+     flex: 0 0 auto;
+ }
+
+ #tienda-items-container {
+     display: grid;
+     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+     gap: 10px;
+     max-height: 50vh;
+     overflow-y: auto;
+ }
+
+ #tienda-items-container .shop-item {
+     margin: 0;
+ }
+
+ #modal-tienda .btn-cerrar {
+     flex: 0 0 auto;
+     align-self: center;
+ }
+
  #modal-pedido,
  #modal-fabricacion,
- #modal-tienda,
  #modal-tienda-animales {
      width: min(320px, calc(100vw - 32px));
  }
@@ -149,7 +178,6 @@
 
  #modal-pedido p,
  #modal-fabricacion p,
- #modal-tienda p,
  #modal-tienda-animales p {
      margin: 10px 0;
      font-size: 16px;

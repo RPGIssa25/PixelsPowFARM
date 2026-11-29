@@ -495,8 +495,8 @@ function fabricar() {
 
 function abrirTienda() {
     const modal = document.getElementById('modal-tienda');
-    const botonCerrar = modal.querySelector('.btn-cerrar');
-    modal.querySelectorAll('.shop-item').forEach(item => item.remove());
+    const contenedorItems = document.getElementById('tienda-items-container');
+    contenedorItems.replaceChildren();
 
     Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
         const item = document.createElement('div');
@@ -508,10 +508,10 @@ function abrirTienda() {
         boton.textContent = 'Comprar';
         boton.addEventListener('click', () => comprarSemilla(tipo));
         item.append(detalle, boton);
-        modal.insertBefore(item, botonCerrar);
+        contenedorItems.appendChild(item);
     });
 
-    modal.style.display = 'block';
+    modal.style.display = 'flex';
 }
 function cerrarTienda() { document.getElementById('modal-tienda').style.display = 'none'; }
 
