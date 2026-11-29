@@ -1,4 +1,8 @@
- const canvas = document.getElementById('gameCanvas');
+ import { CULTIVOS } from './data/cultivos.js';
+import { ARBOLES } from './data/arboles.js';
+import { MINAS } from './data/minas.js';
+
+const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 canvas.width = window.innerWidth;
@@ -56,7 +60,12 @@ const expansionFila = 4;
 const expansionCol = 13;
 mapa[expansionFila][expansionCol] = 77;
 
-const tiempoCrecimiento = { trigo: 10000, zanahoria: 15000, arbol: 15000 };
+const tiempoCrecimiento = { 
+    trigo: CULTIVOS.trigo.tiempo, 
+    zanahoria: CULTIVOS.zanahoria.tiempo, 
+    arbol: ARBOLES.normal.tiempo 
+};
+
 let tiemposPlantado = {};
 let tiemposTocon = {};
 let herramientaSeleccionada = "parcela";
@@ -64,8 +73,7 @@ let objetoMoviendose = null;
 
 let cultivosRegados = {};
 
-// --- VARIABLES DE LA MINA ---
-const TIEMPO_RECARGA_MINA = 15000; 
+const TIEMPO_RECARGA_MINA = MINAS.metal.tiempoRecarga; 
 let tiemposMina = {}; 
 
 let pedidosActivos = [];
@@ -226,7 +234,6 @@ function abrirMercadoP2P() {
 }
 
 function seleccionarHerramienta(herramienta) {
-    // Si la herramienta ya está seleccionada, la desequipamos (Toggle)
     if (herramientaSeleccionada === herramienta) {
         document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
         herramientaSeleccionada = null;
@@ -234,12 +241,10 @@ function seleccionarHerramienta(herramienta) {
         return;
     }
 
-    // Si es una herramienta nueva, la equipamos
     document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
     document.getElementById('tool-' + herramienta).classList.add('selected');
     herramientaSeleccionada = herramienta;
     
-    // Cambiar el cursor según la herramienta
     if (herramienta === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
     else if (herramienta === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
     else if (herramienta === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
@@ -350,7 +355,7 @@ function dibujar() {
                         
                         if (tiemposPlantado[llave]) {
                             let transcurrido = Date.now() - tiemposPlantado[llave];
-                            let total = tipo === 10 ? tiempoCrecimiento.trigo : tiempoCrecimiento.zanahoria;
+                            let total = tipo === 10 ? CULTIVOS.trigo.tiempo : CULTIVOS.zanahoria.tiempo;
                             let restante = Math.max(0, Math.ceil((total - transcurrido) / 1000));
                             if (restante === 0) {
                                 mapa[f][c] = (tipo === 10) ? 11 : 21;
@@ -384,7 +389,7 @@ function calcularProgreso(f, c, tipo) {
     let llave = f + "-" + c;
     if (!tiemposPlantado[llave]) return 0;
     let transcurrido = Date.now() - tiemposPlantado[llave];
-    let total = tiempoCrecimiento[tipo];
+    let total = tipo === "trigo" ? CULTIVOS.trigo.tiempo : CULTIVOS.zanahoria.tiempo;
     return Math.min(transcurrido / total, 1);
 }
 
@@ -415,7 +420,6 @@ canvas.addEventListener('mousedown', (e) => {
         let tipoActual = mapa[fila][col];
         let llave = fila + "-" + col;
 
-        // --- MODO MOVER ---
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
@@ -442,7 +446,6 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- HERRAMIENTAS ---
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
@@ -479,7 +482,6 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- ESTACIONES ---
         if (e.button === 0 && (tipoActual >= 50 && tipoActual <= 53)) {
             if (tipoActual === 50) abrirModalFab('horno', fila, col);
             else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
@@ -488,7 +490,6 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- EXPANSIÓN ---
         if (e.button === 0 && tipoActual === 77) {
             if (estado.nivel < 2) { alert("Necesitas Nivel 2."); return; }
             if (estado.madera < 20) { alert("Necesitas 20 Madera."); return; }
@@ -513,7 +514,6 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- COLOCAR OBJETOS Y PLANTAR ---
         if (e.button === 0) {
             if (tipoActual === 99) { 
                 if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0) {
