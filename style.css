@@ -1,201 +1,25 @@
- body {
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background-color: #2c3e50;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    user-select: none;
-}
-#gameCanvas {
-    display: block;
-    cursor: crosshair;
-}
-#top-bar {
-    position: absolute;
-    top: 10px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(0, 0, 0, 0.7);
-    color: white;
-    padding: 10px 16px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    white-space: nowrap;
-    pointer-events: none;
-    z-index: 20;
-}
-.hud-item {
-    font-weight: bold;
-}
+ /* ... (mantén todo tu style.css actual y añade esto al final) ... */
 
-#npc-panel {
-    position: absolute;
-    top: 80px;
-    left: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    z-index: 10;
-}
-.npc-card {
-    width: 60px;
-    height: 60px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 2px solid #f1c40f;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    cursor: pointer;
-    position: relative;
-    transition: transform 0.1s;
-}
-.npc-card:hover { transform: scale(1.1); }
-.npc-card .exclamation {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    color: red;
-    font-size: 20px;
-    font-weight: bold;
-    text-shadow: 1px 1px 2px black;
-}
-
-#building-panel {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    z-index: 10;
-}
-.building-icon {
-    width: 70px;
-    height: 70px;
-    background: rgba(0, 0, 0, 0.7);
-    border: 2px solid #f1c40f;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 32px;
-    cursor: pointer;
-    color: white;
-    transition: transform 0.1s;
-}
-.building-icon:hover { transform: scale(1.1); }
-.building-icon .label { font-size: 10px; margin-top: 2px; }
-
-#modal-backpack {
-    display: none;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    box-sizing: border-box;
-    width: min(720px, calc(100vw - 32px));
-    max-height: calc(100vh - 32px);
-    overflow-y: auto;
-    padding: 20px;
-    background: #2c3e50;
-    border: 4px solid #f1c40f;
-    border-radius: 10px;
-    color: white;
-    text-align: center;
-    z-index: 100;
-    box-shadow: 0 0 20px rgba(0,0,0,0.8);
-}
-#backpack-title {
-    margin: 0 0 16px;
-    color: #f1c40f;
-}
-.backpack-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-}
-.backpack-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    padding: 10px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 6px;
-}
-.backpack-item span {
-    color: #f1c40f;
-    font-weight: bold;
-}
-.backpack-level {
-    margin: 16px 0 8px;
-    color: #f1c40f;
-}
-.backpack-equipment-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 10px;
-    margin-bottom: 20px;
-}
-.backpack-equipment {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px;
-    background: rgba(255,255,255,0.08);
-    border-radius: 6px;
-    color: white;
-    text-align: left;
-}
-.backpack-equipment-name {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-.backpack-equipment-count,
-.backpack-equipped {
-    color: #f1c40f;
-    font-size: 12px;
-}
-.backpack-equip-button {
-    padding: 7px 9px;
-    border: 0;
-    border-radius: 5px;
-    background: #3498db;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-}
-.backpack-equip-button:hover { background: #2980b9; }
-
+/* Estilos para la Hotbar de 5 espacios */
 #inventory {
     position: absolute;
     bottom: 20px;
     left: 50%;
     transform: translateX(-50%);
     background: rgba(0, 0, 0, 0.8);
-    padding: 8px;
+    padding: 10px;
     border-radius: 10px;
     display: flex;
-    gap: 8px;
-    justify-content: center;
+    gap: 10px;
     z-index: 10;
-    max-width: calc(100vw - 16px);
-    box-sizing: border-box;
-}
-.hotbar-slot {
-    width: 76px;
-    height: 76px;
-    flex: 0 0 76px;
-    background: #8b5a2b;
     border: 2px solid #5a3819;
+}
+
+.hotbar-slot {
+    width: 70px;
+    height: 70px;
+    background: #3e2723;
+    border: 2px solid #5d4037;
     border-radius: 5px;
     display: flex;
     flex-direction: column;
@@ -203,27 +27,33 @@
     justify-content: center;
     color: white;
     cursor: pointer;
-    font: inherit;
     font-size: 12px;
     text-align: center;
-    padding: 4px;
+    position: relative;
 }
-.hotbar-slot:hover { background: #a06b35; }
+
+.hotbar-slot:hover {
+    background: #4e342e;
+}
+
 .hotbar-slot.selected {
     border-color: #f1c40f;
     box-shadow: 0 0 10px #f1c40f;
 }
-.hotbar-slot-icon { font-size: 24px; }
-.hotbar-slot-name { font-weight: bold; }
-.hotbar-slot-count { font-size: 10px; color: #f1c40f; }
-.hotbar-slot-empty {
-    color: rgba(255,255,255,0.6);
-    font-size: 11px;
+
+.hotbar-slot .icon { font-size: 28px; }
+.hotbar-slot .count { 
+    position: absolute; 
+    bottom: 2px; 
+    right: 4px; 
+    font-size: 10px; 
+    color: #ccc; 
+    font-weight: bold;
 }
 
-/* --- MODALES CORREGIDOS --- */
-#modal-pedido, #modal-fabricacion, #modal-tienda {
-    display: none; /* Ocultos por defecto */
+/* Estilos para la Tienda de Animales */
+#modal-tienda-animales {
+    display: none;
     position: absolute;
     top: 50%;
     left: 50%;
@@ -238,79 +68,4 @@
     box-shadow: 0 0 20px rgba(0,0,0,0.8);
     width: 320px;
 }
-#modal-backpack button {
-    padding: 10px 20px;
-    font-size: 16px;
-    cursor: pointer;
-    border: none;
-    border-radius: 5px;
-    font-weight: bold;
-    margin: 5px;
-}
-#modal-pedido h2, #modal-fabricacion h2, #modal-tienda h2 { 
-    margin-top: 0; color: #f1c40f; 
-}
-#modal-pedido p, #modal-fabricacion p, #modal-tienda p { 
-    font-size: 16px; margin: 10px 0; 
-}
-#modal-pedido button, #modal-fabricacion button, #modal-tienda button {
-    padding: 10px 20px;
-    font-size: 16px;
-    cursor: pointer;
-    border: none;
-    border-radius: 5px;
-    font-weight: bold;
-    margin: 5px;
-}
-.btn-entregar { background: #2ecc71; color: white; }
-.btn-cerrar { background: #e74c3c; color: white; }
-.btn-comprar { background: #3498db; color: white; }
-
-.shop-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 10px 0;
-    padding: 8px;
-    background: rgba(255,255,255,0.05);
-    border-radius: 5px;
-}
-
-/* --- BOTÓN DE CERRAR MODAL --- */
-.close-btn {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    font-size: 24px;
-    cursor: pointer;
-    color: #e74c3c;
-    background: none;
-    border: none;
-    font-weight: bold;
-}
-.close-btn:hover { color: #c0392b; }
-
-@media (max-width: 600px) {
-    #top-bar {
-        left: 8px;
-        right: 8px;
-        transform: none;
-        justify-content: space-around;
-        gap: 8px;
-        padding: 10px 8px;
-        font-size: 13px;
-    }
-    #npc-panel { top: 64px; }
-    #inventory {
-        bottom: 8px;
-        gap: 4px;
-        padding: 5px;
-    }
-    .hotbar-slot {
-        width: min(16vw, 64px);
-        height: min(16vw, 64px);
-        flex-basis: min(16vw, 64px);
-        font-size: 10px;
-    }
-    .hotbar-slot-icon { font-size: 20px; }
-}
+#modal-tienda-animales h2 { margin-top: 0; color: #f1c40f; }

@@ -3,66 +3,53 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelPlow - Frutas y Fundición</title>
+    <title>PixelPlow - Animales</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <canvas id="gameCanvas"></canvas>
 
+    <!-- Barra Superior (HUD) -->
     <div id="top-bar">
-        <div id="energy-bar" class="hud-item">⚡ Energía: <span id="txt-energy">1000 / 1000</span></div>
-        <div class="hud-item">💰 Monedas: <span id="txt-money">100</span></div>
-        <div class="hud-item">🪙 POW: <span id="txt-pow">0</span></div>
+        <div id="energy-bar">
+            <span>⚡</span>
+            <span id="txt-energy">1000 / 1000</span>
+        </div>
+        <div class="currency">
+            <span>💰</span>
+            <span id="txt-money">100</span>
+        </div>
+        <div class="currency">
+            <span>🪙</span>
+            <span id="txt-pow">0</span>
+        </div>
     </div>
 
+    <!-- Panel Derecho -->
     <div id="building-panel">
-        <div class="building-icon" onclick="window.abrirMochila()">
-            <span>🎒</span>
-            <span class="label">Mochila</span>
-        </div>
         <div class="building-icon" onclick="abrirTienda()">
             <span>🏪</span>
             <span class="label">Semillas</span>
+        </div>
+        <div class="building-icon" onclick="abrirTiendaAnimales()">
+            <span>🐔</span>
+            <span class="label">Animales</span>
         </div>
         <div class="building-icon" onclick="abrirMercadoP2P()">
             <span>🤝</span>
             <span class="label">Mercado P2P</span>
         </div>
-    </div>
-
-    <div id="modal-backpack" role="dialog" aria-modal="true" aria-labelledby="backpack-title">
-        <h2 id="backpack-title">🎒 Mochila</h2>
-        <h3>Herramientas, semillas y estaciones</h3>
-        <div id="backpack-equipment-list" class="backpack-equipment-list"></div>
-        <h3>Recursos</h3>
-        <div class="backpack-grid">
-            <div class="backpack-item">🌲 Madera <span id="txt-wood">0</span></div>
-            <div class="backpack-item">🪨 Carbón <span id="txt-charcoal">0</span></div>
-            <div class="backpack-item">⛏️ Metal <span id="txt-metal">0</span></div>
-            <div class="backpack-item">⚫ Hierro <span id="txt-iron">0</span></div>
-            <div class="backpack-item">🟤 Cobre <span id="txt-copper">0</span></div>
-            <div class="backpack-item">🟡 Oro <span id="txt-gold">0</span></div>
-            <div class="backpack-item">🔩 Lingote de metal <span id="txt-ingot-metal">0</span></div>
-            <div class="backpack-item">⚙️ Lingote de hierro <span id="txt-ingot-iron">0</span></div>
-            <div class="backpack-item">🔔 Lingote de cobre <span id="txt-ingot-copper">0</span></div>
-            <div class="backpack-item">🏆 Lingote de oro <span id="txt-ingot-gold">0</span></div>
-            <div class="backpack-item">🍎 Manzanas <span id="txt-apple">0</span></div>
-            <div class="backpack-item">🍌 Bananos <span id="txt-banana">0</span></div>
-            <div class="backpack-item">🫐 Arándanos <span id="txt-blueberry">0</span></div>
-            <div class="backpack-item">🥥 Cocos <span id="txt-coconut">0</span></div>
-            <div class="backpack-item">🍯 Miel <span id="txt-honey">0</span></div>
-            <div class="backpack-item">🌾 Trigo <span id="txt-wheat">0</span></div>
-            <div class="backpack-item">🥕 Zanahorias <span id="txt-carrot">0</span></div>
-            <div class="backpack-item">🍞 Pan <span id="txt-bread">0</span></div>
-            <div class="backpack-item">🪵 Tablas <span id="txt-planks">0</span></div>
+        <div class="building-icon" onclick="abrirMochila()">
+            <span>🎒</span>
+            <span class="label">Mochila</span>
         </div>
-        <div class="backpack-level">⭐ Nivel <span id="txt-level">1</span> · <span id="txt-xp">0</span>/10 XP</div>
-        <button class="btn-cerrar" onclick="window.cerrarMochila()">Cerrar</button>
     </div>
 
+    <!-- NPCs -->
     <div id="npc-panel"></div>
 
+    <!-- Modales -->
     <div id="modal-pedido">
         <h2 id="modal-npc-name">Granjero</h2>
         <p id="modal-npc-text">Quiero 2 Trigo</p>
@@ -80,7 +67,6 @@
 
     <div id="modal-tienda">
         <h2>🏪 Tienda de Semillas</h2>
-        <p>Compra semillas para seguir plantando.</p>
         <div class="shop-item">
             <span>Semilla de Trigo 🌾 (10 monedas)</span>
             <button class="btn-comprar" onclick="comprarSemilla('trigo')">Comprar</button>
@@ -92,12 +78,38 @@
         <button class="btn-cerrar" onclick="cerrarTienda()">Cerrar</button>
     </div>
 
-    <div id="inventory" aria-label="Hotbar">
-        <button class="hotbar-slot" id="hotbar-slot-1" data-slot="0" type="button" aria-label="Espacio 1 vacío"></button>
-        <button class="hotbar-slot" id="hotbar-slot-2" data-slot="1" type="button" aria-label="Espacio 2 vacío"></button>
-        <button class="hotbar-slot" id="hotbar-slot-3" data-slot="2" type="button" aria-label="Espacio 3 vacío"></button>
-        <button class="hotbar-slot" id="hotbar-slot-4" data-slot="3" type="button" aria-label="Espacio 4 vacío"></button>
-        <button class="hotbar-slot" id="hotbar-slot-5" data-slot="4" type="button" aria-label="Espacio 5 vacío"></button>
+    <!-- Modal Tienda de Animales -->
+    <div id="modal-tienda-animales">
+        <h2>🐔 Tienda de Animales</h2>
+        <div class="shop-item">
+            <span>Gallina 🐔 (50 monedas) - Produce 🥚</span>
+            <button class="btn-comprar" onclick="comprarAnimal('gallina')">Comprar</button>
+        </div>
+        <div class="shop-item">
+            <span>Vaca 🐄 (100 monedas) - Produce 🥛</span>
+            <button class="btn-comprar" onclick="comprarAnimal('vaca')">Comprar</button>
+        </div>
+        <div class="shop-item">
+            <span>Cerdo 🐖 (150 monedas) - Produce 🥩</span>
+            <button class="btn-comprar" onclick="comprarAnimal('cerdo')">Comprar</button>
+        </div>
+        <button class="btn-cerrar" onclick="cerrarTiendaAnimales()">Cerrar</button>
+    </div>
+
+    <!-- Modal Mochila -->
+    <div id="modal-backpack">
+        <h2>🎒 Mochila</h2>
+        <div id="backpack-equipment-list"></div>
+        <button class="btn-cerrar" onclick="cerrarMochila()">Cerrar</button>
+    </div>
+
+    <!-- Hotbar (5 espacios) -->
+    <div id="inventory">
+        <div class="hotbar-slot" id="hotbar-slot-1" onclick="seleccionarSlot(0)"></div>
+        <div class="hotbar-slot" id="hotbar-slot-2" onclick="seleccionarSlot(1)"></div>
+        <div class="hotbar-slot" id="hotbar-slot-3" onclick="seleccionarSlot(2)"></div>
+        <div class="hotbar-slot" id="hotbar-slot-4" onclick="seleccionarSlot(3)"></div>
+        <div class="hotbar-slot" id="hotbar-slot-5" onclick="seleccionarSlot(4)"></div>
     </div>
 
     <script type="module" src="game.js"></script>
