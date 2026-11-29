@@ -346,6 +346,8 @@ let arbolesFrutalesVacios = {};
 let panalesVacios = {};
 // Trabajos en curso de cada estación (horno, parrillera, mesa, fundición, molino), por posición de la casilla.
 let trabajosEstaciones = {};
+// Productos terminados que esperan a que el jugador los recoja (clave = casilla).
+let productosListosEstaciones = {};
 // Hasta qué momento está encendida cada parrilla (clave = casilla). Se enciende con 1 carbón + 1 aceite.
 let combustibleEstaciones = {};
 const DURACION_COMBUSTIBLE = 1800000; // 30 minutos
@@ -567,6 +569,7 @@ function guardarProgresoLocal() {
             arbolesFrutalesVacios,
             panalesVacios,
             trabajosEstaciones,
+            productosListosEstaciones,
             combustibleEstaciones,
             misionesProgreso,
             personajePedido,
@@ -680,6 +683,13 @@ function cargarProgresoLocal() {
             trabajo && typeof trabajo.nombre === 'string' && typeof trabajo.icono === 'string' &&
             typeof trabajo.estacion === 'string' && Number.isFinite(trabajo.fin) &&
             trabajo.salida && typeof trabajo.salida === 'object'
+        ));
+    }
+
+    if (progreso.productosListosEstaciones && typeof progreso.productosListosEstaciones === 'object') {
+        productosListosEstaciones = Object.fromEntries(Object.entries(progreso.productosListosEstaciones).filter(([, p]) =>
+            p && typeof p.nombre === 'string' && typeof p.icono === 'string' && typeof p.estacion === 'string' &&
+            typeof p.tipo === 'string' && p.salida && typeof p.salida === 'object'
         ));
     }
 
@@ -1021,9 +1031,13 @@ function renderizarEstacion() {
         contenedor.appendChild(opcion);
     });
 
+    const listoRecoger = productosListosEstaciones[llaveEstacion()];
     const trabajo = trabajosEstaciones[llaveEstacion()];
     const textoStock = document.getElementById('modal-fab-stock');
-    if (trabajo) {
+    document.getElementById('btn-recoger-fab').style.display = listoRecoger ? 'inline-block' : 'none';
+    if (listoRecoger) {
+        textoStock.innerText = `¡Listo para recoger: ${listoRecoger.icono} ${listoRecoger.nombre}! Pulsa Recoger.`;
+    } else if (trabajo) {
         textoStock.innerText = `En proceso: ${trabajo.icono} ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`;
     } else if (seleccionada) {
         const stock = Object.keys(seleccionada.ingredientes)
@@ -1060,6 +1074,10 @@ function fabricar() {
     const receta = RECETAS_ESTACION[tipo].find(item => item.id === idReceta);
     if (!receta) return;
 
+    if (productosListosEstaciones[llave]) {
+        notificar(`Primero recoge ${productosListosEstaciones[llave].nombre} de la estación.`);
+        return;
+    }
     const trabajo = trabajosEstaciones[llave];
     if (trabajo) {
         notificar(`Esta estación está ocupada con ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`);
@@ -1105,6 +1123,27 @@ function fabricar() {
     renderizarEstacion();
 }
 
+// Pasa al inventario el producto que estaba listo en una estación. Lo llama el botón Recoger.
+function recogerProducto(llave) {
+    const listo = productosListosEstaciones[llave];
+    if (!listo) return;
+    Object.entries(listo.salida).forEach(([id, cantidad]) => {
+        estado[id] = (estado[id] || 0) + cantidad;
+    });
+    delete productosListosEstaciones[llave];
+    registrarMision(listo.tipo === 'parrilla' ? 'cocinar' : 'fabricar');
+    if (listo.receta) registrarRecetaCocinada(listo.receta);
+    notificar(`Recogiste ${listo.nombre} de tu ${listo.estacion}.`);
+    renderizarEstacion();
+    actualizarUI();
+}
+
+function recogerDesdeFab() {
+    if (!fabricacionSeleccionada) return;
+    recogerProducto(llaveEstacion());
+}
+window.recogerDesdeFab = recogerDesdeFab;
+
 // Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
 function registrarRecetaCocinada(idReceta) {
     const receta = RECETAS_COCINA.find(item => item.id === idReceta);
@@ -1131,12 +1170,18 @@ function procesarTrabajos() {
     const ahora = Date.now();
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
         if (ahora < trabajo.fin) return;
-        Object.entries(trabajo.salida).forEach(([id, cantidad]) => {
-            estado[id] = (estado[id] || 0) + cantidad;
-        });
-        delete trabajosEstaciones[llave]; registrarMision(trabajo.tipo === 'parrilla' ? 'cocinar' : 'fabricar');
-        if (trabajo.receta) registrarRecetaCocinada(trabajo.receta);
-        notificar(`¡${trabajo.nombre} listo en tu ${trabajo.estacion}!`);
+        // El producto queda esperando en la estación hasta que el jugador lo recoja.
+        productosListosEstaciones[llave] = {
+            tipo: trabajo.tipo,
+            receta: trabajo.receta,
+            nombre: trabajo.nombre,
+            icono: trabajo.icono,
+            salida: trabajo.salida,
+            estacion: trabajo.estacion
+        };
+        delete trabajosEstaciones[llave];
+        notificar(`¡${trabajo.nombre} listo en tu ${trabajo.estacion}! Ve a recogerlo.`);
+        if (fabricacionSeleccionada) renderizarEstacion();
         actualizarUI();
     });
 }
@@ -1228,6 +1273,11 @@ function dibujarTemporizadores() {
         const x = offsetX + col * TAMANO_CUADRO;
         const y = offsetY + fila * TAMANO_CUADRO;
         dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion);
+    });
+
+    Object.keys(productosListosEstaciones).forEach(llave => {
+        const [fila, col] = llave.split('-').map(Number);
+        dibujarEtiquetaTexto(offsetX + col * TAMANO_CUADRO, offsetY + fila * TAMANO_CUADRO, '✔ Listo', '#2e7d32');
     });
 }
 
@@ -2306,6 +2356,7 @@ function manejarAccion(e) {
                         if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
                         if (combustibleEstaciones[llaveVieja]) { combustibleEstaciones[llaveNueva] = combustibleEstaciones[llaveVieja]; delete combustibleEstaciones[llaveVieja]; }
                         if (trabajosEstaciones[llaveVieja]) { trabajosEstaciones[llaveNueva] = trabajosEstaciones[llaveVieja]; delete trabajosEstaciones[llaveVieja]; }
+                        if (productosListosEstaciones[llaveVieja]) { productosListosEstaciones[llaveNueva] = productosListosEstaciones[llaveVieja]; delete productosListosEstaciones[llaveVieja]; }
                         if (arbolesFrutalesVacios[llaveVieja]) { arbolesFrutalesVacios[llaveNueva] = arbolesFrutalesVacios[llaveVieja]; delete arbolesFrutalesVacios[llaveVieja]; }
                         objetoMoviendose = null;
                     } else { notificar("Solo puedes mover a pasto vacío."); }
