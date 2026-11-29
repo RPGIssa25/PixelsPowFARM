@@ -2103,7 +2103,17 @@ function dibujar() {
                 else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
-                else if (tipo === 90) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🧑‍🌾", x + 20, y + 20); }
+                else if (tipo === 90) {
+                    ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                    ctx.fillText("🧑‍🌾", x + 20, y + 20);
+                    // Signo rojo: el personaje tiene hambre o sed en 50 o menos y necesita algo.
+                    if (estado.hambre <= 50 || estado.sed <= 50) {
+                        ctx.fillStyle = "#e53935";
+                        ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial";
+                        ctx.fillText("?", x + 33, y + 8);
+                    }
+                }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 80 || tipo === 81) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tipo === 80 ? "🍯" : "🪹", x + 20, y + 20); }
                 else if (tipo >= 55 && tipo <= 58) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText({ 55: "🧀", 56: "🫒", 57: "🥤", 58: "🫙" }[tipo], x + 20, y + 20); }
