@@ -3,9 +3,11 @@
         nombre: "Molino",
         icono: "🌾",
         recetas: [
-            { id: "comidaGallina", nombre: "Comida de Gallina", icono: "🌾", ingredientes: { trigo: 2, maiz: 1 }, precio: 30 },
-            { id: "comidaCerdo", nombre: "Comida de Cerdo", icono: "🌽", ingredientes: { trigo: 2, zanahoria: 2 }, precio: 40 },
-            { id: "comidaVaca", nombre: "Comida de Vaca", icono: "🍎", ingredientes: { trigo: 3, maiz: 1, manzana: 1 }, precio: 60 }
+            { id: "harina", nombre: "Harina", icono: "🥣", ingredientes: { trigo: 2 }, duracionMinutos: 10 },
+            { id: "azucar", nombre: "Azúcar", icono: "🍬", ingredientes: { canaAzucar: 2 }, duracionMinutos: 15 },
+            { id: "comidaGallina", nombre: "Comida de Gallina", icono: "🌾", ingredientes: { trigo: 2, maiz: 1 }, precio: 30, duracionMinutos: 15 },
+            { id: "comidaCerdo", nombre: "Comida de Cerdo", icono: "🌽", ingredientes: { trigo: 2, zanahoria: 2 }, precio: 40, duracionMinutos: 20 },
+            { id: "comidaVaca", nombre: "Comida de Vaca", icono: "🍎", ingredientes: { trigo: 3, maiz: 1, manzana: 1 }, precio: 60, duracionMinutos: 25 }
         ]
     },
     // Definimos los productos que se fabrican en el molino

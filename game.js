@@ -96,6 +96,8 @@ let estado = {
     comidaGallina: 0,
     comidaCerdo: 0,
     comidaVaca: 0,
+    harina: 0,
+    azucar: 0,
     maiz: 0,
     huevo: 0,
     leche: 0,
@@ -202,6 +204,8 @@ const recursosMochila = [
     { nombre: 'Comida de Vaca', icono: ESTACIONES.comidas.comidaVaca.icono, id: 'txt-comida-vaca', estado: 'comidaVaca' },
     { nombre: 'Maíz', icono: '🌽', id: 'txt-maiz', estado: 'maiz' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
+    { nombre: 'Harina', icono: '🥣', id: 'txt-harina', estado: 'harina' },
+    { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
     { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
 ];
 Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
@@ -758,7 +762,7 @@ const TITULOS_ESTACION = {
     fundicion: 'Horno de Fundición',
     molino: 'Molino'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 const RECETAS_ESTACION = {
@@ -775,13 +779,13 @@ const RECETAS_ESTACION = {
         { id: 'ingoteCobre', nombre: 'Lingote de Cobre', icono: '🔔', ingredientes: { cobre: 3 }, salida: { ingoteCobre: 1 }, duracion: 30 * MINUTO },
         { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', ingredientes: { oro: 3 }, salida: { ingoteOro: 1 }, duracion: 30 * MINUTO }
     ],
-    molino: ESTACIONES.molino.recetas.map((receta, indice) => ({
+    molino: ESTACIONES.molino.recetas.map(receta => ({
         id: receta.id,
         nombre: receta.nombre,
         icono: receta.icono,
         ingredientes: receta.ingredientes,
         salida: { [receta.id]: 1 },
-        duracion: [15, 20, 25][indice] * MINUTO
+        duracion: receta.duracionMinutos * MINUTO
     })),
     parrilla: RECETAS_COCINA.map(receta => ({
         id: receta.id,
