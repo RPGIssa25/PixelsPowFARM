@@ -65,12 +65,8 @@ let objetoMoviendose = null;
 let cultivosRegados = {};
 
 // --- VARIABLES DE LA MINA ---
-// 60 = Mina de Metal (activa), 61 = Mina de Metal (inactiva)
-// Tiempo que tarda el carrito en volver a salir (15 segundos)
 const TIEMPO_RECARGA_MINA = 15000; 
 let tiemposMina = {}; 
-// Guardamos si el carrito está dentro o fuera visualmente (0 = fuera, 1 = dentro)
-let animacionCarrito = {};
 
 let pedidosActivos = [];
 let pedidoSeleccionado = null;
@@ -230,17 +226,27 @@ function abrirMercadoP2P() {
 }
 
 function seleccionarHerramienta(herramienta) {
+    // Si la herramienta ya está seleccionada, la desequipamos (Toggle)
+    if (herramientaSeleccionada === herramienta) {
+        document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
+        herramientaSeleccionada = null;
+        canvas.style.cursor = "crosshair";
+        return;
+    }
+
+    // Si es una herramienta nueva, la equipamos
     document.querySelectorAll('.inv-item').forEach(el => el.classList.remove('selected'));
     document.getElementById('tool-' + herramienta).classList.add('selected');
     herramientaSeleccionada = herramienta;
     
+    // Cambiar el cursor según la herramienta
     if (herramienta === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
     else if (herramienta === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
     else if (herramienta === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
     else if (herramienta === 'pico') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">⛏️</text></svg>') 20 20, auto";
     else canvas.style.cursor = "crosshair";
 
-    if (herramienta !== 'mover' && objetoMoviendose) {
+    if (objetoMoviendose) {
         objetoMoviendose = null;
     }
 }
@@ -258,14 +264,12 @@ function dibujar() {
         for (let c = 0; c < COLUMNAS; c++) {
             let llave = f + "-" + c;
             
-            // Lógica de reaparición de tocones
             if (mapa[f][c] === 3 && tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
                 mapa[f][c] = 2; 
                 delete tiemposTocon[llave];
             }
-            // Lógica de reactivación de minas
             if (mapa[f][c] === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= TIEMPO_RECARGA_MINA) {
-                mapa[f][c] = 60; // Volver a activa
+                mapa[f][c] = 60;
                 delete tiemposMina[llave];
             }
         }
@@ -292,7 +296,7 @@ function dibujar() {
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
                 else if (tipo >= 50 && tipo <= 53) ctx.fillStyle = "#8d6e63";
-                else if (tipo === 60 || tipo === 61) ctx.fillStyle = "#7f8c8d"; // Color gris piedra para mina
+                else if (tipo === 60 || tipo === 61) ctx.fillStyle = "#7f8c8d";
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -314,31 +318,24 @@ function dibujar() {
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
                 
-                // --- DIBUJO DE LA MINA Y CARRITO ---
                 else if (tipo === 60 || tipo === 61) {
-                    // Dibujar entrada de la mina (un arco oscuro)
                     ctx.fillStyle = "#2c3e50";
                     ctx.beginPath(); ctx.arc(x + 20, y + 30, 12, Math.PI, 0); ctx.fill();
                     
-                    // Animación del carrito
                     let carritoPos = 0;
                     if (tipo === 61) {
-                        // Si está inactiva, el carrito se está metiendo
                         let tiempoPasado = Date.now() - tiemposMina[llave];
-                        carritoPos = Math.min(20, (tiempoPasado / 1000) * 10); // Se mueve 10px por segundo hacia adentro
+                        carritoPos = Math.min(20, (tiempoPasado / 1000) * 10);
                     } else {
-                        // Si está activa, el carrito está afuera
                         carritoPos = 0;
                     }
 
-                    // Dibujar el carrito (un cuadrado marrón con ruedas)
                     ctx.fillStyle = "#d35400";
                     ctx.fillRect(x + 10 + carritoPos, y + 15, 15, 10);
                     ctx.fillStyle = "#000";
                     ctx.beginPath(); ctx.arc(x + 12 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.arc(x + 23 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
                 }
-                // ----------------------------------
 
                 else if (tipo === 10 || tipo === 20) {
                     let regado = cultivosRegados[llave];
@@ -455,12 +452,12 @@ canvas.addEventListener('mousedown', (e) => {
         }
 
         if (e.button === 0 && herramientaSeleccionada === "pico") {
-            if (tipoActual === 60) { // Mina activa
-                mapa[fila][col] = 61; // Se vuelve inactiva
-                tiemposMina[llave] = Date.now(); // Empezar el tiempo de recarga
+            if (tipoActual === 60) {
+                mapa[fila][col] = 61; 
+                tiemposMina[llave] = Date.now(); 
                 estado.metal += 1; ganarXP(2); actualizarUI();
             } else if (tipoActual === 61) {
-                // Si ya está inactiva, no hacemos nada (el carrito está dentro)
+                // Inactiva
             } else {
                 alert("Usa el pico en una mina.");
             }
@@ -491,7 +488,7 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- EXPANSIÓN (Añadimos la mina de metal) ---
+        // --- EXPANSIÓN ---
         if (e.button === 0 && tipoActual === 77) {
             if (estado.nivel < 2) { alert("Necesitas Nivel 2."); return; }
             if (estado.madera < 20) { alert("Necesitas 20 Madera."); return; }
@@ -504,15 +501,12 @@ canvas.addEventListener('mousedown', (e) => {
                         if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) mapa[f][c] = 0;
                     }
                 }
-                mapa[expansionFila][expansionCol - 1] = 1; // Parcela
-                mapa[expansionFila + 1][expansionCol] = 1; // Parcela
-                mapa[expansionFila + 1][expansionCol + 1] = 2; // Árbol
-                mapa[expansionFila][expansionCol + 1] = 2; // Árbol
-                
-                // ¡AQUÍ APARECE LA MINA DE METAL!
+                mapa[expansionFila][expansionCol - 1] = 1;
+                mapa[expansionFila + 1][expansionCol] = 1;
+                mapa[expansionFila + 1][expansionCol + 1] = 2;
+                mapa[expansionFila][expansionCol + 1] = 2;
                 mapa[expansionFila + 2][expansionCol] = 60; 
-                
-                mapa[expansionFila][expansionCol] = 0; // Quitar el botón de expandir
+                mapa[expansionFila][expansionCol] = 0;
                 
                 actualizarUI(); alert("¡Granja expandida! Has encontrado una Mina de Metal.");
             }
