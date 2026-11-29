@@ -21,6 +21,26 @@ function notificar(mensaje) {
     setTimeout(() => aviso.remove(), 4000);
 }
 
+// Pregunta de sí o no dentro del juego. Devuelve true si el jugador acepta y false si cancela.
+function preguntar(mensaje) {
+    return new Promise(resolver => {
+        const modal = document.getElementById('modal-confirmacion');
+        const botonAceptar = document.getElementById('confirmacion-aceptar');
+        const botonCancelar = document.getElementById('confirmacion-cancelar');
+        document.getElementById('confirmacion-texto').textContent = mensaje;
+
+        const responder = (respuesta) => {
+            modal.style.display = 'none';
+            botonAceptar.onclick = null;
+            botonCancelar.onclick = null;
+            resolver(respuesta);
+        };
+        botonAceptar.onclick = () => responder(true);
+        botonCancelar.onclick = () => responder(false);
+        modal.style.display = 'block';
+    });
+}
+
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
@@ -548,7 +568,7 @@ function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
     return true;
 }
 
-function intentarExpandirGranja() {
+async function intentarExpandirGranja() {
     const exp = EXPANSIONES[expansionActual];
     const zona = zonasExpansion[expansionActual];
     if (!exp || !zona) {
@@ -560,7 +580,14 @@ function intentarExpandirGranja() {
     if (estado.madera < exp.madera) { notificar("Necesitas " + exp.madera + " Madera."); return; }
     if (estado.dinero < exp.monedas) { notificar("Necesitas " + exp.monedas + " Monedas."); return; }
 
-    if (!confirm(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`)) return;
+    const aceptada = await preguntar(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`);
+    if (!aceptada) return;
+
+    // Revisa de nuevo: mientras se decidía, pudo cambiar el inventario.
+    if (estado.nivel < exp.nivel || estado.madera < exp.madera || estado.dinero < exp.monedas) {
+        notificar("Ya no tienes los recursos necesarios para expandir.");
+        return;
+    }
     if (!desbloquearZonaExpansion(mapa, zona, exp.recompensas)) {
         notificar("No hay espacio suficiente para las recompensas de esta expansión.");
         return;

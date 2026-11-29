@@ -560,3 +560,41 @@
     from { transform: translateX(20px); opacity: 0; }
     to { transform: none; opacity: 1; }
 }
+
+/* Pregunta de confirmación del juego (reemplaza el cuadro del navegador) */
+#modal-confirmacion {
+    display: none;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 300;
+    width: min(320px, calc(100vw - 32px));
+    box-sizing: border-box;
+    padding: 20px;
+    border: 4px solid #f1c40f;
+    border-radius: 10px;
+    background: #2c3e50;
+    color: white;
+    text-align: center;
+}
+
+#modal-confirmacion h2 {
+    margin-top: 0;
+    color: #f1c40f;
+}
+
+#modal-confirmacion p {
+    margin: 10px 0 16px;
+    font-size: 16px;
+}
+
+#modal-confirmacion button {
+    margin: 5px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
