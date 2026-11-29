@@ -1,3 +1,5 @@
+import { costoReceta } from './costos.js';
+
 // Recetas de cocina (parrillera).
 // Todos los ingredientes son productos que la granja ya produce hoy.
 // nivelRequerido: nivel de cuenta mínimo para cocinar el platillo y para que los NPC lo pidan.
@@ -129,6 +131,9 @@ export const RECETAS_COCINA = [
     { id: 'secretoAceitunasQueso', nombre: 'Aceitunas con queso', icono: '🫒', nivelRequerido: 6, secreta: true, ingredientes: { aceituna: 2, queso: 2 }, precio: 600 },
     { id: 'secretoTrioGranja', nombre: 'Trío de la granja', icono: '🌟', nivelRequerido: 9, secreta: true, ingredientes: { carne: 1, maiz: 1, calabaza: 1, tomate: 1, cebolla: 1 }, precio: 950 }
 ];
+
+// El precio nunca queda por debajo de 1.3 veces el costo de sus ingredientes (así no se pierde dinero al venderlo ni al entregarlo).
+RECETAS_COCINA.forEach(receta => { receta.precio = Math.max(receta.precio, Math.round(costoReceta(receta) * 1.3)); });
 
 // Cuántos platillos pide un NPC según la dificultad de la receta.
 export function cantidadPedidoPlato(receta) {

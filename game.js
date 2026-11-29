@@ -822,7 +822,7 @@ function abrirModal(pedido) {
         RECETAS_COCINA.find(receta => receta.id === pedido.tipo)?.nombre ||
         tiposDePedido.find(tipo => tipo.id === pedido.tipo)?.nombre ||
         pedido.tipo;
-    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${nombreProducto} ${pedido.icono}`;
+    document.getElementById('modal-npc-text').innerText = `Quiero ${pedido.cantidad} ${nombreProducto} ${pedido.icono}\n💰 Paga ${pedido.recompensa} monedas`;
     document.getElementById('modal-pedido').style.display = 'block';
 }
 
