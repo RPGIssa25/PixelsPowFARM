@@ -135,6 +135,7 @@ let estado = {
     pedidosEntregados: 0,
     hambre: 100,
     sed: 100,
+    personajePideAgua: false,
     ultimaNecesidades: 0,
     pozos: 1,
     vasoLleno: 0
@@ -1449,8 +1450,10 @@ function asegurarPersonaje() {
     }
 }
 
-// Hambre y sed bajan poco a poco. La energía sube mientras ninguna esté en cero,
-// y baja si hambre y sed están ambas en 50 o menos.
+// Hambre y sed bajan poco a poco. La energía sube solo si hambre y sed están por encima de 50.
+// Si una de las dos llega a 50 o menos, la energía baja lento; si las dos llegan a 50 o menos, baja rápido.
+const ENERGIA_BAJA_LENTA = 5;    // puntos por paso de 30 s con una necesidad en 50 o menos
+const ENERGIA_BAJA_RAPIDA = 20;  // puntos por paso de 30 s con hambre y sed en 50 o menos (~25 min de 1000 a cero)
 // Se calcula por pasos de 30 segundos desde la última vez, así también avanza con el juego cerrado.
 function actualizarNecesidades() {
     const ahora = Date.now();
@@ -1461,13 +1464,21 @@ function actualizarNecesidades() {
         pasos++;
         estado.hambre = Math.max(0, estado.hambre - 0.1);   // 1 punto cada 5 minutos
         estado.sed = Math.max(0, estado.sed - 0.125);       // 1 punto cada 4 minutos
-        if (estado.hambre <= 50 && estado.sed <= 50) {
-            estado.energia = Math.max(0, estado.energia - 1);   // baja 1 punto cada 30 segundos
-        } else if (estado.hambre > 0 && estado.sed > 0 && estado.energia < estado.energiaMaxima) {
+        const hambreBaja = estado.hambre <= 50;
+        const sedBaja = estado.sed <= 50;
+        if (hambreBaja && sedBaja) {
+            estado.energia = Math.max(0, estado.energia - ENERGIA_BAJA_RAPIDA);
+        } else if (hambreBaja || sedBaja) {
+            estado.energia = Math.max(0, estado.energia - ENERGIA_BAJA_LENTA);
+        } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
-        if (!personajePedido && estado.hambre < 60) {
+        // El personaje pide comida con hambre en 50 o menos, y agua con sed en 50 o menos.
+        if (!personajePedido && hambreBaja) {
             personajePedido = pedirPlatoAleatorio();
+        }
+        if (sedBaja) {
+            estado.personajePideAgua = true;
         }
     }
     if (pasos > 0) {
@@ -1483,8 +1494,11 @@ function renderizarPersonaje() {
     document.getElementById('personaje-estado').textContent =
         `🍖 Hambre: ${hambre}/100 · 💧 Sed: ${sed}/100 · ⚡ Energía: ${energia}/${estado.energiaMaxima}`;
     document.getElementById('personaje-vaso').textContent = `Vaso con agua: ${estado.vasoLleno > 0 ? 'sí' : 'no'}`;
-    document.getElementById('personaje-pedido').textContent = personajePedido
-        ? `Quiere comer: ${personajePedido.icono} ${personajePedido.producto}`
+    const pedidos = [];
+    if (personajePedido) pedidos.push(`Quiere comer: ${personajePedido.icono} ${personajePedido.producto}`);
+    if (estado.personajePideAgua) pedidos.push('Quiere agua: 💧');
+    document.getElementById('personaje-pedido').textContent = pedidos.length > 0
+        ? pedidos.join(' · ')
         : 'No te está pidiendo nada por ahora.';
 }
 
@@ -1523,6 +1537,7 @@ function darDeBeber() {
     }
     estado.vasoLleno -= 1;
     estado.sed = Math.min(100, estado.sed + 40 * (1 + sumaEfectoNFT('sed')));
+    estado.personajePideAgua = false;
     notificar('¡El personaje bebió agua!');
     actualizarUI();
     renderizarPersonaje();
