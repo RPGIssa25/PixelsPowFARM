@@ -1449,7 +1449,8 @@ function asegurarPersonaje() {
     }
 }
 
-// Hambre y sed bajan poco a poco. La energía sube mientras ninguna esté en cero.
+// Hambre y sed bajan poco a poco. La energía sube mientras ninguna esté en cero,
+// y baja si hambre y sed están ambas en 50 o menos.
 // Se calcula por pasos de 30 segundos desde la última vez, así también avanza con el juego cerrado.
 function actualizarNecesidades() {
     const ahora = Date.now();
@@ -1460,7 +1461,9 @@ function actualizarNecesidades() {
         pasos++;
         estado.hambre = Math.max(0, estado.hambre - 0.1);   // 1 punto cada 5 minutos
         estado.sed = Math.max(0, estado.sed - 0.125);       // 1 punto cada 4 minutos
-        if (estado.hambre > 0 && estado.sed > 0 && estado.energia < estado.energiaMaxima) {
+        if (estado.hambre <= 50 && estado.sed <= 50) {
+            estado.energia = Math.max(0, estado.energia - 1);   // baja 1 punto cada 30 segundos
+        } else if (estado.hambre > 0 && estado.sed > 0 && estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
         if (!personajePedido && estado.hambre < 60) {
