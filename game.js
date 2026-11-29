@@ -55,11 +55,14 @@ const expansionFila = 4;
 const expansionCol = 13;
 mapa[expansionFila][expansionCol] = 77;
 
-const tiempoCrecimiento = { trigo: 10000, zanahoria: 15000, arbol: 15000 }; // Tiempos ajustados para que se vea el contador
+const tiempoCrecimiento = { trigo: 10000, zanahoria: 15000, arbol: 15000 };
 let tiemposPlantado = {};
 let tiemposTocon = {};
 let herramientaSeleccionada = "parcela";
 let objetoMoviendose = null;
+
+// --- SISTEMA DE AGUA ---
+let cultivosRegados = {}; // Guarda si un cultivo ya fue regado
 
 let pedidosActivos = [];
 let pedidoSeleccionado = null;
@@ -129,7 +132,6 @@ function entregarPedido() {
     if (puedeEntregar) {
         estado.dinero += pedidoSeleccionado.recompensa;
         ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
-        alert(`¡Pedido entregado! Ganaste ${pedidoSeleccionado.recompensa} monedas.`);
         pedidosActivos = pedidosActivos.filter(p => p.id !== pedidoSeleccionado.id);
         pedidosActivos.push(generarPedido());
         cerrarModal();
@@ -184,7 +186,7 @@ function fabricar() {
         if (estado.trigo >= 2) { estado.trigo -= 2; estado.pan += 1; exito = true; } 
         else { alert("Necesitas 2 Trigo."); }
     } else if (tipo === 'parrilla') {
-        if (estado.zanahoria >= 1 && estado.madera >= 1) { estado.zanahoria -= 1; estado.madera -= 1; exito = true; alert("¡Has asado una carne!"); } 
+        if (estado.zanahoria >= 1 && estado.madera >= 1) { estado.zanahoria -= 1; estado.madera -= 1; exito = true; } 
         else { alert("Necesitas 1 Zanahoria y 1 Madera."); }
     } else if (tipo === 'mesa') {
         if (estado.madera >= 3) { estado.madera -= 3; estado.tablas += 1; exito = true; } 
@@ -197,7 +199,6 @@ function fabricar() {
     if (exito) {
         actualizarUI();
         cerrarModalFab();
-        if (tipo !== 'parrilla') alert("¡Fabricación exitosa!");
     }
 }
 
@@ -206,10 +207,10 @@ function cerrarTienda() { document.getElementById('modal-tienda').style.display 
 
 function comprarSemilla(tipo) {
     if (tipo === 'trigo') {
-        if (estado.dinero >= 10) { estado.dinero -= 10; estado.semillasTrigo += 1; actualizarUI(); alert("¡Has comprado 1 semilla de Trigo!"); } 
+        if (estado.dinero >= 10) { estado.dinero -= 10; estado.semillasTrigo += 1; actualizarUI(); } 
         else { alert("Necesitas 10 monedas."); }
     } else if (tipo === 'zanahoria') {
-        if (estado.dinero >= 15) { estado.dinero -= 15; estado.semillasZanahoria += 1; actualizarUI(); alert("¡Has comprado 1 semilla de Zanahoria!"); } 
+        if (estado.dinero >= 15) { estado.dinero -= 15; estado.semillasZanahoria += 1; actualizarUI(); } 
         else { alert("Necesitas 15 monedas."); }
     }
 }
@@ -264,10 +265,8 @@ function dibujar() {
             if (esElMoviendose) ctx.globalAlpha = 0.5;
 
             if (tipo === 88) {
-                ctx.fillStyle = "#3498db";
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-                ctx.strokeStyle = "rgba(255,255,255,0.2)";
-                ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 30, y + 20); ctx.stroke();
+                ctx.fillStyle = "#3498db"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.moveTo(x + 10, y + 20); ctx.lineTo(x + 30, y + 20); ctx.stroke();
             } else if (tipo === 77) {
                 ctx.fillStyle = "#d4b483"; ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
                 ctx.strokeStyle = "#8b5a2b"; ctx.strokeRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -297,40 +296,47 @@ function dibujar() {
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
                 else if (tipo === 10 || tipo === 20) {
-                    // Dibujar el cultivo creciendo
-                    let progreso = calcularProgreso(f, c, tipo === 10 ? "trigo" : "zanahoria");
-                    ctx.fillStyle = tipo === 10 ? "#a5d6a7" : "#81c784"; 
-                    ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
-                    
-                    // DIBUJAR EL CONTADOR DE TIEMPO
                     let llave = f + "-" + c;
-                    if (tiemposPlantado[llave]) {
-                        let transcurrido = Date.now() - tiemposPlantado[llave];
-                        let total = tipo === 10 ? tiempoCrecimiento.trigo : tiempoCrecimiento.zanahoria;
-                        let restante = Math.max(0, Math.ceil((total - transcurrido) / 1000)); // Segundos restantes
+                    let regado = cultivosRegados[llave];
+                    
+                    if (!regado) {
+                        // Cultivo sin regar (grisáceo)
+                        ctx.fillStyle = "#9e9e9e"; 
+                        ctx.fillRect(x + 10, y + 10, 20, 20);
+                        ctx.fillStyle = "#fff"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                        ctx.fillText("💧", x + 20, y + 20);
+                    } else {
+                        // Cultivo regado (verde, con contador)
+                        let progreso = calcularProgreso(f, c, tipo === 10 ? "trigo" : "zanahoria");
+                        ctx.fillStyle = tipo === 10 ? "#a5d6a7" : "#81c784"; 
+                        ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
                         
-                        ctx.fillStyle = "rgba(0,0,0,0.7)";
-                        ctx.fillRect(x + 5, y + 5, 30, 12); // Fondo del contador
-                        ctx.fillStyle = "#fff";
-                        ctx.font = "bold 10px Arial";
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "middle";
-                        ctx.fillText(restante + "s", x + 20, y + 11);
+                        if (tiemposPlantado[llave]) {
+                            let transcurrido = Date.now() - tiemposPlantado[llave];
+                            let total = tipo === 10 ? tiempoCrecimiento.trigo : tiempoCrecimiento.zanahoria;
+                            let restante = Math.max(0, Math.ceil((total - transcurrido) / 1000));
+                            
+                            // Si ya llegó a 0, convertir a listo
+                            if (restante === 0) {
+                                mapa[f][c] = (tipo === 10) ? 11 : 21;
+                            } else {
+                                ctx.fillStyle = "rgba(0,0,0,0.7)";
+                                ctx.fillRect(x + 5, y + 5, 30, 12);
+                                ctx.fillStyle = "#fff"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                                ctx.fillText(restante + "s", x + 20, y + 11);
+                            }
+                        }
                     }
                 }
                 else if (tipo === 11) { 
-                    // Trigo listo
                     ctx.fillStyle = "#f1c40f"; ctx.fillRect(x + 10, y + 10, 20, 20); 
                     ctx.fillStyle = "#e67e22"; ctx.fillRect(x + 15, y + 15, 10, 10); 
-                    // Icono de Listo
                     ctx.fillStyle = "#2ecc71"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.fillText("¡Listo!", x + 20, y + 5);
                 }
                 else if (tipo === 21) { 
-                    // Zanahoria lista
                     ctx.fillStyle = "#e67e22"; ctx.beginPath(); ctx.arc(x + 20, y + 20, 10, 0, Math.PI * 2); ctx.fill(); 
                     ctx.fillStyle = "#2e7d32"; ctx.fillRect(x + 18, y + 8, 4, 8); 
-                    // Icono de Listo
                     ctx.fillStyle = "#2ecc71"; ctx.font = "bold 12px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                     ctx.fillText("¡Listo!", x + 20, y + 5);
                 }
@@ -373,6 +379,7 @@ canvas.addEventListener('mousedown', (e) => {
 
     if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
         let tipoActual = mapa[fila][col];
+        let llave = fila + "-" + col;
 
         // --- MODO MOVER ---
         if (herramientaSeleccionada === "mover") {
@@ -398,6 +405,10 @@ canvas.addEventListener('mousedown', (e) => {
                             tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja];
                             delete tiemposTocon[llaveVieja];
                         }
+                        if (cultivosRegados[llaveVieja]) {
+                            cultivosRegados[llaveNueva] = true;
+                            delete cultivosRegados[llaveVieja];
+                        }
                         objetoMoviendose = null;
                     } else { alert("Solo puedes mover a pasto vacío."); }
                 }
@@ -408,30 +419,36 @@ canvas.addEventListener('mousedown', (e) => {
         // --- HERRAMIENTAS ---
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
-                mapa[fila][col] = 3; tiemposTocon[fila + "-" + col] = Date.now();
+                mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 estado.madera += 10; ganarXP(1); actualizarUI();
             } else { alert("Usa el hacha en un árbol."); }
             return;
         }
 
         if (e.button === 0 && herramientaSeleccionada === "regadera") {
-            if (tipoActual === 10 || tipoActual === 20) {
-                let llave = fila + "-" + col;
-                if (tiemposPlantado[llave]) {
-                    tiemposPlantado[llave] -= 3000; // Resta 3 segundos
-                    alert("¡Has regado el cultivo! Crecerá más rápido.");
-                }
-            } else { alert("Usa la regadera en un cultivo que esté creciendo."); }
+            if ((tipoActual === 10 || tipoActual === 20) && !cultivosRegados[llave]) {
+                cultivosRegados[llave] = true;
+                tiemposPlantado[llave] = Date.now(); // El tiempo empieza AHORA
+                actualizarUI();
+            } else if (cultivosRegados[llave]) {
+                // Ya está regado, no hacer nada
+            } else {
+                // Si no es un cultivo, no hacer nada
+            }
             return;
         }
 
         if (e.button === 0 && herramientaSeleccionada === "tijera") {
             if (tipoActual === 11) { // Trigo listo
-                mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
+                mapa[fila][col] = 1; estado.trigo += 1; 
+                delete tiemposPlantado[llave]; delete cultivosRegados[llave]; 
+                ganarXP(2); actualizarUI();
             } else if (tipoActual === 21) { // Zanahoria lista
-                mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[fila + "-" + col]; ganarXP(2); actualizarUI();
+                mapa[fila][col] = 1; estado.zanahoria += 1; 
+                delete tiemposPlantado[llave]; delete cultivosRegados[llave]; 
+                ganarXP(2); actualizarUI();
             } else {
-                alert("Usa la tijera en un cultivo que ya esté listo (mira el '¡Listo!').");
+                // Si no está listo, no hacer nada
             }
             return;
         }
@@ -491,11 +508,11 @@ canvas.addEventListener('mousedown', (e) => {
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; actualizarUI(); }
             else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; actualizarUI(); }
             else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) {
-                mapa[fila][col] = 10; tiemposPlantado[fila + "-" + col] = Date.now();
+                mapa[fila][col] = 10; 
                 estado.semillasTrigo--; ganarXP(1); actualizarUI();
             }
             else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) {
-                mapa[fila][col] = 20; tiemposPlantado[fila + "-" + col] = Date.now();
+                mapa[fila][col] = 20; 
                 estado.semillasZanahoria--; ganarXP(1); actualizarUI();
             }
         } 
