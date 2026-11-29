@@ -1666,10 +1666,15 @@ function calcularProgreso(f, c, tipo) {
     return Math.min(transcurrido / CULTIVOS[tipo].tiempo, 1);
 }
 
+// Experiencia necesaria para pasar del nivel actual al siguiente. Cada nivel cuesta más que el anterior.
+function xpParaSubirNivel(nivel) {
+    return 25 * nivel * nivel + 25 * nivel;
+}
+
 function ganarXP(cantidad) {
     estado.xp += cantidad;
-    if (estado.xp >= 10) {
-        estado.xp -= 10;
+    while (estado.xp >= xpParaSubirNivel(estado.nivel)) {
+        estado.xp -= xpParaSubirNivel(estado.nivel);
         estado.nivel++;
         notificar("¡Has subido al Nivel " + estado.nivel + "!");
     }
@@ -1737,7 +1742,9 @@ function actualizarPerfilUI() {
     if (!nivel || !xp || !progreso) return;
 
     nivel.textContent = estado.nivel;
-    xp.textContent = `${estado.xp} / 10 XP`;
+    const necesaria = xpParaSubirNivel(estado.nivel);
+    xp.textContent = `${estado.xp} / ${necesaria} XP`;
+    progreso.max = necesaria;
     progreso.value = estado.xp;
 }
 
