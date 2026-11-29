@@ -10,6 +10,7 @@ let estado = {
     dinero: 100,
     madera: 0,
     carbon: 0,
+    metal: 0,
     parcelas: 4,
     semillasTrigo: 5,
     semillasZanahoria: 3,
@@ -61,8 +62,15 @@ let tiemposTocon = {};
 let herramientaSeleccionada = "parcela";
 let objetoMoviendose = null;
 
-// --- SISTEMA DE AGUA ---
-let cultivosRegados = {}; // Guarda si un cultivo ya fue regado
+let cultivosRegados = {};
+
+// --- VARIABLES DE LA MINA ---
+// 60 = Mina de Metal (activa), 61 = Mina de Metal (inactiva)
+// Tiempo que tarda el carrito en volver a salir (15 segundos)
+const TIEMPO_RECARGA_MINA = 15000; 
+let tiemposMina = {}; 
+// Guardamos si el carrito está dentro o fuera visualmente (0 = fuera, 1 = dentro)
+let animacionCarrito = {};
 
 let pedidosActivos = [];
 let pedidoSeleccionado = null;
@@ -72,11 +80,12 @@ const tiposDePedido = [
     { id: 'zanahoria', nombre: 'Zanahoria', icono: '🥕', cantidad: 1, recompensa: 25 },
     { id: 'madera', nombre: 'Madera', icono: '🌲', cantidad: 10, recompensa: 50 },
     { id: 'pan', nombre: 'Pan', icono: '🍞', cantidad: 1, recompensa: 40 },
-    { id: 'tablas', nombre: 'Tablas', icono: '🪵', cantidad: 1, recompensa: 35 }
+    { id: 'tablas', nombre: 'Tablas', icono: '🪵', cantidad: 1, recompensa: 35 },
+    { id: 'metal', nombre: 'Metal', icono: '⛏️', cantidad: 2, recompensa: 60 }
 ];
 
-const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero"];
-const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴"];
+const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero"];
+const carasNPC = ["👨‍🌾", "🧑‍🍳", "👩‍🌾", "🧑‍🦱", "👴", "🧑‍🚒"];
 
 function generarPedido() {
     const tipoAleatorio = tiposDePedido[Math.floor(Math.random() * tiposDePedido.length)];
@@ -128,6 +137,7 @@ function entregarPedido() {
     else if (tipo === 'madera' && estado.madera >= cantidadPedida) { estado.madera -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'pan' && estado.pan >= cantidadPedida) { estado.pan -= cantidadPedida; puedeEntregar = true; }
     else if (tipo === 'tablas' && estado.tablas >= cantidadPedida) { estado.tablas -= cantidadPedida; puedeEntregar = true; }
+    else if (tipo === 'metal' && estado.metal >= cantidadPedida) { estado.metal -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
         estado.dinero += pedidoSeleccionado.recompensa;
@@ -227,6 +237,7 @@ function seleccionarHerramienta(herramienta) {
     if (herramienta === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
     else if (herramienta === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
     else if (herramienta === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
+    else if (herramienta === 'pico') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">⛏️</text></svg>') 20 20, auto";
     else canvas.style.cursor = "crosshair";
 
     if (herramienta !== 'mover' && objetoMoviendose) {
@@ -245,12 +256,17 @@ function dibujar() {
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
-            if (mapa[f][c] === 3) {
-                let llave = f + "-" + c;
-                if (tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
-                    mapa[f][c] = 2; 
-                    delete tiemposTocon[llave];
-                }
+            let llave = f + "-" + c;
+            
+            // Lógica de reaparición de tocones
+            if (mapa[f][c] === 3 && tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
+                mapa[f][c] = 2; 
+                delete tiemposTocon[llave];
+            }
+            // Lógica de reactivación de minas
+            if (mapa[f][c] === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= TIEMPO_RECARGA_MINA) {
+                mapa[f][c] = 60; // Volver a activa
+                delete tiemposMina[llave];
             }
         }
     }
@@ -260,6 +276,7 @@ function dibujar() {
             let x = offsetX + (c * TAMANO_CUADRO);
             let y = offsetY + (f * TAMANO_CUADRO);
             let tipo = mapa[f][c];
+            let llave = f + "-" + c;
 
             let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
             if (esElMoviendose) ctx.globalAlpha = 0.5;
@@ -275,6 +292,7 @@ function dibujar() {
             } else {
                 if (tipo === 1 || tipo >= 10) ctx.fillStyle = "#6d4c41";
                 else if (tipo >= 50 && tipo <= 53) ctx.fillStyle = "#8d6e63";
+                else if (tipo === 60 || tipo === 61) ctx.fillStyle = "#7f8c8d"; // Color gris piedra para mina
                 else ctx.fillStyle = (f + c) % 2 === 0 ? "#8bc34a" : "#7cb342";
                 
                 ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
@@ -295,18 +313,40 @@ function dibujar() {
                 else if (tipo === 51) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍖", x + 20, y + 20); }
                 else if (tipo === 52) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪚", x + 20, y + 20); }
                 else if (tipo === 53) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🏭", x + 20, y + 20); }
-                else if (tipo === 10 || tipo === 20) {
-                    let llave = f + "-" + c;
-                    let regado = cultivosRegados[llave];
+                
+                // --- DIBUJO DE LA MINA Y CARRITO ---
+                else if (tipo === 60 || tipo === 61) {
+                    // Dibujar entrada de la mina (un arco oscuro)
+                    ctx.fillStyle = "#2c3e50";
+                    ctx.beginPath(); ctx.arc(x + 20, y + 30, 12, Math.PI, 0); ctx.fill();
                     
+                    // Animación del carrito
+                    let carritoPos = 0;
+                    if (tipo === 61) {
+                        // Si está inactiva, el carrito se está metiendo
+                        let tiempoPasado = Date.now() - tiemposMina[llave];
+                        carritoPos = Math.min(20, (tiempoPasado / 1000) * 10); // Se mueve 10px por segundo hacia adentro
+                    } else {
+                        // Si está activa, el carrito está afuera
+                        carritoPos = 0;
+                    }
+
+                    // Dibujar el carrito (un cuadrado marrón con ruedas)
+                    ctx.fillStyle = "#d35400";
+                    ctx.fillRect(x + 10 + carritoPos, y + 15, 15, 10);
+                    ctx.fillStyle = "#000";
+                    ctx.beginPath(); ctx.arc(x + 12 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(x + 23 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
+                }
+                // ----------------------------------
+
+                else if (tipo === 10 || tipo === 20) {
+                    let regado = cultivosRegados[llave];
                     if (!regado) {
-                        // Cultivo sin regar (grisáceo)
-                        ctx.fillStyle = "#9e9e9e"; 
-                        ctx.fillRect(x + 10, y + 10, 20, 20);
+                        ctx.fillStyle = "#9e9e9e"; ctx.fillRect(x + 10, y + 10, 20, 20);
                         ctx.fillStyle = "#fff"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                         ctx.fillText("💧", x + 20, y + 20);
                     } else {
-                        // Cultivo regado (verde, con contador)
                         let progreso = calcularProgreso(f, c, tipo === 10 ? "trigo" : "zanahoria");
                         ctx.fillStyle = tipo === 10 ? "#a5d6a7" : "#81c784"; 
                         ctx.fillRect(x + 10, y + 10, 20, 20 * progreso);
@@ -315,13 +355,10 @@ function dibujar() {
                             let transcurrido = Date.now() - tiemposPlantado[llave];
                             let total = tipo === 10 ? tiempoCrecimiento.trigo : tiempoCrecimiento.zanahoria;
                             let restante = Math.max(0, Math.ceil((total - transcurrido) / 1000));
-                            
-                            // Si ya llegó a 0, convertir a listo
                             if (restante === 0) {
                                 mapa[f][c] = (tipo === 10) ? 11 : 21;
                             } else {
-                                ctx.fillStyle = "rgba(0,0,0,0.7)";
-                                ctx.fillRect(x + 5, y + 5, 30, 12);
+                                ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(x + 5, y + 5, 30, 12);
                                 ctx.fillStyle = "#fff"; ctx.font = "bold 10px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                                 ctx.fillText(restante + "s", x + 20, y + 11);
                             }
@@ -385,7 +422,7 @@ canvas.addEventListener('mousedown', (e) => {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53].includes(tipoActual)) {
+                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 60, 61].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { alert("Ese objeto no se puede mover."); }
                 } else {
@@ -397,18 +434,10 @@ canvas.addEventListener('mousedown', (e) => {
                         
                         let llaveVieja = objetoMoviendose.fila + "-" + objetoMoviendose.col;
                         let llaveNueva = fila + "-" + col;
-                        if (tiemposPlantado[llaveVieja]) {
-                            tiemposPlantado[llaveNueva] = tiemposPlantado[llaveVieja];
-                            delete tiemposPlantado[llaveVieja];
-                        }
-                        if (tiemposTocon[llaveVieja]) {
-                            tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja];
-                            delete tiemposTocon[llaveVieja];
-                        }
-                        if (cultivosRegados[llaveVieja]) {
-                            cultivosRegados[llaveNueva] = true;
-                            delete cultivosRegados[llaveVieja];
-                        }
+                        if (tiemposPlantado[llaveVieja]) { tiemposPlantado[llaveNueva] = tiemposPlantado[llaveVieja]; delete tiemposPlantado[llaveVieja]; }
+                        if (tiemposTocon[llaveVieja]) { tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja]; delete tiemposTocon[llaveVieja]; }
+                        if (cultivosRegados[llaveVieja]) { cultivosRegados[llaveNueva] = true; delete cultivosRegados[llaveVieja]; }
+                        if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
                         objetoMoviendose = null;
                     } else { alert("Solo puedes mover a pasto vacío."); }
                 }
@@ -425,31 +454,31 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
+        if (e.button === 0 && herramientaSeleccionada === "pico") {
+            if (tipoActual === 60) { // Mina activa
+                mapa[fila][col] = 61; // Se vuelve inactiva
+                tiemposMina[llave] = Date.now(); // Empezar el tiempo de recarga
+                estado.metal += 1; ganarXP(2); actualizarUI();
+            } else if (tipoActual === 61) {
+                // Si ya está inactiva, no hacemos nada (el carrito está dentro)
+            } else {
+                alert("Usa el pico en una mina.");
+            }
+            return;
+        }
+
         if (e.button === 0 && herramientaSeleccionada === "regadera") {
             if ((tipoActual === 10 || tipoActual === 20) && !cultivosRegados[llave]) {
                 cultivosRegados[llave] = true;
-                tiemposPlantado[llave] = Date.now(); // El tiempo empieza AHORA
+                tiemposPlantado[llave] = Date.now(); 
                 actualizarUI();
-            } else if (cultivosRegados[llave]) {
-                // Ya está regado, no hacer nada
-            } else {
-                // Si no es un cultivo, no hacer nada
             }
             return;
         }
 
         if (e.button === 0 && herramientaSeleccionada === "tijera") {
-            if (tipoActual === 11) { // Trigo listo
-                mapa[fila][col] = 1; estado.trigo += 1; 
-                delete tiemposPlantado[llave]; delete cultivosRegados[llave]; 
-                ganarXP(2); actualizarUI();
-            } else if (tipoActual === 21) { // Zanahoria lista
-                mapa[fila][col] = 1; estado.zanahoria += 1; 
-                delete tiemposPlantado[llave]; delete cultivosRegados[llave]; 
-                ganarXP(2); actualizarUI();
-            } else {
-                // Si no está listo, no hacer nada
-            }
+            if (tipoActual === 11) { mapa[fila][col] = 1; estado.trigo += 1; delete tiemposPlantado[llave]; delete cultivosRegados[llave]; ganarXP(2); actualizarUI(); }
+            else if (tipoActual === 21) { mapa[fila][col] = 1; estado.zanahoria += 1; delete tiemposPlantado[llave]; delete cultivosRegados[llave]; ganarXP(2); actualizarUI(); }
             return;
         }
 
@@ -462,23 +491,30 @@ canvas.addEventListener('mousedown', (e) => {
             return;
         }
 
-        // --- EXPANSIÓN ---
+        // --- EXPANSIÓN (Añadimos la mina de metal) ---
         if (e.button === 0 && tipoActual === 77) {
             if (estado.nivel < 2) { alert("Necesitas Nivel 2."); return; }
             if (estado.madera < 20) { alert("Necesitas 20 Madera."); return; }
             if (estado.dinero < 10) { alert("Necesitas 10 Monedas."); return; }
 
-            if (confirm("¿Gastar 20 de Madera y 10 Monedas?")) {
+            if (confirm("¿Gastar 20 de Madera y 10 Monedas para expandir?")) {
                 estado.madera -= 20; estado.dinero -= 10;
                 for (let f = expansionFila - 1; f <= expansionFila + 2; f++) {
                     for (let c = expansionCol - 1; c <= expansionCol + 2; c++) {
                         if (f >= 0 && f < FILAS && c >= 0 && c < COLUMNAS) mapa[f][c] = 0;
                     }
                 }
-                mapa[expansionFila][expansionCol - 1] = 1; mapa[expansionFila + 1][expansionCol] = 1; 
-                mapa[expansionFila + 1][expansionCol + 1] = 2; mapa[expansionFila][expansionCol + 1] = 2; 
-                mapa[expansionFila][expansionCol] = 0;
-                actualizarUI(); alert("¡Granja expandida!");
+                mapa[expansionFila][expansionCol - 1] = 1; // Parcela
+                mapa[expansionFila + 1][expansionCol] = 1; // Parcela
+                mapa[expansionFila + 1][expansionCol + 1] = 2; // Árbol
+                mapa[expansionFila][expansionCol + 1] = 2; // Árbol
+                
+                // ¡AQUÍ APARECE LA MINA DE METAL!
+                mapa[expansionFila + 2][expansionCol] = 60; 
+                
+                mapa[expansionFila][expansionCol] = 0; // Quitar el botón de expandir
+                
+                actualizarUI(); alert("¡Granja expandida! Has encontrado una Mina de Metal.");
             }
             return;
         }
@@ -486,13 +522,14 @@ canvas.addEventListener('mousedown', (e) => {
         // --- COLOCAR OBJETOS Y PLANTAR ---
         if (e.button === 0) {
             if (tipoActual === 99) { 
-                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0) {
+                if (estado.trigo > 0 || estado.zanahoria > 0 || estado.pan > 0 || estado.tablas > 0 || estado.carbon > 0 || estado.metal > 0) {
                     let ganancia = 0;
                     if (estado.trigo > 0) { ganancia += estado.trigo * 15; estado.trigo = 0; }
                     if (estado.zanahoria > 0) { ganancia += estado.zanahoria * 25; estado.zanahoria = 0; }
                     if (estado.pan > 0) { ganancia += estado.pan * 40; estado.pan = 0; }
                     if (estado.tablas > 0) { ganancia += estado.tablas * 35; estado.tablas = 0; }
                     if (estado.carbon > 0) { ganancia += estado.carbon * 30; estado.carbon = 0; }
+                    if (estado.metal > 0) { ganancia += estado.metal * 50; estado.metal = 0; }
                     estado.dinero += ganancia;
                     alert("¡Has vendido todo! Ganaste " + ganancia + " monedas.");
                     actualizarUI();
@@ -500,21 +537,13 @@ canvas.addEventListener('mousedown', (e) => {
                 return;
             }
 
-            if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) {
-                mapa[fila][col] = 1; estado.parcelas--; actualizarUI();
-            } 
+            if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; actualizarUI(); } 
             else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; actualizarUI(); }
             else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; actualizarUI(); }
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; actualizarUI(); }
             else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; actualizarUI(); }
-            else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) {
-                mapa[fila][col] = 10; 
-                estado.semillasTrigo--; ganarXP(1); actualizarUI();
-            }
-            else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) {
-                mapa[fila][col] = 20; 
-                estado.semillasZanahoria--; ganarXP(1); actualizarUI();
-            }
+            else if (herramientaSeleccionada === "trigo" && estado.semillasTrigo > 0 && tipoActual === 1) { mapa[fila][col] = 10; estado.semillasTrigo--; ganarXP(1); actualizarUI(); }
+            else if (herramientaSeleccionada === "zanahoria" && estado.semillasZanahoria > 0 && tipoActual === 1) { mapa[fila][col] = 20; estado.semillasZanahoria--; ganarXP(1); actualizarUI(); }
         } 
     }
 });
@@ -525,6 +554,7 @@ function actualizarUI() {
     document.getElementById('txt-money').innerText = estado.dinero;
     document.getElementById('txt-wood').innerText = estado.madera;
     document.getElementById('txt-charcoal').innerText = estado.carbon;
+    document.getElementById('txt-metal').innerText = estado.metal;
     document.getElementById('txt-parcelas').innerText = estado.parcelas;
     document.getElementById('txt-wheat').innerText = estado.trigo;
     document.getElementById('txt-carrot').innerText = estado.zanahoria;
