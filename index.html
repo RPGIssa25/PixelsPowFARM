@@ -142,6 +142,13 @@
         <button id="confirmacion-cancelar" class="btn-cerrar" type="button">Cancelar</button>
     </div>
 
+    <!-- Controles de cámara: acercar, alejar y volver al centro -->
+    <div id="controles-camara">
+        <button type="button" onclick="cambiarZoom(1.2)" aria-label="Acercar" title="Acercar">➕</button>
+        <button type="button" onclick="cambiarZoom(1 / 1.2)" aria-label="Alejar" title="Alejar">➖</button>
+        <button type="button" onclick="centrarCamara()" aria-label="Centrar" title="Centrar">🎯</button>
+    </div>
+
     <!-- Notificaciones del juego -->
     <div id="notificaciones" aria-live="polite"></div>
 

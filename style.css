@@ -598,3 +598,25 @@
     font-weight: bold;
     cursor: pointer;
 }
+
+/* Controles de cámara (acercar, alejar, centrar) */
+#controles-camara {
+    position: fixed;
+    left: 16px;
+    bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 50;
+}
+
+#controles-camara button {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    border: 2px solid #f1c40f;
+    border-radius: 8px;
+    background: #2c3e50;
+    color: white;
+    cursor: pointer;
+}

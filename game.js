@@ -1247,8 +1247,10 @@ function seleccionarHerramienta(indiceEspacio) {
 }
 
 function dibujar() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = "#2980b9"; 
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(camara.zoom, 0, 0, camara.zoom, camara.x, camara.y);
 
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
@@ -1589,10 +1591,8 @@ function calcularExtra(nivelHabilidad) {
     return Math.random() < (nivelHabilidad / 100) * 0.5;
 }
 
-canvas.addEventListener('mousedown', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+function manejarAccion(e) {
+    const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
@@ -1892,7 +1892,70 @@ canvas.addEventListener('mousedown', (e) => {
             }
         } 
     }
+}
+
+// Cámara: se acerca y aleja con la rueda o con los botones, y se mueve arrastrando con el mouse.
+// Un clic corto sigue haciendo la acción de siempre; solo se considera arrastre si el mouse se mueve.
+const camara = { zoom: 1, x: 0, y: 0 };
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 2.5;
+
+// Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
+function coordenadasMapa(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: (clientX - rect.left - camara.x) / camara.zoom,
+        y: (clientY - rect.top - camara.y) / camara.zoom
+    };
+}
+
+function cambiarZoom(factor, centroX = canvas.width / 2, centroY = canvas.height / 2) {
+    const nuevo = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, camara.zoom * factor));
+    const proporcion = nuevo / camara.zoom;
+    camara.x = centroX - (centroX - camara.x) * proporcion;
+    camara.y = centroY - (centroY - camara.y) * proporcion;
+    camara.zoom = nuevo;
+}
+
+function centrarCamara() {
+    camara.zoom = 1;
+    camara.x = 0;
+    camara.y = 0;
+}
+
+let arrastre = null;
+
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) {
+        manejarAccion(e);
+        return;
+    }
+    arrastre = { x: e.clientX, y: e.clientY, camaraX: camara.x, camaraY: camara.y, movido: false };
 });
+
+window.addEventListener('mousemove', (e) => {
+    if (!arrastre) return;
+    const dx = e.clientX - arrastre.x;
+    const dy = e.clientY - arrastre.y;
+    if (!arrastre.movido && Math.hypot(dx, dy) > 6) arrastre.movido = true;
+    if (arrastre.movido) {
+        camara.x = arrastre.camaraX + dx;
+        camara.y = arrastre.camaraY + dy;
+    }
+});
+
+window.addEventListener('mouseup', (e) => {
+    if (!arrastre) return;
+    const terminado = arrastre;
+    arrastre = null;
+    if (!terminado.movido && e.button === 0) manejarAccion(e);
+});
+
+canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    cambiarZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - rect.left, e.clientY - rect.top);
+}, { passive: false });
 
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -1947,6 +2010,8 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
+    cambiarZoom,
+    centrarCamara,
     abrirTienda,
     abrirMercadoP2P,
     entregarPedido,
