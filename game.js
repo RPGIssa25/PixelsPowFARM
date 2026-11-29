@@ -107,7 +107,8 @@ let estado = {
     prensas: 0,
     licuadoras: 0,
     conservas: 0,
-    aceite: 0,
+    aceiteMaiz: 0,
+    aceiteOliva: 0,
     aderezo: 0,
     salsa: 0,
     aceituna: 0,
@@ -242,9 +243,10 @@ const recursosMochila = [
     { nombre: 'Mantequilla', icono: '🧈', id: 'txt-mantequilla', estado: 'mantequilla' },
     { nombre: 'Queso', icono: '🧀', id: 'txt-queso', estado: 'queso' },
     { nombre: 'Yogur', icono: '🍶', id: 'txt-yogurt', estado: 'yogurt' },
-    { nombre: 'Aceite', icono: '🫗', id: 'txt-aceite', estado: 'aceite' },
+    { nombre: 'Aceite de maíz', icono: '🫗', id: 'txt-aceite-maiz', estado: 'aceiteMaiz' },
+    { nombre: 'Aceite de oliva', icono: '🫒', id: 'txt-aceite-oliva', estado: 'aceiteOliva' },
     { nombre: 'Aderezo', icono: '🥫', id: 'txt-aderezo', estado: 'aderezo' },
-    { nombre: 'Salsa', icono: '🍅', id: 'txt-salsa', estado: 'salsa' },
+    { nombre: 'Salsa de tomate', icono: '🍅', id: 'txt-salsa', estado: 'salsa' },
     { nombre: 'Aceituna', icono: '🫒', id: 'txt-aceituna', estado: 'aceituna' },
     { nombre: 'Mango', icono: '🥭', id: 'txt-mango', estado: 'mango' },
     { nombre: 'Pollo', icono: '🍗', id: 'txt-pollo', estado: 'pollo' },
@@ -415,7 +417,7 @@ const PEDIDOS_ESPECIALES = [
     { id: 'aceituna', nombre: 'Aceituna', icono: '🫒', cantidad: 4, recompensa: 350 },
     { id: 'cafe', nombre: 'Café', icono: '☕', cantidad: 3, recompensa: 450 },
     { id: 'avena', nombre: 'Avena', icono: '🌾', cantidad: 4, recompensa: 380 },
-    { id: 'aceite', nombre: 'Aceite', icono: '🫗', cantidad: 3, recompensa: 300 },
+    { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', cantidad: 3, recompensa: 300 },
     { id: 'queso', nombre: 'Queso', icono: '🧀', cantidad: 3, recompensa: 360 }
 ];
 
@@ -427,7 +429,7 @@ let contadorPedidos = 0;
 const platillosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
 const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
-const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceite: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
+const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
@@ -439,6 +441,7 @@ const EXPANSION_PARA_PRODUCTO = {
     arandano: 6,
     coco: 8,
     aceituna: 10,
+    aceiteOliva: 10,
     avena: 10,
     cafe: 11,
     mango: 11,
@@ -884,7 +887,7 @@ const TITULOS_ESTACION = {
     licuadora: 'Licuadora',
     conserva: 'Conserva'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceite: 'Aceite', aderezo: 'Aderezo', salsa: 'Salsa', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceiteMaiz: 'Aceite de maíz', aceiteOliva: 'Aceite de oliva', aderezo: 'Aderezo', salsa: 'Salsa de tomate', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 // Recetas de cocina que van en una estación (por defecto, la parrilla).
@@ -934,9 +937,9 @@ const RECETAS_ESTACION = {
     })),
     parrilla: recetasDeEstacion('parrilla'),
     prensa: [
-        { id: 'aceiteMaiz', nombre: 'Aceite de maíz', icono: '🫗', ingredientes: { maiz: 3 }, salida: { aceite: 1 }, duracion: 10 * MINUTO },
-        { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', ingredientes: { aceituna: 2 }, salida: { aceite: 1 }, duracion: 15 * MINUTO },
-        { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', ingredientes: { aceite: 1, oregano: 1 }, salida: { aderezo: 1 }, duracion: 5 * MINUTO },
+        { id: 'aceiteMaiz', nombre: 'Aceite de maíz', icono: '🫗', ingredientes: { maiz: 3 }, salida: { aceiteMaiz: 1 }, duracion: 10 * MINUTO },
+        { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', ingredientes: { aceituna: 2 }, salida: { aceiteOliva: 1 }, duracion: 15 * MINUTO },
+        { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', ingredientes: { aceiteMaiz: 1, oregano: 1 }, salida: { aderezo: 1 }, duracion: 5 * MINUTO },
         { id: 'salsa', nombre: 'Salsa de tomate', icono: '🍅', ingredientes: { tomate: 2, cebolla: 1 }, salida: { salsa: 1 }, duracion: 10 * MINUTO }
     ],
     licuadora: recetasDeEstacion('licuadora'),
@@ -1075,12 +1078,12 @@ function fabricar() {
     }
 
     if (tipo === 'parrilla' && !parrillaEncendida(llave)) {
-        if (estado.carbon < 1 || estado.aceite < 1) {
-            notificar('La parrilla está apagada. Necesitas 1 carbón y 1 aceite para encenderla.');
+        if (estado.carbon < 1 || estado.aceiteMaiz < 1) {
+            notificar('La parrilla está apagada. Necesitas 1 Carbón y 1 Aceite de maíz para encenderla.');
             return;
         }
         estado.carbon -= 1;
-        estado.aceite -= 1;
+        estado.aceiteMaiz -= 1;
         combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE * (1 + sumaEfectoNFT('combustible'));
         notificar('¡Encendiste la parrilla por 30 minutos!');
     }
