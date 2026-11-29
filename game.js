@@ -14,16 +14,16 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const SPRITES_POR_TIPO = {
-    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.45 },
-    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.45 },
-    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.45 },
-    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.45 },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4 },
-    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.45 },
-    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.45 },
-    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.45 },
-    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.45 },
-    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.85 },
+    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.55 },
+    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55 },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55 },
+    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55 },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.5 },
+    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55 },
+    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55 },
+    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55 },
+    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55 },
+    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80 },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95 },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95 },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.15 }
@@ -53,7 +53,8 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
         const alphaAnterior = ctx.globalAlpha;
         ctx.globalAlpha *= alpha;
         const drawY = y + TAMANO_CUADRO - alto - 4;
-        ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, drawY, ancho, alto);
+        // Coordenadas enteras: evita líneas cortadas o borrosas en los bordes del sprite.
+        ctx.drawImage(imagen, Math.round(x + (TAMANO_CUADRO - ancho) / 2), Math.round(drawY), Math.round(ancho), Math.round(alto));
         ctx.globalAlpha = alphaAnterior;
     } else if (fallback) {
         const alphaAnterior = ctx.globalAlpha;
@@ -123,8 +124,21 @@ function preguntar(mensaje) {
     });
 }
 
-canvas.width = window.innerWidth;
-canvas.height = window.innerHeight;
+const DPR = window.devicePixelRatio || 1;
+let anchoVista = window.innerWidth;
+let altoVista = window.innerHeight;
+// El canvas usa píxeles reales del dispositivo para verse nítido; el juego sigue trabajando en píxeles CSS.
+function ajustarCanvas() {
+    anchoVista = window.innerWidth;
+    altoVista = window.innerHeight;
+    canvas.width = Math.round(anchoVista * DPR);
+    canvas.height = Math.round(altoVista * DPR);
+    canvas.style.width = anchoVista + 'px';
+    canvas.style.height = altoVista + 'px';
+}
+ajustarCanvas();
+window.addEventListener('resize', ajustarCanvas);
+
 
 const TAMANO_CUADRO = 64;
 
@@ -1310,8 +1324,8 @@ function dibujarEtiquetaTexto(x, y, texto, colorFondo) {
 function dibujarTemporizadores() {
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
-    const offsetX = (canvas.width - anchoMapa) / 2;
-    const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
+    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
@@ -2079,19 +2093,39 @@ function dibujarAnimalEnMapa(animal, x, y) {
     }
 }
 
+const AGUA = "#2980b9";
+const TIERRA_CULTIVADA = "#6d4c41";
+const COLOR_MINA = "#7f8c8d";
+const COLOR_ORILLA = "#8d6e63";
+
+// Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
+function aplicarTransformacion() {
+    ctx.setTransform(DPR * camara.zoom, 0, 0, DPR * camara.zoom, DPR * camara.x, DPR * camara.y);
+    ctx.imageSmoothingEnabled = false;
+    ctx.mozImageSmoothingEnabled = false;
+    ctx.webkitImageSmoothingEnabled = false;
+    ctx.msImageSmoothingEnabled = false;
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = "#2980b9"; 
+    ctx.fillStyle = AGUA;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(camara.zoom, 0, 0, camara.zoom, camara.x, camara.y);
-    ctx.imageSmoothingEnabled = false;
+    aplicarTransformacion();
 
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
-    const offsetX = (canvas.width - anchoMapa) / 2;
-    const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
+    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
+
+    // Orilla de tierra alrededor de la isla. Tiene más margen arriba para que los edificios altos no floten sobre el agua.
+    ctx.fillStyle = COLOR_ORILLA;
+    ctx.fillRect(offsetX - TAMANO_CUADRO, offsetY - TAMANO_CUADRO * 2, anchoMapa + TAMANO_CUADRO * 2, altoMapa + TAMANO_CUADRO * 3);
+    // Superficie de la isla: un solo color continuo, sin cuadrícula.
+    ctx.fillStyle = coloresCesped[0];
+    ctx.fillRect(offsetX, offsetY, anchoMapa, altoMapa);
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
@@ -2155,20 +2189,23 @@ function dibujar() {
             const tipo = mapa[f][c];
             const llave = `${f}-${c}`;
 
+            // Solo las casillas especiales se pintan encima de la superficie. Se solapan 1 píxel para no dejar rendijas.
             if (tipo === 88) {
-                ctx.fillStyle = "#3498db";
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.fillStyle = AGUA;
+                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
             } else if (tipo === 1 || cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo]) {
-                ctx.fillStyle = "#6d4c41";
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.fillStyle = TIERRA_CULTIVADA;
+                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
             } else if ([60, 61, 62, 63, 64, 65, 66, 68].includes(tipo)) {
-                ctx.fillStyle = "#7f8c8d";
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
-            } else {
-                ctx.fillStyle = coloresCesped[0];
-                ctx.fillRect(x, y, TAMANO_CUADRO, TAMANO_CUADRO);
+                ctx.fillStyle = COLOR_MINA;
+                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
             }
         }
+    }
+
+    if (casillaBajoCursor) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+        ctx.fillRect(offsetX + casillaBajoCursor.c * TAMANO_CUADRO, offsetY + casillaBajoCursor.f * TAMANO_CUADRO, TAMANO_CUADRO, TAMANO_CUADRO);
     }
 
     for (let f = 0; f < FILAS; f++) {
@@ -2508,8 +2545,8 @@ function manejarAccion(e) {
 
     const anchoMapa = COLUMNAS * TAMANO_CUADRO;
     const altoMapa = FILAS * TAMANO_CUADRO;
-    const offsetX = (canvas.width - anchoMapa) / 2;
-    const offsetY = (canvas.height - altoMapa) / 2 + 30;
+    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
+    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
 
     const col = Math.floor((mouseX - offsetX) / TAMANO_CUADRO);
     const fila = Math.floor((mouseY - offsetY) / TAMANO_CUADRO);
@@ -2872,19 +2909,35 @@ function encuadrarGranja() {
     const altoZona = (filaFin - filaInicio) * TAMANO_CUADRO;
     camara.zoom = Math.max(ZOOM_MIN, Math.min(
         ZOOM_MAX,
-        canvas.width * 0.7 / anchoZona,
-        canvas.height * 0.7 / altoZona
+        anchoVista * 0.7 / anchoZona,
+        altoVista * 0.7 / altoZona
     ));
 
-    const origenX = (canvas.width - COLUMNAS * TAMANO_CUADRO) / 2;
-    const origenY = (canvas.height - FILAS * TAMANO_CUADRO) / 2 + 30;
+    const origenX = (anchoVista - COLUMNAS * TAMANO_CUADRO) / 2;
+    const origenY = (altoVista - FILAS * TAMANO_CUADRO) / 2 + 30;
     const centroX = origenX + (colInicio + colFin) * TAMANO_CUADRO / 2;
     const centroY = origenY + (filaInicio + filaFin) * TAMANO_CUADRO / 2;
-    camara.x = canvas.width / 2 - centroX * camara.zoom;
-    camara.y = canvas.height / 2 - centroY * camara.zoom;
+    camara.x = anchoVista / 2 - centroX * camara.zoom;
+    camara.y = altoVista / 2 - centroY * camara.zoom;
 }
 
 encuadrarGranja();
+
+let casillaBajoCursor = null;
+
+// Casilla del mapa bajo el ratón, o null si está fuera de la granja.
+function casillaEnPantalla(clientX, clientY) {
+    const { x, y } = coordenadasMapa(clientX, clientY);
+    const offsetX = Math.round((anchoVista - COLUMNAS * TAMANO_CUADRO) / 2);
+    const offsetY = Math.round((altoVista - FILAS * TAMANO_CUADRO) / 2) + 30;
+    const c = Math.floor((x - offsetX) / TAMANO_CUADRO);
+    const f = Math.floor((y - offsetY) / TAMANO_CUADRO);
+    if (f < 0 || f >= FILAS || c < 0 || c >= COLUMNAS) return null;
+    return { f, c };
+}
+
+canvas.addEventListener('mousemove', (e) => { casillaBajoCursor = casillaEnPantalla(e.clientX, e.clientY); });
+canvas.addEventListener('mouseleave', () => { casillaBajoCursor = null; });
 
 // Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
 function coordenadasMapa(clientX, clientY) {
@@ -2895,7 +2948,7 @@ function coordenadasMapa(clientX, clientY) {
     };
 }
 
-function cambiarZoom(factor, centroX = canvas.width / 2, centroY = canvas.height / 2) {
+function cambiarZoom(factor, centroX = anchoVista / 2, centroY = altoVista / 2) {
     const nuevo = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, camara.zoom * factor));
     const proporcion = nuevo / camara.zoom;
     camara.x = centroX - (centroX - camara.x) * proporcion;

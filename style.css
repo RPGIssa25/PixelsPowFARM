@@ -840,3 +840,7 @@
 .profile-skill-nft {
     color: #ffe08a;
 }
+
+/* NPC de la barra izquierda centrados en su tarjeta */
+.npc-card > img.sprite-ui { display: block; margin: auto; }
+.npc-card > .sprite-ui-fallback { display: flex; align-items: center; justify-content: center; }
