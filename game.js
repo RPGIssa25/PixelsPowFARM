@@ -1484,6 +1484,14 @@ function abrirTienda() {
     const contenedorItems = document.getElementById('tienda-items-container');
     contenedorItems.replaceChildren();
 
+    const encabezado = (texto) => {
+        const h = document.createElement('h3');
+        h.className = 'tienda-seccion';
+        h.textContent = texto;
+        contenedorItems.appendChild(h);
+    };
+
+    encabezado('🌱 Semillas');
     Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
         if (!productoDisponible(tipo)) return;
         const item = document.createElement('div');
@@ -1515,9 +1523,21 @@ function abrirTienda() {
         contenedorItems.appendChild(item);
     });
 
-    const titulo = document.createElement('h3');
-    titulo.textContent = `NFT (prueba: ${PRECIO_NFT_PRUEBA} monedas cada uno)`;
-    contenedorItems.appendChild(titulo);
+    encabezado('🐔 Animales');
+    Object.entries(ANIMALES).forEach(([tipo, animal]) => {
+        const item = document.createElement('div');
+        item.className = 'shop-item';
+        const detalle = document.createElement('span');
+        detalle.textContent = `${animal.icono} ${animal.nombre} (${animal.precio} monedas) · Produce ${animal.iconoProducto}`;
+        const boton = document.createElement('button');
+        boton.className = 'btn-comprar';
+        boton.textContent = 'Comprar';
+        boton.addEventListener('click', () => comprarAnimal(tipo));
+        item.append(detalle, boton);
+        contenedorItems.appendChild(item);
+    });
+
+    encabezado(`💎 NFT (prueba: ${PRECIO_NFT_PRUEBA} monedas cada uno)`);
     NFTS.forEach(nft => {
         const item = document.createElement('div');
         item.className = 'shop-item';
