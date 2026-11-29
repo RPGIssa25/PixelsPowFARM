@@ -6,6 +6,7 @@ import { ANIMALES } from './data/animales.js';
 import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
+import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 
 const canvas = document.getElementById('gameCanvas');
@@ -139,6 +140,7 @@ let estado = {
 };
 // Cada platillo es un producto más del inventario; se inicializa en 0 para que se guarde y se cargue.
 RECETAS_COCINA.forEach(receta => { estado[receta.id] = 0; });
+NFTS.forEach(nft => { estado[`nft_${nft.id}`] = 0; });
 RECETAS_COCINA.forEach(receta => {
     estado[`cocinada_${receta.id}`] = 0;
     if (receta.secreta) estado[`descubierta_${receta.id}`] = 0;
@@ -477,7 +479,7 @@ function generarPedido() {
     let pedido;
 
     const especialesDisponibles = PEDIDOS_ESPECIALES.filter(item => productoDisponible(item.id));
-    if (especialesDisponibles.length > 0 && Math.random() < 0.12) {
+    if (especialesDisponibles.length > 0 && Math.random() < 0.12 + sumaEfectoNFT('especiales')) {
         const item = especialesDisponibles[Math.floor(Math.random() * especialesDisponibles.length)];
         pedido = {
             tipo: item.id,
@@ -843,7 +845,7 @@ function entregarPedido() {
     else if (RECETAS_COCINA.some(receta => receta.id === tipo) && estado[tipo] >= cantidadPedida) { estado[tipo] -= cantidadPedida; puedeEntregar = true; }
 
     if (puedeEntregar) {
-        estado.dinero += pedidoSeleccionado.recompensa;
+        estado.dinero += Math.round(pedidoSeleccionado.recompensa * (1 + sumaEfectoNFT('recompensa')));
         estado.pedidosEntregados = (estado.pedidosEntregados || 0) + 1;
         registrarMision('pedido');
         ganarXP(Math.floor(pedidoSeleccionado.recompensa / 5));
@@ -1068,11 +1070,12 @@ function fabricar() {
         }
         estado.carbon -= 1;
         estado.aceite -= 1;
-        combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE;
+        combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE * (1 + sumaEfectoNFT('combustible'));
         notificar('¡Encendiste la parrilla por 30 minutos!');
     }
 
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
+    const duracionReal = Math.round(receta.duracion * Math.max(0.3, 1 + sumaEfectoNFT('cocina')));
     trabajosEstaciones[llave] = {
         tipo,
         receta: idReceta,
@@ -1080,10 +1083,10 @@ function fabricar() {
         icono: receta.icono,
         salida: receta.salida,
         estacion: TITULOS_ESTACION[tipo],
-        duracion: receta.duracion,
-        fin: Date.now() + receta.duracion
+        duracion: duracionReal,
+        fin: Date.now() + duracionReal
     };
-    notificar(`¡Empezó a preparar ${receta.nombre}! Estará listo en ${formatoTiempo(receta.duracion)}.`);
+    notificar(`¡Empezó a preparar ${receta.nombre}! Estará listo en ${formatoTiempo(duracionReal)}.`);
     actualizarUI();
     renderizarEstacion();
 }
@@ -1201,8 +1204,8 @@ function dibujarTemporizadores() {
         } else if (animal.comida <= 0 || animal.agua <= 0) {
             dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828');
         } else {
-            const restante = definicion.tiempoProduccion - (ahora - animal.tiempoProduccion);
-            dibujarEtiquetaTiempo(x, y, restante, definicion.tiempoProduccion);
+            const restante = tiempoProduccionAnimal(definicion) - (ahora - animal.tiempoProduccion);
+            dibujarEtiquetaTiempo(x, y, restante, tiempoProduccionAnimal(definicion));
         }
     });
 
@@ -1334,12 +1337,30 @@ function refrescarMisionesAbiertas() {
 
 // ---- Energía ----
 // Gasta energía de la cuenta. Si no alcanza, avisa y no deja hacer la acción.
+// Suma los valores de los NFT que el jugador tiene para un tipo de efecto.
+function sumaEfectoNFT(tipo) {
+    return NFTS.filter(nft => estado[`nft_${nft.id}`] > 0 && nft.efecto.tipo === tipo)
+        .reduce((suma, nft) => suma + nft.efecto.valor, 0);
+}
+function factorCrecimiento() { return Math.max(0.25, 1 + sumaEfectoNFT('crecimiento')); }
+function tiempoProduccionAnimal(definicion) { return definicion.tiempoProduccion * Math.max(0.3, 1 + sumaEfectoNFT('animales')); }
+
+// Activa un NFT (modo prueba: la compra real con $POW queda pendiente).
+function activarNFT(id) {
+    const nft = NFTS.find(item => item.id === id);
+    if (!nft) { notificar('No existe ese NFT.'); return; }
+    estado[`nft_${id}`] = 1;
+    if (nft.efecto.tipo === 'pollo') estado.nftPollo = 1;
+    notificar(`¡Tienes el NFT ${nft.nombre}! (modo prueba)`);
+    actualizarUI();
+}
+
 function gastarEnergia(cantidad) {
     if (estado.energia < cantidad) {
         notificar('Te quedaste sin energía. Da de comer al personaje o espera a que se recargue.');
         return false;
     }
-    estado.energia -= cantidad;
+    estado.energia -= cantidad * Math.max(0, 1 + sumaEfectoNFT('gasto_energia'));
     return true;
 }
 
@@ -1383,7 +1404,7 @@ function actualizarNecesidades() {
         estado.hambre = Math.max(0, estado.hambre - 0.1);   // 1 punto cada 5 minutos
         estado.sed = Math.max(0, estado.sed - 0.125);       // 1 punto cada 4 minutos
         if (estado.hambre > 0 && estado.sed > 0 && estado.energia < estado.energiaMaxima) {
-            estado.energia = Math.min(estado.energiaMaxima, estado.energia + 1);   // 1 punto cada 30 segundos
+            estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
         if (!personajePedido && estado.hambre < 60) {
             personajePedido = pedirPlatoAleatorio();
@@ -1441,7 +1462,7 @@ function darDeBeber() {
         return;
     }
     estado.vasoLleno -= 1;
-    estado.sed = Math.min(100, estado.sed + 40);
+    estado.sed = Math.min(100, estado.sed + 40 * (1 + sumaEfectoNFT('sed')));
     notificar('¡El personaje bebió agua!');
     actualizarUI();
     renderizarPersonaje();
@@ -1974,7 +1995,7 @@ function dibujar() {
                         ctx.fillStyle = "#2ecc71";
                         ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
 
-                        const restante = Math.max(0, Math.ceil((cultivo.tiempo - (Date.now() - tiemposPlantado[llave])) / 1000));
+                        const restante = Math.max(0, Math.ceil((cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[llave])) / 1000));
                         if (restante === 0) {
                             mapa[f][c] = cultivosMapa[tipoCultivo].listo;
                         } else {
@@ -1982,7 +2003,7 @@ function dibujar() {
                             ctx.fillRect(x + 5, y + 5, 30, 12);
                             ctx.fillStyle = "#fff";
                             ctx.font = "bold 10px Arial";
-                            ctx.fillText(formatoRestante(cultivo.tiempo - (Date.now() - tiemposPlantado[llave])), x + 20, y + 11);
+                            ctx.fillText(formatoRestante(cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[llave])), x + 20, y + 11);
                         }
                     }
                 }
@@ -2005,7 +2026,7 @@ function dibujar() {
         const definicion = ANIMALES[animal.tipo];
         if (!definicion) return;
 
-        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= definicion.tiempoProduccion && animal.comida > 0 && animal.agua > 0) {
+        if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0 && animal.agua > 0) {
             animal.comida -= 1;
             animal.agua -= 1;
             animal.productoListo = true;
@@ -2037,7 +2058,7 @@ function calcularProgreso(f, c, tipo) {
     let llave = f + "-" + c;
     if (!tiemposPlantado[llave]) return 0;
     let transcurrido = Date.now() - tiemposPlantado[llave];
-    return Math.min(transcurrido / CULTIVOS[tipo].tiempo, 1);
+    return Math.min(transcurrido / (CULTIVOS[tipo].tiempo * factorCrecimiento()), 1);
 }
 
 // Experiencia necesaria para pasar del nivel actual al siguiente. Cada nivel cuesta más que el anterior.
@@ -2046,7 +2067,7 @@ function xpParaSubirNivel(nivel) {
 }
 
 function ganarXP(cantidad) {
-    estado.xp += cantidad;
+    estado.xp += Math.round(cantidad * (1 + sumaEfectoNFT('xp')));
     while (estado.xp >= xpParaSubirNivel(estado.nivel)) {
         estado.xp -= xpParaSubirNivel(estado.nivel);
         estado.nivel++;
@@ -2203,7 +2224,7 @@ function manejarAccion(e) {
                 if (!gastarEnergia(3)) return;
                 mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
-                estado.madera += maderaExtra ? 20 : 10;
+                estado.madera += Math.round((maderaExtra ? 20 : 10) * (1 + sumaEfectoNFT('madera')));
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
@@ -2219,7 +2240,7 @@ function manejarAccion(e) {
                 mapa[fila][col] = 61; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.metal += mineralExtra ? 2 : 1;
+                estado.metal += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
@@ -2228,7 +2249,7 @@ function manejarAccion(e) {
                 mapa[fila][col] = 62; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.hierro += mineralExtra ? 2 : 1;
+                estado.hierro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
@@ -2237,7 +2258,7 @@ function manejarAccion(e) {
                 mapa[fila][col] = 63; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.cobre += mineralExtra ? 2 : 1;
+                estado.cobre += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
@@ -2246,7 +2267,7 @@ function manejarAccion(e) {
                 mapa[fila][col] = 65; 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.oro += mineralExtra ? 2 : 1;
+                estado.oro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
@@ -2283,7 +2304,7 @@ function manejarAccion(e) {
         if (e.button === 0 && herramientaSeleccionada === "cesta") {
             if (animalEnCasilla) {
                 const definicion = ANIMALES[animalEnCasilla.tipo];
-                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= definicion.tiempoProduccion && animalEnCasilla.comida > 0 && animalEnCasilla.agua > 0) {
+                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animalEnCasilla.comida > 0 && animalEnCasilla.agua > 0) {
                     animalEnCasilla.comida -= 1;
                     animalEnCasilla.agua -= 1;
                     animalEnCasilla.productoListo = true;
@@ -2373,7 +2394,7 @@ function manejarAccion(e) {
             if (tipoCultivo) {
                 if (!gastarEnergia(1)) return;
                 mapa[fila][col] = 1;
-                estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo);
+                estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo) + sumaEfectoNFT('cosecha');
                 delete tiemposPlantado[llave];
                 delete cultivosRegados[llave];
                 ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
@@ -2613,7 +2634,8 @@ window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
 
 Object.assign(window, {
-    activarNFTPollo: () => { estado.nftPollo = 1; actualizarUI(); notificar('¡NFT de gallina activado (modo prueba)!'); },
+    activarNFT,
+    activarNFTPollo: () => activarNFT('gallina_dorada'),
     abrirPersonaje,
     cerrarPersonaje,
     darDeComer,
