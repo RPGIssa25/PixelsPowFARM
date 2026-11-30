@@ -613,8 +613,7 @@ function dimensionesAnimal(tipo) {
     return { ancho: 40, alto: 51, offsetY: -4 };
 }
  
-// Los árboles se ajustan proporcionalmente a una caja visual común y comparten punto de apoyo.
- // Así los lienzos distintos no cambian por sí solos el tamaño visible del árbol.
+// Los árboles conservan su escala visual y punto de apoyo; la huella de colisión se mide aparte.
 const ARBOL_ANCHO_RENDER = 96;
 const ARBOL_ALTO_RENDER = TAMANO_CUADRO * 1.55;
 
@@ -814,7 +813,7 @@ function prepararHuellasArboles() {
 
 prepararHuellasArboles();
 
-// Ajusta el tocón por su silueta alfa visible, a una escala similar al tronco del árbol.
+// Ajusta el tamaño visual del tocón sin modificar su PNG ni su punto de apoyo.
 const TOCON_ANCHO_RENDER = 30;
 const TOCON_ALTO_RENDER = 30;
 function actualizarHuellaTocon() {
@@ -3589,8 +3588,7 @@ function moverIndustria(id, px, py) {
     return true;
 }
 
-// La selección usa el cuerpo visual completo de árboles y tocones; su colisión
-// sigue limitada a la caja inferior definida en dimensionesColision().
+// La selección, colocación, movimiento y obstáculos comparten exactamente la misma huella.
 function puntoDentroDeSeleccionVisual(objeto, px, py) {
     if (!TIPOS_ARBOL.includes(objeto.tipo)) {
         return puntoDentroDeObjeto(
@@ -3756,43 +3754,12 @@ function colocarParcelaEn(px, py) {
     actualizarUI();
 }
 
-// Separación entre parcelas vecinas (píxeles).
-const SEPARACION_PARCELAS = 1;
-const DISTANCIA_PEGADO_PARCELA = 48;
-
-// Si la parcela queda cerca de otra parcela, se pega a su borde (izquierda, derecha, arriba o abajo).
-function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
-    const dim = dimensionesParcela();
-    const paso = { x: dim.ancho + SEPARACION_PARCELAS, y: dim.alto + SEPARACION_PARCELAS };
-    const candidatos = [];
-    otrasParcelas.forEach(otra => {
-        candidatos.push({ x: otra.x + paso.x, y: otra.y }, { x: otra.x - paso.x, y: otra.y });
-        candidatos.push({ x: otra.x, y: otra.y + paso.y }, { x: otra.x, y: otra.y - paso.y });
-    });
-    const cercanos = candidatos
-        .map(c => ({ ...c, distancia: Math.hypot(c.x - x, c.y - y) }))
-        .filter(c => c.distancia <= DISTANCIA_PEGADO_PARCELA)
-        .sort((a, b) => a.distancia - b.distancia);
-    for (const c of cercanos) {
-        const candidata = { id, x: c.x, y: c.y, ...dimensionesParcela() };
-        if (revisarColocacion(candidata, lista, terrenoLibre(), id).ok) return c;
-    }
-    return null;
-}
-
+// Las parcelas también se colocan y mueven libremente, sin ajuste automático ni separación mínima.
 function moverParcela(id, px, py) {
     const parcela = parcelas.find(p => p.id === id);
     if (!parcela) return false;
-    const otrasParcelas = parcelas.filter(p => p.id !== id);
-    const lista = [...otrasParcelas, ...obstaculosParaParcela(), parcela];
-    const pegada = pegarParcelaAVecina(id, px, py + 32, otrasParcelas, lista);
-    const revision = moverObjeto(
-        lista,
-        id,
-        pegada ? pegada.x : px,
-        pegada ? pegada.y : py + 32,
-        terrenoLibre()
-    );
+    const lista = [...parcelas, ...obstaculosParaParcela()];
+    const revision = moverObjeto(lista, id, px, py + 32, terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return false; }
     return true;
 }
