@@ -296,7 +296,7 @@ let estado = {
     animalesEnMochila: { gallina: 1, vaca: 1, cerdo: 1 },
     nivel: 1,
     xp: 0,
-    hornos: 0,
+    hornos: 1,
     parrillas: 1,
     mesas: 1,
     fundiciones: 1,
@@ -498,6 +498,16 @@ const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
 const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
 const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
+// Una unidad de cada industria se entrega al completar su expansión correspondiente.
+const INDUSTRIAS_POR_EXPANSION = {
+    1: { tipo: 55, conteo: 'lecherias', nombre: 'Lechería' },
+    2: { tipo: 56, conteo: 'prensas', nombre: 'Prensa' },
+    3: { tipo: 58, conteo: 'conservas', nombre: 'Conserva' },
+    5: { tipo: 57, conteo: 'licuadoras', nombre: 'Licuadora' }
+};
+const EXPANSION_POR_INDUSTRIA = Object.fromEntries(
+    Object.entries(INDUSTRIAS_POR_EXPANSION).map(([expansion, industria]) => [industria.tipo, Number(expansion)])
+);
 function dimensionesSprite(sprite) {
     const { anchoImagen, altoImagen, izq, arr, der, aba } = sprite.huella;
     return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
@@ -1444,6 +1454,16 @@ if (mapaLegado) {
 }
 if (!progresoLocalCargado) libres = crearMundoInicial();
 
+// Conserva la progresión para partidas guardadas antes de introducir estos desbloqueos.
+function sincronizarIndustriasDesbloqueadas() {
+    Object.entries(INDUSTRIAS_POR_EXPANSION).forEach(([expansion, industria]) => {
+        if (expansionActual < Number(expansion)) return;
+        const yaColocada = industrias.some(objeto => objeto.tipo === industria.tipo);
+        if (!yaColocada && estado[industria.conteo] < 1) estado[industria.conteo] = 1;
+    });
+}
+sincronizarIndustriasDesbloqueadas();
+
 function zonasDeTierra() {
     return [ZONA_INICIAL, ...zonasExpansion.slice(0, expansionActual)];
 }
@@ -1556,6 +1576,11 @@ async function intentarExpandirGranja() {
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
     expansionActual++; registrarMision('expandir');
+    const industriaDesbloqueada = INDUSTRIAS_POR_EXPANSION[expansionActual];
+    if (industriaDesbloqueada) {
+        estado[industriaDesbloqueada.conteo] += 1;
+        notificar(`¡Desbloqueaste la ${industriaDesbloqueada.nombre}! Ya puedes colocarla desde tu mochila.`);
+    }
     sincronizarMarcadorExpansion();
     encuadrarGranja();
 
@@ -3317,6 +3342,11 @@ function industriaEnPunto(px, py) {
 function colocarIndustria(herramienta, px, py) {
     const tipo = HERRAMIENTA_A_TIPO[herramienta];
     const conteo = CONTEO_ESTACION[herramienta];
+    const expansionRequerida = EXPANSION_POR_INDUSTRIA[tipo];
+    if (expansionRequerida && expansionActual < expansionRequerida) {
+        notificar(`${herramienta} se desbloquea al completar la expansión ${expansionRequerida}.`);
+        return;
+    }
     if (estado[conteo] < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
     const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
