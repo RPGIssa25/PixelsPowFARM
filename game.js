@@ -2664,10 +2664,23 @@ function manejarAccion(e) {
 
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
+                // Los animales no están en el mapa: se mueven aparte, a una casilla de pasto libre.
+                const animalAqui = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
                 if (!objetoMoviendose) {
-                    if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
+                    if (animalAqui) {
+                        objetoMoviendose = { fila: fila, col: col, animalId: animalAqui.id };
+                    } else if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
+                } else if (objetoMoviendose.animalId) {
+                    const animal = animalesEnMapa.find(a => a.id === objetoMoviendose.animalId);
+                    if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
+                        objetoMoviendose = null;
+                    } else if (tipoActual === 0 && !animalAqui && animal) {
+                        animal.fila = fila;
+                        animal.col = col;
+                        objetoMoviendose = null;
+                    } else { notificar("Coloca el animal en una casilla de pasto vacía."); }
                 } else {
                     if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
                         objetoMoviendose = null; 
