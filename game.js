@@ -1624,6 +1624,41 @@ function formatoTiempo(ms) {
 }
 
 // Tiempo restante en formato de reloj, por ejemplo 4:59 o 1:02:10.
+// Rayo: solo con la energía en 0. Recarga 100 y luego espera 4 horas.
+const RAYO_ENERGIA_CANTIDAD = 100;
+const RAYO_ESPERA_MS = 4 * 60 * 60 * 1000;
+function recargarEnergiaRayo() {
+    if (estado.energia > 0) {
+        notificar('El rayo solo se usa cuando la energía está en 0.');
+        return;
+    }
+    const restante = (estado.recargaRayoHasta ?? 0) - Date.now();
+    if (restante > 0) {
+        notificar(`El rayo se recarga en ${formatoRestante(restante)}.`);
+        return;
+    }
+    estado.energia = Math.min(estado.energiaMaxima, RAYO_ENERGIA_CANTIDAD);
+    estado.recargaRayoHasta = Date.now() + RAYO_ESPERA_MS;
+    notificar('⚡ Recargaste 100 de energía. El rayo estará listo de nuevo en 4 horas.');
+    actualizarUI();
+    actualizarBotonRayo();
+}
+
+let ultimoTextoRayo = '';
+function actualizarBotonRayo() {
+    const boton = document.getElementById('btn-rayo-energia');
+    if (!boton) return;
+    const mostrar = estado.energia <= 0;
+    boton.style.display = mostrar ? 'inline-block' : 'none';
+    if (!mostrar) return;
+    const restante = (estado.recargaRayoHasta ?? 0) - Date.now();
+    const texto = restante > 0 ? `⏳ ${formatoRestante(restante)}` : '⚡ Recargar';
+    if (texto === ultimoTextoRayo) return;
+    ultimoTextoRayo = texto;
+    boton.textContent = texto;
+    boton.disabled = restante > 0;
+}
+
 function formatoRestante(ms) {
     const segundos = Math.max(0, Math.ceil(ms / 1000));
     const horas = Math.floor(segundos / 3600);
@@ -1818,6 +1853,7 @@ function recogerDesdeFab() {
 }
 window.recogerDesdeFab = recogerDesdeFab;
 window.encenderParrilla = encenderParrilla;
+window.recargarEnergiaRayo = recargarEnergiaRayo;
 
 // Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
 function registrarRecetaCocinada(idReceta) {
@@ -2171,24 +2207,25 @@ function asegurarPersonaje() {
     libres.push(crearObjetoMundo(90, 'personaje-fijo', posicion.x, posicion.y));
 }
 
-// Hambre y sed bajan poco a poco. La energía sube solo si hambre y sed están por encima de 50.
-// Si una de las dos llega a 50 o menos, la energía baja lento; si las dos llegan a 50 o menos, baja rápido.
-const ENERGIA_BAJA_LENTA = 5;    // puntos por paso de 30 s con una necesidad en 50 o menos
+// Hambre y sed bajan poco a poco. La energía sube mientras al menos una de las dos esté por encima de 50.
+// Solo baja cuando hambre y sed están las dos en 50 o menos: 20 puntos por paso de 30 s, solo con el jugador online.
 const ENERGIA_BAJA_RAPIDA = 20;  // puntos por paso de 30 s con hambre y sed en 50 o menos (~25 min de 1000 a cero)
-// Se calcula por pasos de 30 segundos desde la última vez, así también avanza con el juego cerrado.
-// Si el jugador estuvo fuera, la energía no baja de este punto por el tiempo ausente (evita quedar bloqueado en 0).
-const ENERGIA_MINIMA_TRAS_AUSENCIA = 100;
+// Se calcula por pasos de 30 segundos desde la última vez, mientras el juego está abierto.
+let ultimaLlamadaNecesidades = null;
 function actualizarNecesidades() {
     const ahora = Date.now();
-    if (!estado.ultimaNecesidades) estado.ultimaNecesidades = ahora;
+    // Sin conexión o con la pestaña oculta el tiempo no cuenta: hambre, sed y energía quedan congeladas.
+    if (ultimaLlamadaNecesidades === null || document.hidden || !estado.ultimaNecesidades) {
+        estado.ultimaNecesidades = ahora;
+        ultimaLlamadaNecesidades = ahora;
+        return;
+    }
+    ultimaLlamadaNecesidades = ahora;
     // Rescate único para partidas que quedaron con la energía en 0 por el tiempo ausente.
     if (!estado.rescateEnergiaV1) {
         estado.rescateEnergiaV1 = true;
-        estado.energia = Math.max(estado.energia, ENERGIA_MINIMA_TRAS_AUSENCIA);
+        estado.energia = Math.max(estado.energia, 100);
     }
-    const pasosPendientes = Math.floor((ahora - estado.ultimaNecesidades) / PASO_NECESIDADES);
-    const ausente = pasosPendientes > 2;
-    const minimoEnergia = ausente ? Math.min(estado.energia, ENERGIA_MINIMA_TRAS_AUSENCIA) : 0;
     let pasos = 0;
     while (ahora - estado.ultimaNecesidades >= PASO_NECESIDADES && pasos < 50000) {
         estado.ultimaNecesidades += PASO_NECESIDADES;
@@ -2198,9 +2235,7 @@ function actualizarNecesidades() {
         const hambreBaja = estado.hambre <= 50;
         const sedBaja = estado.sed <= 50;
         if (hambreBaja && sedBaja) {
-            estado.energia = Math.max(minimoEnergia, estado.energia - ENERGIA_BAJA_RAPIDA);
-        } else if (hambreBaja || sedBaja) {
-            estado.energia = Math.max(minimoEnergia, estado.energia - ENERGIA_BAJA_LENTA);
+            estado.energia = Math.max(0, estado.energia - ENERGIA_BAJA_RAPIDA);
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
@@ -4157,6 +4192,7 @@ function gameLoop() {
     actualizarTemporada();
     procesarTrabajos();
     actualizarNecesidades();
+    actualizarBotonRayo();
     refrescarMisionesAbiertas();
     dibujar();
     dibujarTemporizadores();
