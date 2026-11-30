@@ -1721,8 +1721,8 @@ function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     const restante = Math.max(0, restanteMs);
     const texto = formatoRestante(restante);
     const centroX = x + TAMANO_CUADRO / 2;
-    const yCaja = typeof arriba === 'number' ? arriba - 24 : (arriba ? y - 26 : y + 5);
-    const yBarra = typeof arriba === 'number' ? arriba - 12 : (arriba ? y - 8 : y + 33);
+    const yCaja = typeof arriba === 'number' ? arriba - 21 : (arriba ? y - 26 : y + 5);
+    const yBarra = typeof arriba === 'number' ? arriba - 9 : (arriba ? y - 8 : y + 33);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1745,7 +1745,7 @@ function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
 // arriba = true: la etiqueta va sobre la casilla, encima de la cabeza del animal.
 function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
     const centroX = x + TAMANO_CUADRO / 2;
-    const yCaja = typeof arriba === 'number' ? arriba - 24 : (arriba ? y - 26 : y + 5);
+    const yCaja = typeof arriba === 'number' ? arriba - 21 : (arriba ? y - 26 : y + 5);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1759,6 +1759,13 @@ function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
 // Altura (píxeles) donde empieza el sprite de un animal: aquí van sus barras y etiquetas.
 function topeSpriteAnimal(y, tipo) {
     const altura = SPRITES_ANIMALES[tipo] ? SPRITES_ANIMALES[tipo].altura : 0.8;
+    return Math.round(y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4);
+}
+
+// Altura (píxeles) donde empieza el PNG de un objeto según su tipo: sus barras de tiempo van justo encima.
+function topeDeSprite(y, tipo) {
+    const sprite = SPRITES_POR_TIPO[tipo];
+    const altura = sprite && sprite.altura ? sprite.altura : 1;
     return Math.round(y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4);
 }
 
@@ -1795,12 +1802,12 @@ function dibujarTemporizadores() {
                 }
             } else if (frutalesVacios[tipo] && arbolesFrutalesVacios[llave]) {
                 const duracion = ARBOLES[frutalesVacios[tipo]].tiempo;
-                dibujarEtiquetaTiempo(x, y, duracion - (ahora - arbolesFrutalesVacios[llave]), duracion);
+                dibujarEtiquetaTiempo(x, y, duracion - (ahora - arbolesFrutalesVacios[llave]), duracion, topeDeSprite(y, tipo));
             } else if (minasVacias[tipo] && tiemposMina[llave]) {
                 const duracion = MINAS[minasVacias[tipo]].tiempoRecarga;
-                dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposMina[llave]), duracion);
+                dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposMina[llave]), duracion, topeDeSprite(y, tipo));
             } else if (tipo === 81 && panalesVacios[llave]) {
-                dibujarEtiquetaTiempo(x, y, tiempoRecargaPanal - (ahora - panalesVacios[llave]), tiempoRecargaPanal);
+                dibujarEtiquetaTiempo(x, y, tiempoRecargaPanal - (ahora - panalesVacios[llave]), tiempoRecargaPanal, topeDeSprite(y, tipo));
             }
         }
     }
@@ -1822,14 +1829,22 @@ function dibujarTemporizadores() {
         }
     });
 
+    // Tipo del objeto de una estación (industria, molino o estación libre) para saber su altura.
+    const tipoDeEstacion = llave => {
+        const industria = industrias.find(i => i.id === llave);
+        if (industria) return industria.tipo;
+        const objeto = libres.find(o => o.id === llave || (o.tipo === 54 && llave === '5-8'));
+        return objeto ? objeto.tipo : undefined;
+    };
+
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
         const { x, y } = origenDeLlave(llave, offsetX, offsetY);
-        dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion);
+        dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion, topeDeSprite(y, tipoDeEstacion(llave)));
     });
 
     Object.keys(productosListosEstaciones).forEach(llave => {
         const { x, y } = origenDeLlave(llave, offsetX, offsetY);
-        dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32');
+        dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', topeDeSprite(y, tipoDeEstacion(llave)));
     });
 }
 
@@ -2529,8 +2544,8 @@ function dibujarAnimalEnMapa(animal, x, y) {
     const tope = topeSpriteAnimal(y, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
-    const yComida = tope - 8;
-    const yAgua = tope - 4;
+    const yComida = tope - 5;
+    const yAgua = tope - 2;
     ctx.fillStyle = "#222";
     ctx.fillRect(barraX, yComida, anchoBarra, 3);
     ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
