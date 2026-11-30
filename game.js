@@ -1986,6 +1986,11 @@ function sumaEfectoNFT(tipo) {
         .reduce((suma, nft) => suma + nft.efecto.valor, 0);
 }
 function factorCrecimiento() { return Math.max(0.25, 1 + sumaEfectoNFT('crecimiento')); }
+// Energía que cuesta recoger el producto de cada animal.
+const ENERGIA_RECOGER_ANIMAL = { gallina: 1, cerdo: 2, vaca: 4 };
+// Tiempo que un cultivo listo puede esperar antes de pudrirse.
+const TIEMPO_PUDRICION_CULTIVO = 10 * 60 * 1000;
+
 function tiempoProduccionAnimal(definicion) { return definicion.tiempoProduccion * Math.max(0.3, 1 + sumaEfectoNFT('animales')); }
 
 // Activa un NFT (modo prueba: la compra real con $POW queda pendiente).
@@ -3734,6 +3739,8 @@ function manejarAccion(e) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
+                    // Recoger el producto cuesta energía: gallina 1, cerdo 2, vaca 4.
+                    if (!gastarEnergia(ENERGIA_RECOGER_ANIMAL[animalEnCasilla.tipo] ?? 1)) return;
                     const producto = definicion.productoAlternativo && estado.nftPollo > 0 && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
                     estado[producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     animalEnCasilla.productoListo = false;
@@ -4030,6 +4037,24 @@ function gameLoop() {
 
 window.addEventListener('pagehide', guardarProgresoLocal);
 window.setInterval(guardarProgresoLocal, 5000);
+
+// Un cultivo listo que pasa 10 minutos sin cosecharse se pudre y se pierde.
+function revisarCultivosPodridos() {
+    const ahora = Date.now();
+    parcelas.forEach(parcela => {
+        const id = parcela.id;
+        const tipoListo = cultivoListoPorId[cultivoEnParcela[id]];
+        if (!tipoListo || !tiemposPlantado[id]) return;
+        const listoEn = tiemposPlantado[id] + CULTIVOS[tipoListo].tiempo * factorCrecimiento();
+        if (ahora - listoEn < TIEMPO_PUDRICION_CULTIVO) return;
+        delete cultivoEnParcela[id];
+        delete tiemposPlantado[id];
+        delete cultivosRegados[id];
+        notificar(`Tu ${CULTIVOS[tipoListo].nombre} se pudrió por no cosecharlo a tiempo.`);
+        actualizarUI();
+    });
+}
+window.setInterval(revisarCultivosPodridos, 5000);
 
 Object.assign(window, {
     activarNFT,
