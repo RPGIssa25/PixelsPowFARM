@@ -2615,8 +2615,48 @@ function landTemporadaLista(ruta) {
 }
 
 // Dibuja el PNG de la land dentro de una zona (la inicial o una expansión).
-function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
+// El PNG de la land no se modifica: al dibujarlo se alinean sus bordes laterales, que en el dibujo original están algo inclinados.
+const LAND_RECTIFICADA = {};
+function landRectificada(ruta) {
+    if (LAND_RECTIFICADA[ruta]) return LAND_RECTIFICADA[ruta];
     const imagen = obtenerImagenSprite(ruta);
+    const w = imagen.naturalWidth;
+    const h = imagen.naturalHeight;
+    const origen = document.createElement('canvas');
+    origen.width = w;
+    origen.height = h;
+    const ctxOrigen = origen.getContext('2d');
+    ctxOrigen.drawImage(imagen, 0, 0);
+    const pixeles = ctxOrigen.getImageData(0, 0, w, h).data;
+    const bordes = [];
+    for (let y = 0; y < h; y++) {
+        let izq = -1;
+        let der = -1;
+        for (let x = 0; x < w; x++) {
+            if (pixeles[(y * w + x) * 4 + 3] > 128) {
+                if (izq < 0) izq = x;
+                der = x;
+            }
+        }
+        bordes[y] = izq >= 0 ? { izq, der } : null;
+    }
+    const filas = bordes.filter(Boolean);
+    const izqPromedio = Math.round(filas.reduce((suma, f) => suma + f.izq, 0) / filas.length);
+    const derPromedio = Math.round(filas.reduce((suma, f) => suma + f.der, 0) / filas.length);
+    const rectificada = document.createElement('canvas');
+    rectificada.width = w;
+    rectificada.height = h;
+    const ctxRect = rectificada.getContext('2d');
+    bordes.forEach((borde, y) => {
+        if (!borde) return;
+        ctxRect.drawImage(origen, borde.izq, y, borde.der - borde.izq + 1, 1, izqPromedio, y, derPromedio - izqPromedio + 1, 1);
+    });
+    LAND_RECTIFICADA[ruta] = rectificada;
+    return rectificada;
+}
+
+function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
+    const imagen = landRectificada(ruta);
     const { x, y, w, h } = RECORTE_LAND;
     const escalaX = zona.ancho / w;
     const escalaY = zona.alto / h;
@@ -2629,21 +2669,17 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
         imagen,
         Math.round(origenX - x * escalaX),
         Math.round(origenY - y * escalaY),
-        Math.round(imagen.naturalWidth * escalaX),
-        Math.round(imagen.naturalHeight * escalaY)
+        Math.round(imagen.width * escalaX),
+        Math.round(imagen.height * escalaY)
     );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
-// Arcoíris que une dos lands vecinas: sus extremos se apoyan sobre el borde de cada land, nunca flotan.
-const COLORES_ARCOIRIS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa'];
+// Puente de madera en forma de arco que une dos lands vecinas: sus extremos se apoyan sobre el borde de cada land.
 const APOYO_PUENTE = 16;
 const ALTURA_ARCO = 22;
-function dibujarArcoiris(x0, y0, x1, y1, horizontal) {
-    ctx.lineWidth = 4;
-    COLORES_ARCOIRIS.forEach((color, indice) => {
-        const desplazamiento = (indice - 3) * 4;
-        ctx.strokeStyle = color;
+function dibujarPuenteArco(x0, y0, x1, y1, horizontal) {
+    const trazar = desplazamiento => {
         ctx.beginPath();
         if (horizontal) {
             ctx.moveTo(x0, y0 + desplazamiento);
@@ -2653,19 +2689,35 @@ function dibujarArcoiris(x0, y0, x1, y1, horizontal) {
             ctx.quadraticCurveTo(x0 - ALTURA_ARCO + desplazamiento, (y0 + y1) / 2, x0 + desplazamiento, y1);
         }
         ctx.stroke();
-    });
+    };
+    ctx.lineCap = 'butt';
+    // Barandas a los dos lados.
+    ctx.strokeStyle = '#5a4128';
+    ctx.lineWidth = 3;
+    trazar(-8);
+    trazar(8);
+    // Tablones.
+    ctx.strokeStyle = '#8d6e4a';
+    ctx.lineWidth = 14;
+    ctx.setLineDash([]);
+    trazar(0);
+    // Juntas entre tablones.
+    ctx.strokeStyle = '#6d5234';
+    ctx.setLineDash([2, 10]);
+    trazar(0);
+    ctx.setLineDash([]);
 }
 
-// Une con arcoíris cada par de lands que quedan una al lado de la otra.
+// Une con un puente de madera cada par de lands que quedan una al lado de la otra.
 function dibujarPuentes(zonas, offsetX, offsetY) {
     zonas.forEach(a => zonas.forEach(b => {
         if (a === b) return;
         if (a.y === b.y && b.x === a.x + a.ancho + GAP_LAND) {
             const yc = offsetY + a.y + a.alto / 2;
-            dibujarArcoiris(offsetX + a.x + a.ancho - APOYO_PUENTE, yc, offsetX + b.x + APOYO_PUENTE, yc, true);
+            dibujarPuenteArco(offsetX + a.x + a.ancho - APOYO_PUENTE, yc, offsetX + b.x + APOYO_PUENTE, yc, true);
         } else if (a.x === b.x && b.y === a.y + a.alto + GAP_LAND) {
             const xc = offsetX + a.x + a.ancho / 2;
-            dibujarArcoiris(xc, offsetY + a.y + a.alto - APOYO_PUENTE, xc, offsetY + b.y + APOYO_PUENTE, false);
+            dibujarPuenteArco(xc, offsetY + a.y + a.alto - APOYO_PUENTE, xc, offsetY + b.y + APOYO_PUENTE, false);
         }
     }));
 }
