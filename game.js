@@ -29,6 +29,7 @@ const SPRITES_POR_TIPO = {
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } }
 };
+const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 1.75, huella: null };
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -45,7 +46,7 @@ function obtenerImagenSprite(src) {
     return IMAGENES_SPRITES.get(src);
 }
 
-function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
+function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, filtro = 'none') {
     const imagen = obtenerImagenSprite(src);
     if (imagen && imagen.complete && imagen.naturalWidth > 0) {
         const alto = TAMANO_CUADRO * alturaRelativa;
@@ -57,10 +58,13 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1) {
         // Coordenadas enteras: evita líneas cortadas o borrosas en los bordes del sprite.
         // Suavizado de alta calidad: los bordes del PNG no quedan dentados al escalarlo.
         const suavizadoAnterior = ctx.imageSmoothingEnabled;
+        const filtroAnterior = ctx.filter;
+        ctx.filter = filtro;
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(imagen, Math.round(x + (TAMANO_CUADRO - ancho) / 2), Math.round(drawY), Math.round(ancho), Math.round(alto));
         ctx.imageSmoothingEnabled = suavizadoAnterior;
+        ctx.filter = filtroAnterior;
         ctx.globalAlpha = alphaAnterior;
     } else if (fallback) {
         const alphaAnterior = ctx.globalAlpha;
@@ -414,6 +418,51 @@ const TIPOS_OBJETOS_FIJOS = [54, 90];
 function dimensionesSprite(sprite) {
     const { anchoImagen, altoImagen, izq, arr, der, aba } = sprite.huella;
     return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
+}
+
+function dimensionesParcela() {
+    if (!SPRITE_PARCELA.huella) return { ancho: 64, alto: 64 };
+    return dimensionesSprite(SPRITE_PARCELA);
+}
+
+// La huella se mide sobre los píxeles con alfa visible del PNG, nunca sobre su lienzo transparente.
+function medirHuellaParcela(imagen) {
+    if (SPRITE_PARCELA.huella || !imagen?.complete || !imagen.naturalWidth || !imagen.naturalHeight) return;
+    const lienzo = document.createElement('canvas');
+    lienzo.width = imagen.naturalWidth;
+    lienzo.height = imagen.naturalHeight;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    if (!contexto) return;
+    try {
+        contexto.drawImage(imagen, 0, 0);
+        const pixeles = contexto.getImageData(0, 0, lienzo.width, lienzo.height).data;
+        let izq = lienzo.width;
+        let arr = lienzo.height;
+        let der = -1;
+        let aba = -1;
+        for (let y = 0; y < lienzo.height; y++) {
+            for (let x = 0; x < lienzo.width; x++) {
+                if (pixeles[(y * lienzo.width + x) * 4 + 3] === 0) continue;
+                if (x < izq) izq = x;
+                if (y < arr) arr = y;
+                if (x > der) der = x;
+                if (y > aba) aba = y;
+            }
+        }
+        if (der < izq || aba < arr) return;
+        SPRITE_PARCELA.huella = {
+            anchoImagen: lienzo.width,
+            altoImagen: lienzo.height,
+            izq,
+            arr,
+            der: der + 1,
+            aba: aba + 1
+        };
+        const dimensiones = dimensionesParcela();
+        parcelas.forEach(parcela => Object.assign(parcela, dimensiones));
+    } catch (error) {
+        console.error('No se pudo medir la transparencia de parcela_seca.png.', error);
+    }
 }
 
 function dimensionesColision(tipo) {
@@ -2273,7 +2322,6 @@ function dibujarCajaMovimiento(offsetX, offsetY) {
 }
 
 const AGUA = "#2980b9";
-const TIERRA_CULTIVADA = "#6d4c41";
 
 // Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
 function aplicarTransformacion() {
@@ -2755,12 +2803,15 @@ function moverAnimal(animal, px, py) {
 }
 
 function parcelaEnPunto(px, py) {
-    return parcelas.find(p => px >= p.x - 32 && px <= p.x + 32 && py >= p.y - 64 && py <= p.y) || null;
+    return parcelas.find(parcela => {
+        const caja = cajaDe({ ...parcela, ...dimensionesParcela() });
+        return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
+    }) || null;
 }
 
 function colocarParcelaEn(px, py) {
     if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
-    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: px, y: py + 32, ancho: 64, alto: 64 };
+    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: px, y: py + 32, ...dimensionesParcela() };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     parcelas.push(candidato);
@@ -2831,16 +2882,17 @@ function manejarParcela(parcela, e) {
 
 // Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
 function dibujarParcelas(offsetX, offsetY) {
+    const imagenParcela = obtenerImagenSprite(SPRITE_PARCELA.src);
+    medirHuellaParcela(imagenParcela);
     [...parcelas].sort((a, b) =>
         posicionVisualDeObjeto('parcela', a).y - posicionVisualDeObjeto('parcela', b).y
     ).forEach(parcela => {
         const posicion = posicionVisualDeObjeto('parcela', parcela);
         const x = offsetX + posicion.x - 32;
         const y = offsetY + posicion.y - 64;
-        ctx.fillStyle = TIERRA_CULTIVADA;
-        ctx.fillRect(x, y, 64, 64);
-
         const id = parcela.id;
+        const filtroHumedad = cultivosRegados[id] ? 'brightness(0.68) saturate(1.3) hue-rotate(165deg)' : 'none';
+        dibujarSpriteCanvas(SPRITE_PARCELA.src, x, y, SPRITE_PARCELA.altura, null, 1, filtroHumedad);
         const tipo = cultivoEnParcela[id];
         if (cultivoCreciendoPorId[tipo]) {
             const tipoCultivo = cultivoCreciendoPorId[tipo];

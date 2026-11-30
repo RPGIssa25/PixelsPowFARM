@@ -87,3 +87,30 @@ test('permite volver a la posición inicial al mover el mismo objeto', () => {
     assert.equal(moverObjeto(lista, 'objeto', 32, 32, terrenoSeco).ok, true);
     assert.deepEqual({ x: lista[0].x, y: lista[0].y }, { x: 32, y: 32 });
 });
+
+
+test('la parcela solo bloquea su huella visible y no sus márgenes transparentes', () => {
+    const huella = dimensionesDesdeSprite(1024, 1024, 112, {
+        izq: 170,
+        arr: 155,
+        der: 854,
+        aba: 870
+    });
+    const parcela = { id: 'parcela', x: 128, y: 128, ...huella };
+    const caja = cajaDe(parcela);
+    const objetoEnMargenTransparente = {
+        x: 128,
+        y: caja.arr - 3,
+        ancho: 1,
+        alto: 1
+    };
+    const objetoQueSeEncima = {
+        x: 128,
+        y: (caja.arr + caja.aba) / 2,
+        ancho: 1,
+        alto: 1
+    };
+
+    assert.equal(revisarColocacion(objetoEnMargenTransparente, [parcela], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion(objetoQueSeEncima, [parcela], terrenoSeco).ok, false);
+});
