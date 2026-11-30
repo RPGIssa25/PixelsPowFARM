@@ -87,9 +87,8 @@
 
  #season-preview-controls {
      position: fixed;
-     bottom: 112px;
-     left: 50%;
-     transform: translateX(-50%);
+     bottom: 20px;
+     left: calc(50% + 220px);
      display: flex;
      align-items: center;
      gap: 5px;
@@ -120,6 +119,22 @@
  #season-preview-controls button[aria-pressed="true"] {
      border-color: #f1c40f;
      background: rgba(241, 196, 15, 0.28);
+ }
+
+ @media (max-width: 1100px) {
+     #season-preview-controls {
+         left: min(calc(50% + 220px), calc(100vw - 42px));
+         flex-direction: column;
+     }
+
+     .season-preview-label,
+     .season-preview-name { display: none; }
+
+     #season-preview-controls button {
+         justify-content: center;
+         min-width: 34px;
+         padding: 6px;
+     }
  }
 
  #energy-bar,
@@ -545,10 +560,6 @@
      #npc-panel { top: 88px; }
      #building-panel { gap: 6px; }
      .building-icon { width: 56px; height: 56px; font-size: 26px; }
-     #season-preview-controls { bottom: 108px; gap: 3px; padding: 4px; }
-     #season-preview-controls button { justify-content: center; min-width: 34px; padding: 6px; }
-     .season-preview-label,
-     .season-preview-name { display: none; }
  }
 
 /* Estilos para la Hotbar de 5 espacios */
