@@ -24,6 +24,7 @@ const SPRITES_POR_TIPO = {
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
+    3: { src: 'assets/arbol_tocon.png', fallback: '🪵', altura: 1, esTocon: true, huella: null },
     2: { src: 'assets/arbol_normal.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'normal', huella: null },
     70: { src: 'assets/arbol_manzano.png', fallback: '🍎', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
     71: { src: 'assets/arbol_manzano_vacio.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
@@ -582,6 +583,46 @@ function prepararHuellasArboles() {
 }
 
 prepararHuellasArboles();
+
+// Ajusta el tocón por su silueta alfa visible, a una escala similar al tronco del árbol.
+const TOCON_ANCHO_RENDER = 30;
+const TOCON_ALTO_RENDER = 30;
+function actualizarHuellaTocon() {
+    const sprite = SPRITES_POR_TIPO[3];
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth || sprite.huella) return;
+    try {
+        const recorte = medirLimitesVisibles(imagen);
+        if (!recorte) return;
+        const escala = Math.min(TOCON_ANCHO_RENDER / recorte.ancho, TOCON_ALTO_RENDER / recorte.alto);
+        sprite.recorte = recorte;
+        sprite.escalaTocon = escala;
+        sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
+        sprite.huella = { anchoImagen: imagen.naturalWidth, altoImagen: imagen.naturalHeight, izq: recorte.izq, arr: recorte.arr, der: recorte.der, aba: recorte.aba };
+        libres.forEach(objeto => { if (objeto.tipo === 3) Object.assign(objeto, dimensionesColision(3)); });
+    } catch (error) {
+        console.error('No se pudo medir la transparencia de arbol_tocon.png.', error);
+    }
+}
+const imagenTocon = obtenerImagenSprite(SPRITES_POR_TIPO[3].src);
+if (imagenTocon.complete && imagenTocon.naturalWidth) actualizarHuellaTocon();
+else imagenTocon.addEventListener('load', actualizarHuellaTocon, { once: true });
+
+function dibujarToconCanvas(sprite, x, y) {
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth || !sprite.huella || !sprite.escalaTocon) {
+        ctx.font = '24px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(sprite.fallback || '🪵', x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+        return;
+    }
+    const ancho = imagen.naturalWidth * sprite.escalaTocon;
+    const alto = imagen.naturalHeight * sprite.escalaTocon;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imagen, x + (TAMANO_CUADRO - ancho) / 2, y + TAMANO_CUADRO - alto - 4, ancho, alto);
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+}
 
 function dibujarArbolCanvas(sprite, x, y) {
     const imagen = obtenerImagenSprite(sprite.src);
@@ -1685,7 +1726,16 @@ function dibujarTemporizadores() {
 
             if (tipo === 3 && tiemposTocon[llave]) {
                 const duracion = tiempoCrecimiento.arbol;
-                dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposTocon[llave]), duracion);
+                const sprite = SPRITES_POR_TIPO[3];
+                const imagen = obtenerImagenSprite(sprite.src);
+                if (sprite.recorte && sprite.escalaTocon && imagen.complete && imagen.naturalWidth) {
+                    const escala = sprite.escalaTocon;
+                    const centroVisibleX = x + TAMANO_CUADRO / 2 + ((sprite.recorte.izq + sprite.recorte.der) / 2 - imagen.naturalWidth / 2) * escala;
+                    const topeVisibleY = y + TAMANO_CUADRO - imagen.naturalHeight * escala - 4 + sprite.recorte.arr * escala;
+                    dibujarEtiquetaTiempo(centroVisibleX - TAMANO_CUADRO / 2, y, duracion - (ahora - tiemposTocon[llave]), duracion, topeVisibleY);
+                } else {
+                    dibujarEtiquetaTiempo(x, y, duracion - (ahora - tiemposTocon[llave]), duracion);
+                }
             } else if (frutalesVacios[tipo] && arbolesFrutalesVacios[llave]) {
                 const duracion = ARBOLES[frutalesVacios[tipo]].tiempo;
                 dibujarEtiquetaTiempo(x, y, duracion - (ahora - arbolesFrutalesVacios[llave]), duracion);
@@ -2598,7 +2648,8 @@ function dibujar() {
                 dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback);
             } else {
                 if (spriteMapa) {
-                    if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
+                    if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
+                    else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
                         ctx.fillStyle = "#e53935";

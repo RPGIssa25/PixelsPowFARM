@@ -114,3 +114,16 @@ test('la parcela solo bloquea su huella visible y no sus márgenes transparentes
     assert.equal(revisarColocacion(objetoEnMargenTransparente, [parcela], terrenoSeco).ok, true);
     assert.equal(revisarColocacion(objetoQueSeEncima, [parcela], terrenoSeco).ok, false);
 });
+
+
+test('la huella del tocón usa solo el contorno visible del PNG y permite acercarse por su margen transparente', () => {
+    const huellaTocon = dimensionesDesdeSprite(1024, 1024, 30, {
+        izq: 300, arr: 280, der: 724, aba: 760
+    });
+    const tocon = { id: 'tocon', x: 100, y: 100, ...huellaTocon };
+    const cajaTocon = cajaDe(tocon);
+    const objetoEnMargen = { x: 100, y: cajaTocon.arr - 2, ancho: 2, alto: 2 };
+    const objetoQueInvadeTocon = { x: 100, y: (cajaTocon.arr + cajaTocon.aba) / 2, ancho: 2, alto: 2 };
+    assert.equal(revisarColocacion(objetoEnMargen, [tocon], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion(objetoQueInvadeTocon, [tocon], terrenoSeco).ok, false);
+});
