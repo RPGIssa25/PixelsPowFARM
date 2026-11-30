@@ -41,7 +41,7 @@ export const RECETAS_COCINA = [
     { id: 'zanahoriaAsada', nombre: 'Zanahoria asada', icono: '🥕', nivelRequerido: 1, ingredientes: { zanahoria: 2 }, precio: 25 },
     { id: 'maizAsado', nombre: 'Maíz asado', icono: '🌽', nivelRequerido: 1, ingredientes: { maiz: 2 }, precio: 30 },
     { id: 'fresasAsadas', nombre: 'Fresas asadas', icono: '🍓', nivelRequerido: 1, ingredientes: { fresa: 2 }, precio: 35 },
-    { id: 'lecheTibia', nombre: 'Leche tibia', icono: '🥛', nivelRequerido: 1, ingredientes: { leche: 1 }, precio: 20 },
+    { id: 'lecheTibia', estacion: 'lecheria', nombre: 'Leche tibia', icono: '🥛', nivelRequerido: 1, ingredientes: { leche: 1 }, precio: 20 },
     { id: 'tostada', nombre: 'Tostada con huevo', icono: '🍞', nivelRequerido: 2, ingredientes: { pan: 1, huevo: 1 }, precio: 45 },
     { id: 'ensaladaSimple', nombre: 'Ensalada simple', icono: '🥗', nivelRequerido: 2, ingredientes: { lechuga: 2, tomate: 1 }, precio: 40 },
     { id: 'cebollaAsada', nombre: 'Cebolla asada', icono: '🧅', nivelRequerido: 2, ingredientes: { cebolla: 2 }, precio: 40 },

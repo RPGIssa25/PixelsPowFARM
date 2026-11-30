@@ -858,7 +858,7 @@ const platillosRecientes = [];
 // Últimos ítems básicos pedidos: un NPC no vuelve a pedir uno de estos si hay alternativas.
 const basicosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
-const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
+const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', lecheria: 'lecherias', licuadora: 'licuadoras', conserva: 'conservas' };
 const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
@@ -1449,7 +1449,8 @@ const RECETAS_ESTACION = {
     lecheria: [
         { id: 'mantequilla', nombre: 'Mantequilla', icono: '🧈', ingredientes: { leche: 2 }, salida: { mantequilla: 1 }, duracion: 10 * MINUTO },
         { id: 'queso', nombre: 'Queso', icono: '🧀', ingredientes: { leche: 3 }, salida: { queso: 1 }, duracion: 20 * MINUTO },
-        { id: 'yogurt', nombre: 'Yogur', icono: '🍶', ingredientes: { leche: 2 }, salida: { yogurt: 1 }, duracion: 10 * MINUTO }
+        { id: 'yogurt', nombre: 'Yogur', icono: '🍶', ingredientes: { leche: 2 }, salida: { yogurt: 1 }, duracion: 10 * MINUTO },
+        ...recetasDeEstacion('lecheria')
     ],
     mesa: [
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO }
