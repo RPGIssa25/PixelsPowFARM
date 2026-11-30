@@ -18,7 +18,7 @@ const SPRITES_POR_TIPO = {
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55 },
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55 },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55 },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 1.8 },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4 },
     55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55 },
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55 },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55 },
@@ -26,7 +26,7 @@ const SPRITES_POR_TIPO = {
     77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80 },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95 },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95 },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 1.0 }
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8 }
 };
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8 },
@@ -1337,40 +1337,50 @@ function procesarTrabajos() {
 }
 
 // Dibuja el tiempo restante arriba de la casilla y una barra de progreso abajo (mismo formato que los cultivos).
+// arriba = número: es la altura donde empieza el sprite (su cabeza); la etiqueta queda justo encima.
 function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     const restante = Math.max(0, restanteMs);
     const texto = formatoRestante(restante);
-    const yCaja = arriba ? y - 26 : y + 5;
-    const yBarra = arriba ? y - 8 : y + 33;
+    const centroX = x + TAMANO_CUADRO / 2;
+    const yCaja = typeof arriba === 'number' ? arriba - 26 : (arriba ? y - 26 : y + 5);
+    const yBarra = typeof arriba === 'number' ? arriba - 13 : (arriba ? y - 8 : y + 33);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const ancho = Math.max(30, ctx.measureText(texto).width + 6);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(x + 20 - ancho / 2, yCaja, ancho, 12);
+    ctx.fillRect(centroX - ancho / 2, yCaja, ancho, 12);
     ctx.fillStyle = '#fff';
-    ctx.fillText(texto, x + 20, yCaja + 6);
+    ctx.fillText(texto, centroX, yCaja + 6);
     if (duracionMs) {
         const progreso = Math.min(1, Math.max(0, 1 - restante / duracionMs));
+        const xBarra = centroX - 15;
         ctx.fillStyle = '#222';
-        ctx.fillRect(x + 5, yBarra, 30, 4);
+        ctx.fillRect(xBarra, yBarra, 30, 4);
         ctx.fillStyle = '#2ecc71';
-        ctx.fillRect(x + 5, yBarra, 30 * progreso, 4);
+        ctx.fillRect(xBarra, yBarra, 30 * progreso, 4);
     }
 }
 
 // Etiqueta de texto corto (por ejemplo "Listo" o "Sin comida") sobre una casilla.
 // arriba = true: la etiqueta va sobre la casilla, encima de la cabeza del animal.
 function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
-    const yCaja = arriba ? y - 26 : y + 5;
+    const centroX = x + TAMANO_CUADRO / 2;
+    const yCaja = typeof arriba === 'number' ? arriba - 26 : (arriba ? y - 26 : y + 5);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const ancho = Math.max(30, ctx.measureText(texto).width + 6);
     ctx.fillStyle = colorFondo;
-    ctx.fillRect(x + 20 - ancho / 2, yCaja, ancho, 12);
+    ctx.fillRect(centroX - ancho / 2, yCaja, ancho, 12);
     ctx.fillStyle = '#fff';
-    ctx.fillText(texto, x + 20, yCaja + 6);
+    ctx.fillText(texto, centroX, yCaja + 6);
+}
+
+// Altura (píxeles) donde empieza el sprite de un animal: aquí van sus barras y etiquetas.
+function topeSpriteAnimal(y, tipo) {
+    const altura = SPRITES_ANIMALES[tipo] ? SPRITES_ANIMALES[tipo].altura : 0.8;
+    return Math.round(y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4);
 }
 
 // Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
@@ -1412,13 +1422,14 @@ function dibujarTemporizadores() {
         const x = offsetX + animal.col * TAMANO_CUADRO;
         const y = offsetY + animal.fila * TAMANO_CUADRO;
         if (!definicion) return;
+        const tope = topeSpriteAnimal(y, animal.tipo);
         if (animal.productoListo) {
-            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', true);
+            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', tope);
         } else if (animal.comida <= 0 || animal.agua <= 0) {
-            dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828', true);
+            dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828', tope);
         } else {
             const restante = tiempoProduccionAnimal(definicion) - (ahora - animal.tiempoProduccion);
-            dibujarEtiquetaTiempo(x, y, restante, tiempoProduccionAnimal(definicion), true);
+            dibujarEtiquetaTiempo(x, y, restante, tiempoProduccionAnimal(definicion), tope);
         }
     });
 
@@ -2129,16 +2140,20 @@ function dibujarAnimalEnMapa(animal, x, y) {
         ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
     }
 
+    // Barras de comida (arriba) y agua (abajo), pegadas a la cabeza del animal y centradas en la casilla.
+    const tope = topeSpriteAnimal(y, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
+    const yComida = tope - 9;
+    const yAgua = tope - 5;
     ctx.fillStyle = "#222";
-    ctx.fillRect(barraX, y + 1, anchoBarra, 3);
+    ctx.fillRect(barraX, yComida, anchoBarra, 3);
     ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
-    ctx.fillRect(barraX, y + 1, anchoBarra * Math.max(0, animal.comida) / 100, 3);
+    ctx.fillRect(barraX, yComida, anchoBarra * Math.max(0, animal.comida) / 100, 3);
     ctx.fillStyle = "#222";
-    ctx.fillRect(barraX, y + 5, anchoBarra, 3);
+    ctx.fillRect(barraX, yAgua, anchoBarra, 3);
     ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
-    ctx.fillRect(barraX, y + 5, anchoBarra * Math.max(0, animal.agua) / 100, 3);
+    ctx.fillRect(barraX, yAgua, anchoBarra * Math.max(0, animal.agua) / 100, 3);
     if (animal.productoListo) {
         ctx.font = "16px Arial";
         ctx.textAlign = "center";
