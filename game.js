@@ -1064,29 +1064,75 @@ function pedidoDisponible(pedido) {
     return pedido.items.every(item => itemDisponible(item.tipo));
 }
 
-// Crea un ítem del pedido: platillo, producto básico o especial, sin repetir los que ya están en el pedido.
-function generarItemPedido(multiplicador, extraCantidad, tiposUsados) {
+// Categoría de cada producto de pedido: la estación que lo fabrica.
+const CATEGORIA_PEDIDO = {
+    pan: 'panaderia', masa: 'panaderia',
+    mantequilla: 'lecheria', queso: 'lecheria', yogurt: 'lecheria',
+    harina: 'molino',
+    tablas: 'carpinteria',
+    carbon: 'fundicion', ingoteMetal: 'fundicion', ingoteHierro: 'fundicion', ingoteCobre: 'fundicion', ingoteOro: 'fundicion',
+    aceiteMaiz: 'prensa', aceiteOliva: 'prensa', aderezo: 'prensa'
+};
+const CATEGORIA_COCINA = 'cocina';
+const TAMANO_TANDA_PEDIDOS = 4;
+let colaCategoriasPedido = [];
+
+function categoriaDeItemPedido(id) {
+    if (RECETAS_COCINA.some(receta => receta.id === id)) return CATEGORIA_COCINA;
+    return CATEGORIA_PEDIDO[id] ?? null;
+}
+
+// Categorías con al menos un producto desbloqueado (se revisa al armar cada tanda).
+function categoriasDesbloqueadas() {
+    const categorias = new Set();
+    RECETAS_COCINA.forEach(receta => { if (itemDisponible(receta.id)) categorias.add(CATEGORIA_COCINA); });
+    [...tiposDePedido, ...PEDIDOS_ESPECIALES].forEach(item => {
+        const categoria = CATEGORIA_PEDIDO[item.id];
+        if (categoria && itemDisponible(item.id)) categorias.add(categoria);
+    });
+    return [...categorias];
+}
+
+// Tanda de 4 pedidos: cada NPC de la tanda pide una categoría distinta. Al agotarse se arma otra tanda.
+function siguienteCategoriaDeTanda() {
+    if (colaCategoriasPedido.length === 0) {
+        const mezcladas = categoriasDesbloqueadas();
+        for (let i = mezcladas.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [mezcladas[i], mezcladas[j]] = [mezcladas[j], mezcladas[i]];
+        }
+        colaCategoriasPedido = mezcladas.slice(0, TAMANO_TANDA_PEDIDOS);
+    }
+    return colaCategoriasPedido.shift() ?? null;
+}
+
+// Crea un ítem del pedido de la categoría indicada (o de cualquiera si no hay), sin repetir los que ya están en el pedido.
+function generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria = null) {
     const elegir = lista => lista[Math.floor(Math.random() * lista.length)];
     const platosDisponibles = RECETAS_COCINA.filter(receta => itemDisponible(receta.id) && !tiposUsados.has(receta.id));
     const especialesDisponibles = PEDIDOS_ESPECIALES.filter(item => itemDisponible(item.id) && !tiposUsados.has(item.id));
     const basicosDisponibles = tiposDePedido.filter(item => itemDisponible(item.id) && !tiposUsados.has(item.id));
 
-    const hacerEspecial = () => {
-        const item = elegir(especialesDisponibles);
+    const ajustar = (lista, categoriaDe) => categoria ? lista.filter(item => categoriaDe(item) === categoria) : lista;
+    const platosCategoria = categoria && categoria !== CATEGORIA_COCINA ? [] : ajustar(platosDisponibles, () => CATEGORIA_COCINA);
+    const especialesCategoria = ajustar(especialesDisponibles, item => categoriaDeItemPedido(item.id));
+    const basicosCategoria = ajustar(basicosDisponibles, item => categoriaDeItemPedido(item.id));
+    const hacerEspecial = (fuente = especialesDisponibles) => {
+        const item = elegir(fuente);
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad: item.cantidad + extraCantidad, recompensa: Math.round(item.recompensa * multiplicador) };
     };
-    const hacerBasico = () => {
-        const alternativas = basicosDisponibles.filter(opcion => !basicosRecientes.includes(opcion.id));
-        const item = elegir(alternativas.length > 0 ? alternativas : basicosDisponibles);
+    const hacerBasico = (fuente = basicosDisponibles) => {
+        const alternativas = fuente.filter(opcion => !basicosRecientes.includes(opcion.id));
+        const item = elegir(alternativas.length > 0 ? alternativas : fuente);
         basicosRecientes.push(item.id);
         if (basicosRecientes.length > 3) basicosRecientes.shift();
         const cantidad = item.cantidad + extraCantidad;
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad, recompensa: Math.round(item.recompensa * multiplicador * (cantidad / item.cantidad)) };
     };
-    const hacerPlato = () => {
+    const hacerPlato = (fuente = platosDisponibles) => {
         // Pide platillos de los niveles cercanos al del jugador y evita repetir los recientes o los que ya están pidiendo.
-        const recientes = platosDisponibles.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
-        const lista = recientes.length > 0 ? recientes : platosDisponibles;
+        const recientes = fuente.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
+        const lista = recientes.length > 0 ? recientes : fuente;
         const pedidosVigentes = new Set(pedidosActivos.flatMap(p => p.items.map(i => i.tipo)));
         const sinRepetir = lista.filter(r => !pedidosVigentes.has(r.id) && !platillosRecientes.includes(r.id));
         const sinActivos = lista.filter(r => !pedidosVigentes.has(r.id));
@@ -1098,11 +1144,16 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados) {
         return { tipo: receta.id, producto: receta.nombre, icono: receta.icono, cantidad, recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador) };
     };
 
-    if (especialesDisponibles.length > 0 && Math.random() < 0.12 + sumaEfectoNFT('especiales')) return hacerEspecial();
-    if (platosDisponibles.length > 0 && Math.random() < 0.7) return hacerPlato();
+    if (categoria) {
+        if (categoria === CATEGORIA_COCINA && platosCategoria.length > 0) return hacerPlato(platosCategoria);
+        if (especialesCategoria.length > 0) return hacerEspecial(especialesCategoria);
+        if (basicosCategoria.length > 0) return hacerBasico(basicosCategoria);
+    }
+    // Sin categoría disponible: se toma cualquier producto desbloqueado.
+    if (platosDisponibles.length > 0 && Math.random() < 0.4) return hacerPlato();
     if (basicosDisponibles.length > 0) return hacerBasico();
-    if (platosDisponibles.length > 0) return hacerPlato();
     if (especialesDisponibles.length > 0) return hacerEspecial();
+    if (platosDisponibles.length > 0) return hacerPlato();
     return null;
 }
 
@@ -1121,7 +1172,7 @@ function generarPedido() {
     const tiposUsados = new Set();
     const items = [];
     for (let i = 0; i < numeroItems; i++) {
-        const item = generarItemPedido(multiplicador, extraCantidad, tiposUsados);
+        const item = generarItemPedido(multiplicador, extraCantidad, tiposUsados, siguienteCategoriaDeTanda());
         if (!item) break;
         tiposUsados.add(item.tipo);
         items.push(item);
