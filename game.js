@@ -2615,48 +2615,8 @@ function landTemporadaLista(ruta) {
 }
 
 // Dibuja el PNG de la land dentro de una zona (la inicial o una expansión).
-// El PNG de la land no se modifica: al dibujarlo se alinean sus bordes laterales, que en el dibujo original están algo inclinados.
-const LAND_RECTIFICADA = {};
-function landRectificada(ruta) {
-    if (LAND_RECTIFICADA[ruta]) return LAND_RECTIFICADA[ruta];
-    const imagen = obtenerImagenSprite(ruta);
-    const w = imagen.naturalWidth;
-    const h = imagen.naturalHeight;
-    const origen = document.createElement('canvas');
-    origen.width = w;
-    origen.height = h;
-    const ctxOrigen = origen.getContext('2d');
-    ctxOrigen.drawImage(imagen, 0, 0);
-    const pixeles = ctxOrigen.getImageData(0, 0, w, h).data;
-    const bordes = [];
-    for (let y = 0; y < h; y++) {
-        let izq = -1;
-        let der = -1;
-        for (let x = 0; x < w; x++) {
-            if (pixeles[(y * w + x) * 4 + 3] > 128) {
-                if (izq < 0) izq = x;
-                der = x;
-            }
-        }
-        bordes[y] = izq >= 0 ? { izq, der } : null;
-    }
-    const filas = bordes.filter(Boolean);
-    const izqPromedio = Math.round(filas.reduce((suma, f) => suma + f.izq, 0) / filas.length);
-    const derPromedio = Math.round(filas.reduce((suma, f) => suma + f.der, 0) / filas.length);
-    const rectificada = document.createElement('canvas');
-    rectificada.width = w;
-    rectificada.height = h;
-    const ctxRect = rectificada.getContext('2d');
-    bordes.forEach((borde, y) => {
-        if (!borde) return;
-        ctxRect.drawImage(origen, borde.izq, y, borde.der - borde.izq + 1, 1, izqPromedio, y, derPromedio - izqPromedio + 1, 1);
-    });
-    LAND_RECTIFICADA[ruta] = rectificada;
-    return rectificada;
-}
-
 function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
-    const imagen = landRectificada(ruta);
+    const imagen = obtenerImagenSprite(ruta);
     const { x, y, w, h } = RECORTE_LAND;
     const escalaX = zona.ancho / w;
     const escalaY = zona.alto / h;
@@ -2669,8 +2629,8 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
         imagen,
         Math.round(origenX - x * escalaX),
         Math.round(origenY - y * escalaY),
-        Math.round(imagen.width * escalaX),
-        Math.round(imagen.height * escalaY)
+        Math.round(imagen.naturalWidth * escalaX),
+        Math.round(imagen.naturalHeight * escalaY)
     );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
