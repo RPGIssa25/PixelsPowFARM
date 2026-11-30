@@ -2267,18 +2267,22 @@ function aplicarTransformacion() {
     ctx.msImageSmoothingEnabled = false;
 }
 
-// Land de invierno: la zona inicial se cubre con la imagen.
-// El recorte es el área sólida de la imagen (sin la sombra), medido en píxeles de assets/land_invierno.png.
-const LAND_INVIERNO = { ruta: 'assets/land_invierno.png', recorte: { x: 96, y: 109, w: 836, h: 786 } };
+const LAND_POR_TEMPORADA = {
+    Invierno: 'assets/land_invierno.png',
+    Primavera: 'assets/land_primavera.png',
+    Verano: 'assets/land_verano.png',
+    Otoño: 'assets/land_otoño.png'
+};
+const RECORTE_LAND = { x: 96, y: 109, w: 836, h: 786 };
 
-function landInviernoLista() {
-    const imagen = obtenerImagenSprite(LAND_INVIERNO.ruta);
+function landTemporadaLista(ruta) {
+    const imagen = obtenerImagenSprite(ruta);
     return imagen.complete && imagen.naturalWidth > 0;
 }
 
-function dibujarLandInvierno(offsetX, offsetY) {
-    const imagen = obtenerImagenSprite(LAND_INVIERNO.ruta);
-    const { x, y, w, h } = LAND_INVIERNO.recorte;
+function dibujarLand(ruta, offsetX, offsetY) {
+    const imagen = obtenerImagenSprite(ruta);
+    const { x, y, w, h } = RECORTE_LAND;
     const area = ZONA_INICIAL.ancho;
     const escalaX = area / w;
     const escalaY = area / h;
@@ -2315,12 +2319,13 @@ function dibujar() {
     }
 
     // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
-    const usarLand = temporadaActual().nombre === 'Invierno' && landInviernoLista();
+    const rutaLand = LAND_POR_TEMPORADA[temporadaActual().nombre];
+    const usarLand = rutaLand && landTemporadaLista(rutaLand);
     ctx.fillStyle = coloresCesped[0];
-    zonasDeTierra().forEach(zona => {
+    zonasDeTierra().filter(zona => !usarLand || zona !== ZONA_INICIAL).forEach(zona => {
         ctx.fillRect(offsetX + zona.x, offsetY + zona.y, zona.ancho, zona.alto);
     });
-    if (usarLand) dibujarLandInvierno(offsetX, offsetY);
+    if (usarLand) dibujarLand(rutaLand, offsetX, offsetY);
     dibujarParcelas(offsetX, offsetY);
 
     for (const el of elementosDeMundo()) {
@@ -3597,7 +3602,7 @@ function iniciarCarga() {
         ...Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src),
         ...Object.values(SPRITES_ANIMALES).map(sprite => sprite.src),
         ...Object.values(SPRITES_NPC).map(sprite => sprite.src),
-        LAND_INVIERNO.ruta
+        ...Object.values(LAND_POR_TEMPORADA)
     ]);
     document.querySelectorAll('img[src]').forEach(imagen => rutas.add(imagen.getAttribute('src')));
     const lista = [...rutas];
