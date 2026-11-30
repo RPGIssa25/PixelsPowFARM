@@ -599,10 +599,10 @@ function medirHuellaParcela(imagen) {
 
 function dimensionesColision(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
-    if (sprite?.huella) return dimensionesSprite(sprite);
-    if (tipo === 3) return { ancho: 10, alto: 10, offsetX: -12, offsetY: -29 };
-    // Solo el tronco choca con el terreno y con otros objetos: la copa puede pasar sobre el agua y salir de la land.
+    // Árboles frutales, normales y tocón: solo colisiona la base inferior.
+    // La copa y el resto del cuerpo son visuales y pueden sobresalir del borde de la land.
     if (TIPOS_ARBOL.includes(tipo)) return { ancho: 20, alto: 12, offsetX: -12, offsetY: 0 };
+    if (sprite?.huella) return dimensionesSprite(sprite);
     if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 15, offsetX: -5.5, offsetY: -34 };
     if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
