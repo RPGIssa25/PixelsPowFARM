@@ -2238,7 +2238,7 @@ function dibujarAnimalEnMapa(animal, x, y) {
     }
 }
 
-function dibujarCajaMovimiento() {
+function dibujarCajaMovimiento(offsetX, offsetY) {
     const candidato = candidatoMoviendose();
     if (!candidato) return;
     const caja = cajaDe(candidato);
@@ -2250,7 +2250,7 @@ function dibujarCajaMovimiento() {
     ctx.setLineDash([8 / camara.zoom, 6 / camara.zoom]);
     ctx.shadowColor = 'rgba(255, 230, 90, 0.75)';
     ctx.shadowBlur = 7 / camara.zoom;
-    ctx.strokeRect(caja.izq, caja.arr, caja.der - caja.izq, caja.aba - caja.arr);
+    ctx.strokeRect(offsetX + caja.izq, offsetY + caja.arr, caja.der - caja.izq, caja.aba - caja.arr);
     ctx.restore();
 }
 
@@ -2502,7 +2502,7 @@ function dibujar() {
         const posicion = posicionVisualDeObjeto('animal', animal);
         dibujarAnimalEnMapa(animal, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO);
     });
-    dibujarCajaMovimiento();
+    dibujarCajaMovimiento(offsetX, offsetY);
 }
 
 function calcularProgreso(llave, tipo) {
