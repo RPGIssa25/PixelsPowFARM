@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Prueba de movimiento libre | Pixels Pow FARM</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #101914;
+            color: #f3f5e9;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 36px 20px;
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(87, 136, 68, .2), transparent 55%),
+                #101914;
+        }
+
+        main { width: min(1120px, 100%); margin: 0 auto; }
+
+        .eyebrow {
+            margin: 0 0 10px;
+            color: #c5e86d;
+            font-size: .75rem;
+            font-weight: 800;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+        }
+
+        h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.5rem); letter-spacing: -.04em; }
+
+        .intro {
+            max-width: 720px;
+            margin: 12px 0 24px;
+            color: #b7c3b4;
+            line-height: 1.6;
+        }
+
+        .instructions, .stage, .status-card {
+            border: 1px solid rgba(220, 239, 193, .12);
+            background: rgba(25, 37, 29, .92);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .22);
+        }
+
+        .instructions {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+            padding: 14px 18px;
+            border-radius: 14px;
+        }
+
+        .tool-icon {
+            display: grid;
+            width: 40px;
+            height: 40px;
+            flex: 0 0 auto;
+            place-items: center;
+            border-radius: 12px;
+            background: #c5e86d;
+            color: #172013;
+            font-size: 1.3rem;
+        }
+
+        .instructions strong { display: block; margin-bottom: 3px; }
+        .instructions p { margin: 0; color: #afbdac; font-size: .9rem; }
+
+        .key {
+            margin-left: auto;
+            padding: 6px 9px;
+            border: 1px solid rgba(220, 239, 193, .17);
+            border-radius: 8px;
+            color: #dce8d1;
+            font-size: .75rem;
+            white-space: nowrap;
+        }
+
+        .stage {
+            overflow: hidden;
+            border-radius: 18px;
+        }
+
+        .stage-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(220, 239, 193, .1);
+        }
+
+        .stage-heading strong { font-size: .92rem; }
+        .stage-heading span { color: #92a28e; font-size: .78rem; }
+
+        .canvas-wrap {
+            position: relative;
+            overflow: hidden;
+            background: #267fa0;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .status-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 56px;
+            margin-top: 14px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: #c3d0be;
+            font-size: .9rem;
+            line-height: 1.4;
+        }
+
+        .status-light {
+            width: 9px;
+            height: 9px;
+            flex: 0 0 auto;
+            border-radius: 50%;
+            background: #c5e86d;
+            box-shadow: 0 0 12px rgba(197, 232, 109, .55);
+        }
+
+        .status-card[data-state="error"] .status-light {
+            background: #ff8873;
+            box-shadow: 0 0 12px rgba(255, 136, 115, .45);
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 22px;
+            margin: 14px 2px 0;
+            color: #aab8a5;
+            font-size: .8rem;
+        }
+
+        .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+        .legend-outline { width: 22px; border-top: 2px dashed #ffe65a; }
+        .legend-land { width: 14px; height: 14px; border-radius: 4px; background: #739c4c; }
+        .legend-water { width: 14px; height: 14px; border-radius: 4px; background: #267fa0; }
+
+        @media (max-width: 620px) {
+            body { padding: 24px 12px; }
+            .instructions { align-items: flex-start; }
+            .key { display: none; }
+            .stage-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <p class="eyebrow">Vista previa interactiva</p>
+        <h1>Movimiento y colocación libre</h1>
+        <p class="intro">
+            Prueba cómo se vería mover objetos sin cuadrícula. La caja amarilla punteada muestra
+            la huella de colisión y acompaña al objeto hasta colocarlo.
+        </p>
+
+        <section class="instructions" aria-label="Instrucciones">
+            <div class="tool-icon" aria-hidden="true">✋</div>
+            <div>
+                <strong>Herramienta seleccionada: Mover</strong>
+                <p>Haz clic en un objeto y mueve el cursor. Haz clic de nuevo sobre la tierra para soltarlo.</p>
+            </div>
+            <span class="key">Esc · cancelar</span>
+        </section>
+
+        <section class="stage" aria-label="Demostración de la land">
+            <div class="stage-heading">
+                <strong>Tu land</strong>
+                <span>Sin cuadrícula · el agua no permite colocar objetos</span>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="preview" width="1280" height="768" aria-label="Land interactiva de prueba"></canvas>
+            </div>
+        </section>
+
+        <div class="status-card" id="status" role="status" aria-live="polite">
+            <span class="status-light" aria-hidden="true"></span>
+            <span id="status-text">Elige un objeto para probar cómo se mueve.</span>
+        </div>
+
+        <div class="legend" aria-label="Leyenda">
+            <span class="legend-item"><span class="legend-outline" aria-hidden="true"></span> Huella de colisión</span>
+            <span class="legend-item"><span class="legend-land" aria-hidden="true"></span> Tierra disponible</span>
+            <span class="legend-item"><span class="legend-water" aria-hidden="true"></span> Agua (bloqueada)</span>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('preview');
+        const ctx = canvas.getContext('2d');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('status-text');
+        const land = { x: 288, y: 144, width: 704, height: 480 };
+        const images = new Map();
+        const objects = [
+            { id: 'tree-1', label: 'Árbol', kind: 'tree', x: 414, y: 377, width: 34, height: 42, offsetX: -10, offsetY: -19 },
+            { id: 'tree-2', label: 'Árbol', kind: 'tree', x: 482, y: 387, width: 34, height: 42, offsetX: -10, offsetY: -19 },
+            { id: 'mine', label: 'Mineral', kind: 'mine', x: 560, y: 410, width: 37, height: 18, offsetX: -5.5, offsetY: -34 },
+            { id: 'plot', label: 'Parcela', kind: 'plot', x: 632, y: 453, width: 64, height: 64 },
+            { id: 'hen', label: 'Gallina', kind: 'animal', src: 'assets/gallina.png', fallback: '🐔', spriteHeight: .8, x: 741, y: 451, width: 40, height: 51, offsetY: -4 },
+            { id: 'hive', label: 'Colmena', kind: 'sprite', src: 'assets/colmena_llena.png', fallback: '🍯', spriteHeight: .95, x: 866, y: 414, width: 44, height: 61, offsetY: -4 },
+            { id: 'station', label: 'Horno', kind: 'sprite', src: 'assets/horno_pan.png', fallback: '🍞', spriteHeight: 1.55, x: 825, y: 536, width: 76, height: 99, offsetY: -4 },
+            { id: 'mill', label: 'Molino (fijo)', kind: 'sprite', src: 'assets/molino.png', fallback: '🌾', spriteHeight: 2.4, x: 695, y: 355, width: 110, height: 154, offsetY: -4, fixed: true },
+            { id: 'player', label: 'Personaje (fijo)', kind: 'sprite', src: 'assets/granjero.png', fallback: '🧑‍🌾', spriteHeight: .8, x: 847, y: 300, width: 68, height: 51, offsetY: -4, fixed: true }
+        ];
+
+        let moving = null;
+        let pointer = { x: 0, y: 0, inside: false };
+
+        function footprint(object, x = object.x, y = object.y) {
+            const centerX = x + (object.offsetX || 0);
+            const bottom = y + (object.offsetY || 0);
+            return {
+                left: centerX - object.width / 2,
+                right: centerX + object.width / 2,
+                top: bottom - object.height,
+                bottom
+            };
+        }
+
+        function overlaps(a, b) {
+            return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        }
+
+        function pointerPosition(event) {
+            const bounds = canvas.getBoundingClientRect();
+            return {
+                x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+                y: (event.clientY - bounds.top) * canvas.height / bounds.height
+            };
+        }
+
+        function setMessage(message, isError = false) {
+            statusText.textContent = message;
+            status.dataset.state = isError ? 'error' : 'ready';
+        }
+
+        function canPlace(object, x, y) {
+            const box = footprint(object, x, y);
+            if (box.left < land.x || box.top < land.y ||
+                box.right > land.x + land.width || box.bottom > land.y + land.height) {
+                return { ok: false, message: 'Esa huella quedaría fuera de la tierra o sobre el agua.' };
+            }
+            const blocker = objects.find(other =>
+                other.id !== object.id && overlaps(box, footprint(other))
+            );
+            if (blocker) return { ok: false, message: `La huella se encimaría con ${blocker.label.toLowerCase()}.` };
+            return { ok: true, message: 'Lugar libre: haz clic para colocar el objeto.' };
+        }
+
+        function imageFor(src) {
+            if (!images.has(src)) {
+                const image = new Image();
+                image.src = src;
+                images.set(src, image);
+                image.onload = draw;
+                image.onerror = draw;
+            }
+            return images.get(src);
+        }
+
+        function drawTree(object, x, y) {
+            ctx.fillStyle = '#704832';
+            ctx.fillRect(x - 5, y - 28, 10, 28);
+            ctx.fillStyle = '#225a35';
+            ctx.beginPath();
+            ctx.arc(x, y - 37, 25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#347a3d';
+            ctx.beginPath();
+            ctx.arc(x - 12, y - 47, 16, 0, Math.PI * 2);
+            ctx.arc(x + 13, y - 46, 15, 0, Math.PI * 2);
+            ctx.fill();
+            if (object.id === 'tree-2') {
+                ctx.fillStyle = '#e98648';
+                ctx.beginPath();
+                ctx.arc(x + 10, y - 43, 4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawObject(object, x = object.x, y = object.y, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            if (object.kind === 'plot') {
+                ctx.fillStyle = '#75533e';
+                ctx.fillRect(x - 32, y - 64, 64, 64);
+                ctx.fillStyle = '#9b7653';
+                ctx.fillRect(x - 24, y - 54, 48, 5);
+                ctx.fillRect(x - 24, y - 38, 48, 5);
+                ctx.fillRect(x - 24, y - 22, 48, 5);
+            } else if (object.kind === 'tree') {
+                drawTree(object, x, y);
+            } else if (object.kind === 'mine') {
+                ctx.fillStyle = '#77848a';
+                ctx.beginPath();
+                ctx.ellipse(x, y - 7, 23, 12, 0, Math.PI, 0);
+                ctx.fill();
+                ctx.fillStyle = '#d7e2e0';
+                ctx.beginPath();
+                ctx.arc(x - 9, y - 13, 5, 0, Math.PI * 2);
+                ctx.arc(x + 5, y - 17, 7, 0, Math.PI * 2);
+                ctx.fill();
+            } else {
+                const image = imageFor(object.src);
+                const width = 64 * object.spriteHeight * (image.naturalWidth || 1) / (image.naturalHeight || 1);
+                const height = 64 * (object.spriteHeight || .8);
+                if (image.complete && image.naturalWidth > 0) {
+                    ctx.drawImage(image, x - width / 2, y - height, width, height);
+                } else {
+                    ctx.font = '38px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(object.fallback, x, y - 28);
+                }
+            }
+            ctx.restore();
+        }
+
+        function drawLand() {
+            const ocean = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            ocean.addColorStop(0, '#3189a5');
+            ocean.addColorStop(1, '#1e718d');
+            ctx.fillStyle = ocean;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#668b46';
+            ctx.fillRect(land.x, land.y, land.width, land.height);
+            ctx.fillStyle = '#789d50';
+            ctx.fillRect(land.x + 8, land.y + 8, land.width - 16, land.height - 16);
+            ctx.fillStyle = 'rgba(230, 239, 173, .1)';
+            ctx.fillRect(land.x + 12, land.y + 12, land.width - 24, 3);
+        }
+
+        function draw() {
+            drawLand();
+            objects
+                .filter(object => object.id !== moving?.id)
+                .sort((a, b) => a.y - b.y)
+                .forEach(object => drawObject(object));
+
+            if (moving) {
+                const candidate = canPlace(moving, pointer.x, pointer.y);
+                drawObject(moving, pointer.x, pointer.y, .9);
+                const box = footprint(moving, pointer.x, pointer.y);
+                ctx.save();
+                ctx.strokeStyle = '#ffe65a';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([9, 7]);
+                ctx.shadowColor = 'rgba(255, 230, 90, .75)';
+                ctx.shadowBlur = 7;
+                ctx.strokeRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+                ctx.restore();
+                canvas.style.cursor = candidate.ok ? 'grabbing' : 'not-allowed';
+            } else {
+                canvas.style.cursor = 'grab';
+            }
+        }
+
+        function hitObject(x, y) {
+            return [...objects]
+                .sort((a, b) => b.y - a.y)
+                .find(object => {
+                    const box = footprint(object);
+                    return x >= box.left - 16 && x <= box.right + 16 &&
+                        y >= box.top - 24 && y <= box.bottom + 8;
+                });
+        }
+
+        canvas.addEventListener('pointermove', event => {
+            pointer = { ...pointerPosition(event), inside: true };
+            if (moving) {
+                const candidate = canPlace(moving, pointer.x, pointer.y);
+                setMessage(candidate.message, !candidate.ok);
+            }
+            draw();
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            pointer.inside = false;
+            draw();
+        });
+
+        canvas.addEventListener('click', event => {
+            pointer = { ...pointerPosition(event), inside: true };
+            if (!moving) {
+                const object = hitObject(pointer.x, pointer.y);
+                if (!object) {
+                    setMessage('Haz clic sobre un objeto para seleccionarlo.', true);
+                } else if (object.fixed) {
+                    setMessage(`${object.label} permanece fijo, como en el juego.`, true);
+                } else {
+                    moving = object;
+                    setMessage(`${object.label} seleccionado: mueve el cursor y haz clic en la tierra para colocarlo.`);
+                }
+                draw();
+                return;
+            }
+
+            const candidate = canPlace(moving, pointer.x, pointer.y);
+            if (!candidate.ok) {
+                setMessage(candidate.message, true);
+                draw();
+                return;
+            }
+
+            moving.x = pointer.x;
+            moving.y = pointer.y;
+            const label = moving.label;
+            moving = null;
+            setMessage(`${label} colocado. Selecciona otro objeto para continuar.`);
+            draw();
+        });
+
+        window.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && moving) {
+                moving = null;
+                setMessage('Movimiento cancelado. El objeto quedó en su lugar original.');
+                draw();
+            }
+        });
+
+        draw();
+    </script>
+</body>
+</html>
