@@ -259,6 +259,7 @@ let estado = {
     hambre: 100,
     sed: 100,
     personajePideAgua: false,
+    pideComida: false,
     ultimaNecesidades: 0,
     pozos: 1,
     vasoLleno: 0
@@ -2007,13 +2008,13 @@ function actualizarNecesidades() {
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
-        // El personaje pide comida con hambre en 50 o menos, y agua con sed en 50 o menos.
-        if (!personajePedido && hambreBaja) {
-            personajePedido = pedirPlatoAleatorio();
-        }
-        if (sedBaja) {
-            estado.personajePideAgua = true;
-        }
+        // Pide comida con hambre en 50 o menos y sigue pidiendo hasta llegar a 100 (saciado).
+        // Pide agua con sed en 50 o menos y sigue pidiendo hasta llegar a 100.
+        if (estado.hambre >= 100) estado.pideComida = false;
+        else if (hambreBaja) estado.pideComida = true;
+        if (estado.sed >= 100) estado.personajePideAgua = false;
+        else if (sedBaja) estado.personajePideAgua = true;
+        if (estado.pideComida && !personajePedido) personajePedido = pedirPlatoAleatorio();
     }
     if (pasos > 0) {
         actualizarUI();
@@ -2030,6 +2031,7 @@ function renderizarPersonaje() {
     document.getElementById('personaje-vaso').textContent = `Vaso con agua: ${estado.vasoLleno > 0 ? 'sí' : 'no'}`;
     const pedidos = [];
     if (personajePedido) pedidos.push(`Quiere comer: ${personajePedido.icono} ${personajePedido.producto}`);
+    else if (estado.pideComida) pedidos.push('Tiene hambre: aún no tienes platillos que pueda pedir.');
     if (estado.personajePideAgua) pedidos.push('Quiere agua: 💧');
     document.getElementById('personaje-pedido').textContent = pedidos.length > 0
         ? pedidos.join(' · ')
@@ -2059,6 +2061,8 @@ function darDeComer() {
     estado[receta.id] -= 1;
     estado.hambre = Math.min(100, estado.hambre + valorHambre(receta));
     personajePedido = null;
+    if (estado.hambre >= 100) estado.pideComida = false;
+    else if (estado.pideComida) personajePedido = pedirPlatoAleatorio();
     notificar(`¡El personaje comió ${receta.nombre}!`);
     actualizarUI();
     renderizarPersonaje();
@@ -2071,7 +2075,7 @@ function darDeBeber() {
     }
     estado.vasoLleno -= 1;
     estado.sed = Math.min(100, estado.sed + 40 * (1 + sumaEfectoNFT('sed')));
-    estado.personajePideAgua = false;
+    if (estado.sed >= 100) estado.personajePideAgua = false;
     notificar('¡El personaje bebió agua!');
     actualizarUI();
     renderizarPersonaje();
@@ -2690,7 +2694,7 @@ function dibujar() {
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
-                    if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
+                    if (tipo === 90 && (estado.pideComida || estado.personajePideAgua)) {
                         ctx.fillStyle = "#e53935";
                         ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
                         ctx.fillStyle = "#fff"; ctx.font = "bold 12px Arial";
