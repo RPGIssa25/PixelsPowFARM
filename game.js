@@ -507,8 +507,8 @@ function dimensionesAnimal(tipo) {
     return { ancho: 40, alto: 51, offsetY: -4 };
 }
  
-// Los árboles se dibujan dentro de una caja visual común. Cada pareja lleno/vacío
-// comparte escala y punto de apoyo, aunque sus PNG tengan lienzos distintos.
+// Los árboles se ajustan proporcionalmente a una caja visual común y comparten punto de apoyo.
+ // Así los lienzos distintos no cambian por sí solos el tamaño visible del árbol.
 const ARBOL_ANCHO_RENDER = 96;
 const ARBOL_ALTO_RENDER = TAMANO_CUADRO * 1.55;
 
@@ -539,14 +539,12 @@ function actualizarHuellasFamiliaArbol(familia, tipos) {
     try {
         miembros.forEach(miembro => { miembro.recorte = medirLimitesVisibles(miembro.imagen); });
         if (miembros.some(miembro => !miembro.recorte)) return;
-        const mayorAncho = Math.max(...miembros.map(miembro => miembro.recorte.ancho));
-        const mayorAlto = Math.max(...miembros.map(miembro => miembro.recorte.alto));
-        const escala = Math.min(ARBOL_ANCHO_RENDER / mayorAncho, ARBOL_ALTO_RENDER / mayorAlto);
         miembros.forEach(({ tipo, sprite, imagen, recorte }) => {
+            const escala = Math.min(ARBOL_ANCHO_RENDER / recorte.ancho, ARBOL_ALTO_RENDER / recorte.alto);
             sprite.recorte = recorte;
             sprite.escalaArbol = escala;
             // La huella conserva las dimensiones originales del PNG y su bbox alfa real,
-            // tal como exige README.md. La escala común mantiene iguales los estados lleno/vacío.
+            // tal como exige README.md. Cada variante se ajusta proporcionalmente a la misma caja.
             sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
             sprite.huella = {
                 anchoImagen: imagen.naturalWidth,
