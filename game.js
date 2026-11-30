@@ -18,7 +18,7 @@ const SPRITES_POR_TIPO = {
     50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 34, arr: 58, der: 281, aba: 373 } },
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 15, arr: 99, der: 272, aba: 324 } },
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
-    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
+    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
     55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 16, arr: 8, der: 247, aba: 251 } },
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
@@ -1766,7 +1766,12 @@ function topeSpriteAnimal(y, tipo) {
 function topeDeSprite(y, tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
     const altura = sprite && sprite.altura ? sprite.altura : 1;
-    return Math.round(y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4);
+    let tope = y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4;
+    // Algunos PNG tienen aire transparente arriba: la barra se pega al dibujo visible, no al borde del PNG.
+    if (sprite && sprite.topeVisible && sprite.huella) {
+        tope += sprite.huella.arr * (TAMANO_CUADRO * altura / sprite.huella.altoImagen);
+    }
+    return Math.round(tope);
 }
 
 // Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
