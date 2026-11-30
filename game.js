@@ -8,31 +8,31 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar } from './colocacion.js';
+import { revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 
 const SPRITES_POR_TIPO = {
-    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.55 },
-    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55 },
-    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55 },
-    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55 },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4 },
-    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55 },
-    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55 },
-    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55 },
-    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55 },
-    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80 },
-    80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95 },
-    81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95 },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8 }
+    50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 34, arr: 58, der: 281, aba: 373 } },
+    51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 15, arr: 99, der: 272, aba: 324 } },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
+    53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
+    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4, huella: { anchoImagen: 307, altoImagen: 432, izq: 41, arr: 36, der: 268, aba: 329 } },
+    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 16, arr: 8, der: 247, aba: 251 } },
+    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
+    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
+    58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
+    77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80, huella: { anchoImagen: 512, altoImagen: 384, izq: 31, arr: 22, der: 332, aba: 348 } },
+    80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
+    81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } }
 };
 const SPRITES_ANIMALES = {
-    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8 },
-    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8 },
-    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.8 }
+    gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
+    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
+    cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 47, arr: 142, der: 277, aba: 372 } }
 };
 const IMAGENES_SPRITES = new Map();
 function obtenerImagenSprite(src) {
@@ -407,26 +407,27 @@ const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
-const TIPOS_EDIFICIO = [50, 51, 52, 53, 54, 55, 56, 57, 58];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
 const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
 const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
 const TIPOS_OBJETOS_FIJOS = [54, 90];
+function dimensionesSprite(sprite) {
+    const { anchoImagen, altoImagen, izq, arr, der, aba } = sprite.huella;
+    return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
+}
+
 function dimensionesColision(tipo) {
-    if (TIPOS_EDIFICIO.includes(tipo)) {
-        return tipo === 54
-            ? { ancho: 110, alto: 154, offsetY: -4 }
-            : { ancho: 76, alto: 99, offsetY: -4 };
-    }
+    const sprite = SPRITES_POR_TIPO[tipo];
+    if (sprite?.huella) return dimensionesSprite(sprite);
     if (tipo === 3) return { ancho: 10, alto: 10, offsetX: -12, offsetY: -29 };
     if (TIPOS_ARBOL.includes(tipo)) return { ancho: 32, alto: 40, offsetX: -12, offsetY: -24 };
-    if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 18, offsetX: -5.5, offsetY: -34 };
-    if (tipo === 80 || tipo === 81) return { ancho: 44, alto: 61, offsetY: -4 };
-    if (tipo === 77 || tipo === 90) return { ancho: 68, alto: 51, offsetY: -4 };
+    if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 15, offsetX: -5.5, offsetY: -34 };
     if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
-function dimensionesAnimal() {
+function dimensionesAnimal(tipo) {
+    const sprite = SPRITES_ANIMALES[tipo];
+    if (sprite?.huella) return dimensionesSprite(sprite);
     return { ancho: 40, alto: 51, offsetY: -4 };
 }
 
@@ -850,7 +851,7 @@ function cargarProgresoLocal() {
             Number.isFinite(animal.comida) && animal.comida >= 0 && animal.comida <= 100 &&
             Number.isFinite(animal.agua) && animal.agua >= 0 && animal.agua <= 100 &&
             typeof animal.productoListo === 'boolean'
-        ).map(animal => ({ ...animal, ...dimensionesAnimal() }));
+        ).map(animal => ({ ...animal, ...dimensionesAnimal(animal.tipo) }));
     }
 
     const restaurarTiempos = (datos, esBooleano = false) => {
@@ -2524,7 +2525,7 @@ function obstaculosParaParcela(ignorarId = null) {
         .map(objeto => ({ id: objeto.id, x: objeto.x, y: objeto.y, ...dimensionesColision(objeto.tipo) }));
     animalesEnMapa.forEach(animal => {
         if (animal.id === ignorarId) return;
-        lista.push({ id: animal.id, x: animal.x, y: animal.y, ...dimensionesAnimal() });
+        lista.push({ id: animal.id, x: animal.x, y: animal.y, ...dimensionesAnimal(animal.tipo) });
     });
     industrias.forEach(industria => {
         if (industria.id === ignorarId) return;
@@ -2566,7 +2567,7 @@ function candidatoMoviendose() {
     if (!seleccion?.objeto || !posicionCursorLand) return null;
     const desplazamientoY = seleccion.categoria === 'animal' ? 24 : 32;
     const dimensiones = seleccion.categoria === 'animal'
-        ? dimensionesAnimal()
+        ? dimensionesAnimal(seleccion.objeto.tipo)
         : seleccion.categoria === 'libre' || seleccion.categoria === 'industria'
             ? dimensionesColision(seleccion.objeto.tipo)
             : {};
@@ -2712,7 +2713,7 @@ function puntoDentroDeObjeto(objeto, px, py) {
 
 function animalEnPunto(px, py) {
     return animalesEnMapa.find(animal => puntoDentroDeObjeto(
-        { ...animal, ...dimensionesAnimal() },
+        { ...animal, ...dimensionesAnimal(animal.tipo) },
         px,
         py
     )) || null;
@@ -3378,7 +3379,7 @@ function manejarAccion(e) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
                 const x = px;
                 const y = py + 24;
-                const revision = revisarColocacion({ x, y, ...dimensionesAnimal() }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+                const revision = revisarColocacion({ x, y, ...dimensionesAnimal(tipoAnimal) }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
                 if (!revision.ok) { notificar(revision.motivo); return; }
 
                 animalesEnMapa.push({
@@ -3386,7 +3387,7 @@ function manejarAccion(e) {
                     tipo: tipoAnimal,
                     x,
                     y,
-                    ...dimensionesAnimal(),
+                    ...dimensionesAnimal(tipoAnimal),
                     tiempoProduccion: Date.now(),
                     comida: 100,
                     agua: 100,

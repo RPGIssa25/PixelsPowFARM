@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cajaDe, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
+import { cajaDe, dimensionesDesdeSprite, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
 
 const terrenoSeco = {
     ancho: 256,
@@ -39,6 +39,28 @@ test('calcula las huellas desplazadas desde el punto de apoyo del sprite', () =>
         cajaDe({ x: 100, y: 120, ancho: 32, alto: 40, offsetX: -12, offsetY: -24 }),
         { izq: 72, der: 104, arr: 56, aba: 96 }
     );
+});
+
+test('limita la colisión del sprite a sus píxeles visibles', () => {
+    const huella = dimensionesDesdeSprite(307, 432, 61, {
+        izq: 21,
+        arr: 119,
+        der: 288,
+        aba: 373
+    });
+
+    assert.ok(huella.ancho < 44);
+    assert.ok(huella.alto < 61);
+    assert.ok(huella.offsetY > -61);
+    assert.deepEqual(cajaDe({ x: 100, y: 100, ...huella }), {
+        izq: 100 + huella.offsetX - huella.ancho / 2,
+        der: 100 + huella.offsetX + huella.ancho / 2,
+        arr: 100 + huella.offsetY - huella.alto,
+        aba: 100 + huella.offsetY
+    });
+    const colmena = { x: 100, y: 100, ...huella };
+    assert.equal(revisarColocacion({ x: 100, y: 42, ancho: 1, alto: 1 }, [colmena], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion({ x: 100, y: 60, ancho: 1, alto: 1 }, [colmena], terrenoSeco).ok, false);
 });
 
 test('rechaza una colocación cuya huella toque agua aunque la base esté en tierra', () => {

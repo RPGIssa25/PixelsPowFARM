@@ -16,6 +16,17 @@ export function cajaDe(objeto) {
     };
 }
 
+export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limites) {
+    const escala = altoSprite / altoImagen;
+    const anchoSprite = anchoImagen * escala;
+    return {
+        ancho: (limites.der - limites.izq) * escala,
+        alto: (limites.aba - limites.arr) * escala,
+        offsetX: ((limites.izq + limites.der) / 2) * escala - anchoSprite / 2,
+        offsetY: -altoSprite - 4 + limites.aba * escala
+    };
+}
+
 // Dos cajas se bloquean solo si se enciman; los bordes pueden quedar juntos.
 export function seTocan(a, b) {
     return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
