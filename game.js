@@ -3374,7 +3374,7 @@ function puedeColocarTipo(tipo) {
     const colocados = cantidadColocadaPorTipo(tipo);
     if (colocados < limite) return true;
     const nombre = NOMBRE_ESTACION_POR_TIPO[tipo] || (tipo === 54 ? 'molino' : ANIMALES[tipo]?.nombre || 'objeto');
-    notificar(`Ya tienes el máximo de ${limite} ${nombre}(s) colocados para tus expansiones actuales.`);
+    notificar(`Ya alcanzaste el límite de ${limite} unidades de ${nombre} para tus expansiones actuales.`);
     return false;
 }
 
