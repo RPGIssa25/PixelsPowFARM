@@ -4164,6 +4164,10 @@ function manejarAccion(e) {
     const px = mouseX - offsetX;
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
+    // DIAGNÓSTICO TEMPORAL: registra cada clic mientras se mueve un objeto libre.
+    if (objetoMoviendose?.libreId) {
+        console.info('[diagnóstico soltar]', { px: Math.round(px), py: Math.round(py), dentroDelMapa: px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO, boton: e.button, objeto: objetoMoviendose.libreId });
+    }
     if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
@@ -4190,7 +4194,11 @@ function manejarAccion(e) {
 
         if (herramientaSeleccionada === "mover" && objetoMoviendose?.libreId) {
             if (e.button === 0) {
-                if (libreAqui && libreAqui.id === objetoMoviendose.libreId) objetoMoviendose = null;
+                // DIAGNÓSTICO TEMPORAL: un clic sobre el propio objeto lo deselecciona sin aviso.
+                if (libreAqui && libreAqui.id === objetoMoviendose.libreId) {
+                    console.info('[diagnóstico soltar] Clic sobre el mismo objeto: se cancela el movimiento sin aviso.');
+                    objetoMoviendose = null;
+                }
                 else if (moverLibre(objetoMoviendose.libreId, px, py)) objetoMoviendose = null;
             }
             return;
