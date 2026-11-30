@@ -24,6 +24,19 @@ const SPRITES_POR_TIPO = {
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
+    2: { src: 'assets/arbol_normal.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'normal', huella: null },
+    70: { src: 'assets/arbol_manzano.png', fallback: '🍎', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
+    71: { src: 'assets/arbol_manzano_vacio.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
+    72: { src: 'assets/arbol_banano.png', fallback: '🍌', altura: 1.55, esArbol: true, familia: 'banano', huella: null },
+    73: { src: 'assets/arbol_banano_vacio.png', fallback: '🌴', altura: 1.55, esArbol: true, familia: 'banano', huella: null },
+    74: { src: 'assets/arbol_arandano.png', fallback: '🫐', altura: 1.55, esArbol: true, familia: 'arandano', huella: null },
+    75: { src: 'assets/arbol_arandano_vacio.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'arandano', huella: null },
+    76: { src: 'assets/arbol_coco.png', fallback: '🥥', altura: 1.55, esArbol: true, familia: 'coco', huella: null },
+    78: { src: 'assets/arbol_coco_vacio.png', fallback: '🌴', altura: 1.55, esArbol: true, familia: 'coco', huella: null },
+    79: { src: 'assets/arbol_olivo.png', fallback: '🫒', altura: 1.55, esArbol: true, familia: 'olivo', huella: null },
+    82: { src: 'assets/arbol_olivo_vacio.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'olivo', huella: null },
+    87: { src: 'assets/arbol_mango.png', fallback: '🥭', altura: 1.55, esArbol: true, familia: 'mango', huella: null },
+    89: { src: 'assets/arbol_mango_vacio.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'mango', huella: null },
     77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80, huella: { anchoImagen: 512, altoImagen: 384, izq: 31, arr: 22, der: 332, aba: 348 } },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
@@ -493,6 +506,113 @@ function dimensionesAnimal(tipo) {
     if (sprite?.huella) return dimensionesSprite(sprite);
     return { ancho: 40, alto: 51, offsetY: -4 };
 }
+ 
+// Los árboles se dibujan dentro de una caja visual común. Cada pareja lleno/vacío
+// comparte escala y punto de apoyo, aunque sus PNG tengan lienzos distintos.
+const ARBOL_ANCHO_RENDER = 96;
+const ARBOL_ALTO_RENDER = TAMANO_CUADRO * 1.55;
+
+function medirLimitesVisibles(imagen) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = imagen.naturalWidth;
+    lienzo.height = imagen.naturalHeight;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    if (!contexto) return null;
+    contexto.drawImage(imagen, 0, 0);
+    const datos = contexto.getImageData(0, 0, lienzo.width, lienzo.height).data;
+    let izq = lienzo.width, arr = lienzo.height, der = -1, aba = -1;
+    for (let py = 0; py < lienzo.height; py++) {
+        for (let px = 0; px < lienzo.width; px++) {
+            if (datos[(py * lienzo.width + px) * 4 + 3] === 0) continue;
+            if (px < izq) izq = px;
+            if (py < arr) arr = py;
+            if (px >= der) der = px + 1;
+            if (py >= aba) aba = py + 1;
+        }
+    }
+    return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
+}
+
+function actualizarHuellasFamiliaArbol(familia, tipos) {
+    const miembros = tipos.map(tipo => ({ tipo, sprite: SPRITES_POR_TIPO[tipo], imagen: obtenerImagenSprite(SPRITES_POR_TIPO[tipo].src) }));
+    if (miembros.some(({ imagen }) => !imagen.complete || !imagen.naturalWidth)) return;
+    try {
+        miembros.forEach(miembro => { miembro.recorte = medirLimitesVisibles(miembro.imagen); });
+        if (miembros.some(miembro => !miembro.recorte)) return;
+        const mayorAncho = Math.max(...miembros.map(miembro => miembro.recorte.ancho));
+        const mayorAlto = Math.max(...miembros.map(miembro => miembro.recorte.alto));
+        const escala = Math.min(ARBOL_ANCHO_RENDER / mayorAncho, ARBOL_ALTO_RENDER / mayorAlto);
+        miembros.forEach(({ tipo, sprite, imagen, recorte }) => {
+            const ancho = recorte.ancho * escala;
+            const alto = recorte.alto * escala;
+            const izq = (ARBOL_ANCHO_RENDER - ancho) / 2;
+            const arr = ARBOL_ALTO_RENDER - alto;
+            sprite.recorte = recorte;
+            sprite.render = { izq, arr, ancho, alto };
+            // Huella en el lienzo virtual normalizado, no en los márgenes transparentes originales.
+            sprite.huella = {
+                anchoImagen: ARBOL_ANCHO_RENDER,
+                altoImagen: ARBOL_ALTO_RENDER,
+                izq,
+                arr,
+                der: izq + ancho,
+                aba: ARBOL_ALTO_RENDER
+            };
+            libres.forEach(objeto => {
+                if (objeto.tipo === tipo) Object.assign(objeto, dimensionesColision(tipo));
+            });
+        });
+    } catch (error) {
+        console.error(`No se pudo medir la transparencia de los árboles de la familia ${familia}.`, error);
+    }
+}
+
+function prepararHuellasArboles() {
+    const familias = new Map();
+    Object.entries(SPRITES_POR_TIPO).forEach(([tipoTexto, sprite]) => {
+        if (!sprite.esArbol) return;
+        const tipo = Number(tipoTexto);
+        if (!familias.has(sprite.familia)) familias.set(sprite.familia, []);
+        familias.get(sprite.familia).push(tipo);
+    });
+    familias.forEach((tipos, familia) => {
+        const actualizar = () => actualizarHuellasFamiliaArbol(familia, tipos);
+        tipos.forEach(tipo => {
+            const imagen = obtenerImagenSprite(SPRITES_POR_TIPO[tipo].src);
+            if (imagen.complete && imagen.naturalWidth) actualizar();
+            else imagen.addEventListener('load', actualizar, { once: true });
+        });
+    });
+}
+
+prepararHuellasArboles();
+
+function dibujarArbolCanvas(sprite, x, y) {
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth || !sprite.recorte || !sprite.render) {
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sprite.fallback || '🌳', x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+        return;
+    }
+    const { recorte, render } = sprite;
+    const alphaAnterior = ctx.globalAlpha;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+        imagen,
+        recorte.izq, recorte.arr, recorte.ancho, recorte.alto,
+        x + (TAMANO_CUADRO - ARBOL_ANCHO_RENDER) / 2 + render.izq,
+        y + TAMANO_CUADRO - ARBOL_ALTO_RENDER - 4 + render.arr,
+        render.ancho,
+        render.alto
+    );
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+    ctx.globalAlpha = alphaAnterior;
+}
+
 
 const ZONA_INICIAL = { x: 384, y: 192, ancho: 384, alto: 384 };
 
@@ -2481,7 +2601,8 @@ function dibujar() {
                 dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback);
             } else {
                 if (spriteMapa) {
-                    dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
+                    if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
+                    else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
                         ctx.fillStyle = "#e53935";
                         ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
@@ -2489,65 +2610,10 @@ function dibujar() {
                         ctx.textAlign = "center"; ctx.textBaseline = "middle";
                         ctx.fillText("!", x + 33, y + 8);
                     }
-                } else if (tipo === 2) {
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
-                } 
-                else if (tipo === 3) { ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 25, 10, 10); }
-                else if (tipo === 70) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#e74c3c"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 4, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 4, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 71) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 72) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#f1c40f"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 73) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 74) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#2980b9"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 4, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 4, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 75) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 76) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#a0522d"; ctx.beginPath(); ctx.arc(x + 15, y + 12, 5, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(x + 25, y + 15, 5, 0, Math.PI * 2); ctx.fill();
-                }
-                else if (tipo === 87 || tipo === 89) {
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 17, y + 22, 6, 18);
-                    ctx.fillStyle = tipo === 87 ? "#43a047" : "#7cb342"; ctx.beginPath(); ctx.arc(x + 20, y + 16, 16, 0, Math.PI * 2); ctx.fill();
-                    if (tipo === 87) { ctx.fillStyle = "#ffb300"; [[14, 12], [25, 10], [20, 21]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, 3, 0, Math.PI * 2); ctx.fill(); }); }
-                }
-                else if (tipo === 79 || tipo === 82) {
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 17, y + 22, 6, 18);
-                    ctx.fillStyle = tipo === 79 ? "#6b8e23" : "#8a9a5b"; ctx.beginPath(); ctx.arc(x + 20, y + 16, 15, 0, Math.PI * 2); ctx.fill();
-                    if (tipo === 79) { ctx.fillStyle = "#2f2f2f"; [[14, 12], [24, 10], [20, 20], [27, 18]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(x + dx, y + dy, 2.5, 0, Math.PI * 2); ctx.fill(); }); }
-                }
-                else if (tipo === 78) { 
-                    ctx.fillStyle = "#5d4037"; ctx.fillRect(x + 15, y + 20, 10, 20);
-                    ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
+                } else if (tipo === 3) {
+                    // El tocón permanece como estado independiente del árbol talado.
+                    ctx.fillStyle = "#5d4037";
+                    ctx.fillRect(x + 15, y + 25, 10, 10);
                 }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
