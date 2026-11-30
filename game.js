@@ -1001,7 +1001,7 @@ const EXPANSION_PARA_PRODUCTO = {
     aceituna: 10,
     aceiteOliva: 10,
     avena: 10,
-    cafe: 11,
+    cafe: 10,
     mango: 10,
     miel: 7,
     metal: 1,
