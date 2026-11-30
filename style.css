@@ -62,6 +62,7 @@
 
  #gameCanvas {
      display: block;
+     background: transparent;
      cursor: crosshair;
      image-rendering: auto;
  }

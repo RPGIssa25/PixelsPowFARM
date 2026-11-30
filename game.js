@@ -2255,7 +2255,6 @@ function dibujarCajaMovimiento(offsetX, offsetY) {
     ctx.restore();
 }
 
-const AGUA = "#2980b9";
 const TIERRA_CULTIVADA = "#6d4c41";
 
 // Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
@@ -2300,8 +2299,7 @@ function dibujarLandInvierno(offsetX, offsetY) {
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = AGUA;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     aplicarTransformacion();
 
     const anchoMapa = MAPA_ANCHO;
