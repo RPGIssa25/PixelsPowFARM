@@ -601,7 +601,7 @@ function dimensionesColision(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
     // Árboles frutales, normales y tocón: solo colisiona la base inferior.
     // La copa y el resto del cuerpo son visuales y pueden sobresalir del borde de la land.
-    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 20, alto: 12, offsetX: 0, offsetY: -20 };
+    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 12, alto: 8, offsetX: 0, offsetY: -16 };
     if (sprite?.huella) return dimensionesSprite(sprite);
     if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 15, offsetX: -5.5, offsetY: -34 };
     if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
