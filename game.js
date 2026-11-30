@@ -403,7 +403,7 @@ let cultivoEnParcela = {};
 let industrias = [];
 // Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 99, 54, 90, 77];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
@@ -424,7 +424,6 @@ function dimensionesColision(tipo) {
     if (tipo === 80 || tipo === 81) return { ancho: 44, alto: 61, offsetY: -4 };
     if (tipo === 77 || tipo === 90) return { ancho: 68, alto: 51, offsetY: -4 };
     if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
-    if (tipo === 99) return { ancho: 32, alto: 32, offsetX: -12, offsetY: -29 };
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
 function dimensionesAnimal() {
@@ -454,7 +453,6 @@ function crearMundoInicial() {
     return [
         crearObjetoMundo(2, 'o4-7', 480, 320),
         crearObjetoMundo(2, 'o6-9', 608, 448),
-        crearObjetoMundo(99, 'o5-10', 704, 384),
         crearObjetoMundo(54, 'molino-fijo', 576, 384)
     ];
 }
@@ -470,6 +468,8 @@ let tiemposTocon = {};
 let herramientaSeleccionada = null;
 let espacioHotbarSeleccionado = null;
 let objetoMoviendose = null;
+let posicionCursorLand = null;
+let posicionCursorCliente = null;
 
 let cultivosRegados = {};
 let tiemposMina = {}; 
@@ -1502,8 +1502,9 @@ function dibujarTemporizadores() {
 
     animalesEnMapa.forEach(animal => {
         const definicion = ANIMALES[animal.tipo];
-        const x = offsetX + animal.x - TAMANO_CUADRO / 2;
-        const y = offsetY + animal.y - TAMANO_CUADRO;
+        const posicion = posicionVisualDeObjeto('animal', animal);
+        const x = offsetX + posicion.x - TAMANO_CUADRO / 2;
+        const y = offsetY + posicion.y - TAMANO_CUADRO;
         if (!definicion) return;
         const tope = topeSpriteAnimal(y, animal.tipo);
         if (animal.productoListo) {
@@ -2175,6 +2176,7 @@ function seleccionarHerramienta(indiceEspacio) {
     if (espacioHotbarSeleccionado === indiceEspacio) {
         espacioHotbarSeleccionado = null;
         herramientaSeleccionada = null;
+        objetoMoviendose = null;
         canvas.style.cursor = "crosshair";
         renderizarHotbar();
         return;
@@ -2236,6 +2238,22 @@ function dibujarAnimalEnMapa(animal, x, y) {
     }
 }
 
+function dibujarCajaMovimiento() {
+    const candidato = candidatoMoviendose();
+    if (!candidato) return;
+    const caja = cajaDe(candidato);
+    const revision = revisarMovimientoActual();
+    ctx.save();
+    ctx.strokeStyle = '#ffe65a';
+    ctx.lineWidth = 2.5 / camara.zoom;
+    ctx.globalAlpha = revision.ok ? 1 : 0.65;
+    ctx.setLineDash([8 / camara.zoom, 6 / camara.zoom]);
+    ctx.shadowColor = 'rgba(255, 230, 90, 0.75)';
+    ctx.shadowBlur = 7 / camara.zoom;
+    ctx.strokeRect(caja.izq, caja.arr, caja.der - caja.izq, caja.aba - caja.arr);
+    ctx.restore();
+}
+
 const AGUA = "#2980b9";
 const TIERRA_CULTIVADA = "#6d4c41";
 
@@ -2290,6 +2308,10 @@ function dibujar() {
     const offsetX = Math.round((anchoVista - anchoMapa) / 2);
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
+    if (objetoMoviendose && posicionCursorCliente) {
+        const cursor = coordenadasMapa(posicionCursorCliente.x, posicionCursorCliente.y);
+        posicionCursorLand = { x: cursor.x - offsetX, y: cursor.y - offsetY };
+    }
 
     // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
     const usarLand = temporadaActual().nombre === 'Invierno' && landInviernoLista();
@@ -2441,11 +2463,6 @@ function dibujar() {
                     ctx.fillStyle = "#2e7d32"; ctx.beginPath(); ctx.arc(x + 20, y + 15, 15, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = "#388e3c"; ctx.beginPath(); ctx.arc(x + 15, y + 10, 10, 0, Math.PI * 2); ctx.fill();
                 }
-                else if (tipo === 99) {
-                    ctx.fillStyle = "#c0392b"; ctx.fillRect(x + 5, y + 5, 30, 30);
-                    ctx.fillStyle = "#f1c40f"; ctx.font = "bold 20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-                    ctx.fillText("$", x + 20, y + 20);
-                }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
                 else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
                     ctx.fillStyle = "#2c3e50";
@@ -2471,14 +2488,21 @@ function dibujar() {
         }
     }
     // Industrias libres, de arriba hacia abajo.
-    ordenarParaDibujar(industrias).forEach(industria => {
+    [...industrias].sort((a, b) =>
+        posicionVisualDeObjeto('industria', a).y - posicionVisualDeObjeto('industria', b).y
+    ).forEach(industria => {
         const sprite = SPRITES_POR_TIPO[industria.tipo];
-        dibujarSpriteCanvas(sprite.src, offsetX + industria.x - TAMANO_CUADRO / 2, offsetY + industria.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
+        const posicion = posicionVisualDeObjeto('industria', industria);
+        dibujarSpriteCanvas(sprite.src, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
     });
     // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
-    ordenarParaDibujar(animalesEnMapa).forEach(animal => {
-        dibujarAnimalEnMapa(animal, offsetX + animal.x - TAMANO_CUADRO / 2, offsetY + animal.y - TAMANO_CUADRO);
+    [...animalesEnMapa].sort((a, b) =>
+        posicionVisualDeObjeto('animal', a).y - posicionVisualDeObjeto('animal', b).y
+    ).forEach(animal => {
+        const posicion = posicionVisualDeObjeto('animal', animal);
+        dibujarAnimalEnMapa(animal, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO);
     });
+    dibujarCajaMovimiento();
 }
 
 function calcularProgreso(llave, tipo) {
@@ -2507,6 +2531,70 @@ function obstaculosParaParcela(ignorarId = null) {
         lista.push({ id: industria.id, x: industria.x, y: industria.y, ...dimensionesColision(industria.tipo) });
     });
     return lista;
+}
+
+function entidadSeleccionadaParaMover() {
+    if (objetoMoviendose?.libreId) {
+        return { categoria: 'libre', objeto: libres.find(objeto => objeto.id === objetoMoviendose.libreId) };
+    }
+    if (objetoMoviendose?.industriaId) {
+        return { categoria: 'industria', objeto: industrias.find(objeto => objeto.id === objetoMoviendose.industriaId) };
+    }
+    if (objetoMoviendose?.parcelaId) {
+        return { categoria: 'parcela', objeto: parcelas.find(objeto => objeto.id === objetoMoviendose.parcelaId) };
+    }
+    if (objetoMoviendose?.animalId) {
+        return { categoria: 'animal', objeto: animalesEnMapa.find(objeto => objeto.id === objetoMoviendose.animalId) };
+    }
+    return null;
+}
+
+function posicionVisualDeObjeto(categoria, objeto) {
+    const idSeleccionado = categoria === 'libre' ? objetoMoviendose?.libreId
+        : categoria === 'industria' ? objetoMoviendose?.industriaId
+            : categoria === 'parcela' ? objetoMoviendose?.parcelaId
+                : objetoMoviendose?.animalId;
+    if (idSeleccionado !== objeto.id || !posicionCursorLand) return { x: objeto.x, y: objeto.y };
+    return {
+        x: posicionCursorLand.x,
+        y: posicionCursorLand.y + (categoria === 'animal' ? 24 : 32)
+    };
+}
+
+function candidatoMoviendose() {
+    const seleccion = entidadSeleccionadaParaMover();
+    if (!seleccion?.objeto || !posicionCursorLand) return null;
+    const desplazamientoY = seleccion.categoria === 'animal' ? 24 : 32;
+    const dimensiones = seleccion.categoria === 'animal'
+        ? dimensionesAnimal()
+        : seleccion.categoria === 'libre' || seleccion.categoria === 'industria'
+            ? dimensionesColision(seleccion.objeto.tipo)
+            : {};
+    return {
+        ...seleccion.objeto,
+        ...dimensiones,
+        x: posicionCursorLand.x,
+        y: posicionCursorLand.y + desplazamientoY
+    };
+}
+
+function revisarMovimientoActual() {
+    const seleccion = entidadSeleccionadaParaMover();
+    const candidato = candidatoMoviendose();
+    if (!seleccion?.objeto || !candidato) return { ok: false, motivo: 'Selecciona un objeto para mover.' };
+
+    const lista = seleccion.categoria === 'parcela'
+        ? [
+            ...parcelas.filter(parcela => parcela.id !== seleccion.objeto.id),
+            ...obstaculosParaParcela(),
+            candidato
+        ]
+        : [
+            ...parcelas,
+            ...obstaculosParaParcela(seleccion.objeto.id),
+            candidato
+        ];
+    return revisarColocacion(candidato, lista, terrenoLibre(), seleccion.objeto.id);
 }
 
 // ---- Industrias libres ----
@@ -2571,8 +2659,8 @@ function moverLibre(id, px, py) {
 function elementosDeMundo(offsetX = 0, offsetY = 0) {
     return libres.map(objeto => ({
         id: objeto.id,
-        x: offsetX + objeto.x - 32,
-        y: offsetY + objeto.y - 64,
+        x: offsetX + posicionVisualDeObjeto('libre', objeto).x - 32,
+        y: offsetY + posicionVisualDeObjeto('libre', objeto).y - 64,
         get tipo() { return objeto.tipo; },
         set tipo(valor) { objeto.tipo = valor; }
     })).sort((a, b) => a.y - b.y || a.x - b.x);
@@ -2605,7 +2693,10 @@ function abrirIndustria(industria) {
 // Origen del elemento que muestra el estado de producción de una estación.
 function origenDeLlave(llave, offsetX, offsetY) {
     const industria = industrias.find(i => i.id === llave);
-    if (industria) return { x: offsetX + industria.x - 32, y: offsetY + industria.y - 64 };
+    if (industria) {
+        const posicion = posicionVisualDeObjeto('industria', industria);
+        return { x: offsetX + posicion.x - 32, y: offsetY + posicion.y - 64 };
+    }
     const molino = libres.find(objeto => objeto.tipo === 54 && llave === '5-8');
     if (molino) return { x: offsetX + molino.x - 32, y: offsetY + molino.y - 64 };
     const objeto = libres.find(elemento => elemento.id === llave);
@@ -2716,9 +2807,12 @@ function manejarParcela(parcela, e) {
 
 // Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
 function dibujarParcelas(offsetX, offsetY) {
-    ordenarParaDibujar(parcelas).forEach(parcela => {
-        const x = offsetX + parcela.x - 32;
-        const y = offsetY + parcela.y - 64;
+    [...parcelas].sort((a, b) =>
+        posicionVisualDeObjeto('parcela', a).y - posicionVisualDeObjeto('parcela', b).y
+    ).forEach(parcela => {
+        const posicion = posicionVisualDeObjeto('parcela', parcela);
+        const x = offsetX + posicion.x - 32;
+        const y = offsetY + posicion.y - 64;
         ctx.fillStyle = TIERRA_CULTIVADA;
         ctx.fillRect(x, y, 64, 64);
 
@@ -2980,13 +3074,14 @@ function manejarAccion(e) {
 
     const px = mouseX - offsetX;
     const py = mouseY - offsetY;
+    posicionCursorLand = { x: px, y: py };
     if (px >= 0 && px <= MAPA_ANCHO && py >= 0 && py <= MAPA_ALTO) {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
         const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
 
-        if (e.button === 0 && tipoActual === 77) {
+        if (e.button === 0 && tipoActual === 77 && !objetoMoviendose) {
             intentarExpandirGranja();
             return;
         }
@@ -3011,14 +3106,6 @@ function manejarAccion(e) {
             }
             return;
         }
-        if (libreAqui && herramientaSeleccionada === "mover") {
-            if (e.button === 0) {
-                if (TIPOS_OBJETOS_FIJOS.includes(libreAqui.tipo)) notificar("El molino y el personaje no se pueden mover.");
-                else objetoMoviendose = { libreId: libreAqui.id };
-            }
-            return;
-        }
-
         if (herramientaSeleccionada === "mover" && objetoMoviendose && (objetoMoviendose.parcelaId || objetoMoviendose.industriaId)) {
             if (e.button === 0) {
                 if (objetoMoviendose.parcelaId) {
@@ -3028,6 +3115,13 @@ function manejarAccion(e) {
                     if (industriaClic && industriaClic.id === objetoMoviendose.industriaId) objetoMoviendose = null;
                     else if (moverIndustria(objetoMoviendose.industriaId, px, py)) objetoMoviendose = null;
                 }
+            }
+            return;
+        }
+        if (libreAqui && herramientaSeleccionada === "mover") {
+            if (e.button === 0) {
+                if (TIPOS_OBJETOS_FIJOS.includes(libreAqui.tipo)) notificar("El molino y el personaje no se pueden mover.");
+                else objetoMoviendose = { libreId: libreAqui.id };
             }
             return;
         }
@@ -3362,6 +3456,7 @@ function centrarCamara() {
 let arrastre = null;
 
 canvas.addEventListener('mousedown', (e) => {
+    posicionCursorCliente = { x: e.clientX, y: e.clientY };
     if (e.button !== 0) {
         manejarAccion(e);
         return;
@@ -3370,21 +3465,28 @@ canvas.addEventListener('mousedown', (e) => {
 });
 
 window.addEventListener('mousemove', (e) => {
-    if (!arrastre) return;
-    const dx = e.clientX - arrastre.x;
-    const dy = e.clientY - arrastre.y;
-    if (!arrastre.movido && Math.hypot(dx, dy) > 6) arrastre.movido = true;
-    if (arrastre.movido) {
-        camara.x = arrastre.camaraX + dx;
-        camara.y = arrastre.camaraY + dy;
+    posicionCursorCliente = { x: e.clientX, y: e.clientY };
+    if (arrastre) {
+        const dx = e.clientX - arrastre.x;
+        const dy = e.clientY - arrastre.y;
+        if (!arrastre.movido && Math.hypot(dx, dy) > 6) arrastre.movido = true;
+        if (arrastre.movido) {
+            camara.x = arrastre.camaraX + dx;
+            camara.y = arrastre.camaraY + dy;
+        }
     }
 });
 
 window.addEventListener('mouseup', (e) => {
+    posicionCursorCliente = { x: e.clientX, y: e.clientY };
     if (!arrastre) return;
     const terminado = arrastre;
     arrastre = null;
     if (!terminado.movido && e.button === 0) manejarAccion(e);
+});
+
+window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && objetoMoviendose) objetoMoviendose = null;
 });
 
 canvas.addEventListener('wheel', (e) => {
