@@ -2692,7 +2692,7 @@ function dibujarOlas(ahora) {
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
     ctx.lineWidth = 2;
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 30; i++) {
         const velocidad = 0.012 + (i % 3) * 0.006;
         const x = ((i * 157 + ahora * velocidad) % (anchoVista + 160)) - 80;
         const y = (i * 91) % altoVista;
@@ -2737,28 +2737,41 @@ function crearPezGrande(ahora) {
     };
 }
 
+// Silueta de pez: cuerpo con hocico, aleta dorsal y cola bifurcada. dir = 1 (derecha) o -1 (izquierda).
 function dibujarPez(x, y, tam, dir, grande) {
-    ctx.fillStyle = grande ? 'rgba(8, 40, 70, 0.15)' : 'rgba(8, 40, 70, 0.22)';
+    const L = tam;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(dir, 1);
+    ctx.fillStyle = grande ? 'rgba(8, 40, 70, 0.15)' : 'rgba(8, 40, 70, 0.24)';
     ctx.beginPath();
-    ctx.ellipse(x, y, tam / 2, tam / 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(x - dir * tam / 2, y);
-    ctx.lineTo(x - dir * tam * 0.85, y - tam / 4);
-    ctx.lineTo(x - dir * tam * 0.85, y + tam / 4);
+    ctx.moveTo(L * 0.5, 0);
+    ctx.quadraticCurveTo(L * 0.2, -L * 0.3, -L * 0.3, -L * 0.16);
+    ctx.lineTo(-L * 0.5, -L * 0.34);
+    ctx.quadraticCurveTo(-L * 0.4, 0, -L * 0.5, L * 0.34);
+    ctx.lineTo(-L * 0.3, L * 0.16);
+    ctx.quadraticCurveTo(L * 0.2, L * 0.3, L * 0.5, 0);
     ctx.closePath();
     ctx.fill();
+    // Aleta dorsal.
+    ctx.beginPath();
+    ctx.moveTo(L * 0.08, -L * 0.22);
+    ctx.lineTo(-L * 0.08, -L * 0.42);
+    ctx.lineTo(-L * 0.2, -L * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 }
 
 // Aparecen peces cada cierto tiempo y se quitan al salir del área del mapa.
 function dibujarPeces(ahora) {
     if (ahora >= proximaManadaMs) {
         PECES.push(crearManada(ahora));
-        proximaManadaMs = ahora + 7000 + Math.random() * 6000;
+        proximaManadaMs = ahora + 4000 + Math.random() * 3000;
     }
     if (ahora >= proximoPezGrandeMs) {
         PECES.push(crearPezGrande(ahora));
-        proximoPezGrandeMs = ahora + 20000 + Math.random() * 15000;
+        proximoPezGrandeMs = ahora + 10000 + Math.random() * 6000;
     }
     for (let i = PECES.length - 1; i >= 0; i--) {
         const grupo = PECES[i];
