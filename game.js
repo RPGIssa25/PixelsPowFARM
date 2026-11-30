@@ -415,10 +415,10 @@ const comidaPorAnimal = {
 };
 
 // Área del mundo: incluye el anillo de expansiones alrededor de la land inicial (puede tener coordenadas negativas).
-const MAPA_ORIGEN_X = -96;
-const MAPA_ORIGEN_Y = -288;
-const MAPA_ANCHO = 1824;
-const MAPA_ALTO = 1344;
+const MAPA_ORIGEN_X = -12;
+const MAPA_ORIGEN_Y = -204;
+const MAPA_ANCHO = 1572;
+const MAPA_ALTO = 1176;
 // Desplazamiento de dibujo: convierte coordenadas del mundo a píxeles de la pantalla.
 function desplazamientoMapa() {
     return {
@@ -716,21 +716,18 @@ function dibujarArbolCanvas(sprite, x, y) {
 
 const ZONA_INICIAL = { x: 384, y: 192, ancho: 384, alto: 384 };
 
-// Cada expansión es una copia de la land (384 × 384) separada 96 px de la anterior; un puente la une.
+// Cada expansión es una copia de la land (384 × 384), pegada a la anterior con una separación mínima; un puente arcoíris la une.
 // El orden rodea la land inicial: derecha, debajo de la 1, debajo de la inicial, izquierda de la 3, etc.
-const GAP_LAND = 96;
-const zonasExpansion = [
-    { x: 864, y: 192 },   // 1: derecha de la inicial
-    { x: 864, y: 672 },   // 2: debajo de la 1
-    { x: 384, y: 672 },   // 3: debajo de la inicial
-    { x: -96, y: 672 },   // 4: izquierda de la 3
-    { x: -96, y: 192 },   // 5: izquierda de la inicial
-    { x: -96, y: -288 },  // 6: arriba a la izquierda
-    { x: 384, y: -288 },  // 7: arriba de la inicial
-    { x: 864, y: -288 },  // 8: arriba a la derecha
-    { x: 1344, y: 192 },  // 9: derecha de la 1
-    { x: 1344, y: 672 }   // 10: debajo de la 9
-].map(p => ({ ...p, ancho: 384, alto: 384 }));
+const GAP_LAND = 12;
+const PASO_LAND = 384 + GAP_LAND;
+// Posición en columnas y filas, tomando la land inicial como (0, 0).
+const ORDEN_EXPANSIONES = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1], [2, 0], [2, 1]];
+const zonasExpansion = ORDEN_EXPANSIONES.map(([columna, fila]) => ({
+    x: ZONA_INICIAL.x + columna * PASO_LAND,
+    y: ZONA_INICIAL.y + fila * PASO_LAND,
+    ancho: 384,
+    alto: 384
+}));
 
 function crearObjetoMundo(tipo, id, x, y) {
     return { id, tipo, x, y, ...dimensionesColision(tipo) };
@@ -2638,39 +2635,37 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
-// Puente de tablas sobre el agua entre dos lands vecinas (horizontal o vertical).
-function dibujarPuente(x, y, ancho, alto) {
-    const grosorRiel = 6;
-    ctx.fillStyle = '#8d6e4a';
-    ctx.fillRect(x, y, ancho, alto);
-    ctx.fillStyle = '#6d5234';
-    if (ancho > alto) {
-        for (let px = x + 12; px < x + ancho; px += 14) ctx.fillRect(px, y, 2, alto);
-    } else {
-        for (let py = y + 12; py < y + alto; py += 14) ctx.fillRect(x, py, ancho, 2);
-    }
-    ctx.fillStyle = '#5a4128';
-    if (ancho > alto) {
-        ctx.fillRect(x, y, ancho, grosorRiel);
-        ctx.fillRect(x, y + alto - grosorRiel, ancho, grosorRiel);
-    } else {
-        ctx.fillRect(x, y, grosorRiel, alto);
-        ctx.fillRect(x + ancho - grosorRiel, y, grosorRiel, alto);
-    }
+// Arcoíris que une dos lands vecinas: sus extremos se apoyan sobre el borde de cada land, nunca flotan.
+const COLORES_ARCOIRIS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#8e24aa'];
+const APOYO_PUENTE = 16;
+const ALTURA_ARCO = 22;
+function dibujarArcoiris(x0, y0, x1, y1, horizontal) {
+    ctx.lineWidth = 4;
+    COLORES_ARCOIRIS.forEach((color, indice) => {
+        const desplazamiento = (indice - 3) * 4;
+        ctx.strokeStyle = color;
+        ctx.beginPath();
+        if (horizontal) {
+            ctx.moveTo(x0, y0 + desplazamiento);
+            ctx.quadraticCurveTo((x0 + x1) / 2, y0 - ALTURA_ARCO + desplazamiento, x1, y1 + desplazamiento);
+        } else {
+            ctx.moveTo(x0 + desplazamiento, y0);
+            ctx.quadraticCurveTo(x0 - ALTURA_ARCO + desplazamiento, (y0 + y1) / 2, x0 + desplazamiento, y1);
+        }
+        ctx.stroke();
+    });
 }
 
-// Une con puentes cada par de lands que quedan una al lado de la otra.
+// Une con arcoíris cada par de lands que quedan una al lado de la otra.
 function dibujarPuentes(zonas, offsetX, offsetY) {
     zonas.forEach(a => zonas.forEach(b => {
         if (a === b) return;
-        const mismoY = a.y === b.y;
-        const mismoX = a.x === b.x;
-        if (mismoY && b.x === a.x + a.ancho + GAP_LAND) {
-            const centroY = a.y + a.alto / 2;
-            dibujarPuente(offsetX + a.x + a.ancho, offsetY + centroY - 28, GAP_LAND, 56);
-        } else if (mismoX && b.y === a.y + a.alto + GAP_LAND) {
-            const centroX = a.x + a.ancho / 2;
-            dibujarPuente(offsetX + centroX - 28, offsetY + a.y + a.alto, 56, GAP_LAND);
+        if (a.y === b.y && b.x === a.x + a.ancho + GAP_LAND) {
+            const yc = offsetY + a.y + a.alto / 2;
+            dibujarArcoiris(offsetX + a.x + a.ancho - APOYO_PUENTE, yc, offsetX + b.x + APOYO_PUENTE, yc, true);
+        } else if (a.x === b.x && b.y === a.y + a.alto + GAP_LAND) {
+            const xc = offsetX + a.x + a.ancho / 2;
+            dibujarArcoiris(xc, offsetY + a.y + a.alto - APOYO_PUENTE, xc, offsetY + b.y + APOYO_PUENTE, false);
         }
     }));
 }
