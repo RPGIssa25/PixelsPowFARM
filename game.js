@@ -2176,9 +2176,19 @@ function asegurarPersonaje() {
 const ENERGIA_BAJA_LENTA = 5;    // puntos por paso de 30 s con una necesidad en 50 o menos
 const ENERGIA_BAJA_RAPIDA = 20;  // puntos por paso de 30 s con hambre y sed en 50 o menos (~25 min de 1000 a cero)
 // Se calcula por pasos de 30 segundos desde la última vez, así también avanza con el juego cerrado.
+// Si el jugador estuvo fuera, la energía no baja de este punto por el tiempo ausente (evita quedar bloqueado en 0).
+const ENERGIA_MINIMA_TRAS_AUSENCIA = 100;
 function actualizarNecesidades() {
     const ahora = Date.now();
     if (!estado.ultimaNecesidades) estado.ultimaNecesidades = ahora;
+    // Rescate único para partidas que quedaron con la energía en 0 por el tiempo ausente.
+    if (!estado.rescateEnergiaV1) {
+        estado.rescateEnergiaV1 = true;
+        estado.energia = Math.max(estado.energia, ENERGIA_MINIMA_TRAS_AUSENCIA);
+    }
+    const pasosPendientes = Math.floor((ahora - estado.ultimaNecesidades) / PASO_NECESIDADES);
+    const ausente = pasosPendientes > 2;
+    const minimoEnergia = ausente ? Math.min(estado.energia, ENERGIA_MINIMA_TRAS_AUSENCIA) : 0;
     let pasos = 0;
     while (ahora - estado.ultimaNecesidades >= PASO_NECESIDADES && pasos < 50000) {
         estado.ultimaNecesidades += PASO_NECESIDADES;
@@ -2188,9 +2198,9 @@ function actualizarNecesidades() {
         const hambreBaja = estado.hambre <= 50;
         const sedBaja = estado.sed <= 50;
         if (hambreBaja && sedBaja) {
-            estado.energia = Math.max(0, estado.energia - ENERGIA_BAJA_RAPIDA);
+            estado.energia = Math.max(minimoEnergia, estado.energia - ENERGIA_BAJA_RAPIDA);
         } else if (hambreBaja || sedBaja) {
-            estado.energia = Math.max(0, estado.energia - ENERGIA_BAJA_LENTA);
+            estado.energia = Math.max(minimoEnergia, estado.energia - ENERGIA_BAJA_LENTA);
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
