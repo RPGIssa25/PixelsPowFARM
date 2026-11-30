@@ -65,64 +65,6 @@ function dibujarMolinoCanvas(x, y) {
     dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
 }
 
-// Efectos ligeros de fuego y humo: se dibujan solo mientras la estación está activa.
-function dibujarEfectoEstacion(tipo, llave, x, y) {
-    const trabajo = trabajosEstaciones[llave];
-    const encendida = tipo === 51 ? parrillaEncendida(llave) : Boolean(trabajo && Date.now() < trabajo.fin);
-    if (!encendida) return;
-
-    const ahora = performance.now();
-    const fase = (ahora * 0.004 + (x + y) * 0.03);
-    const pulso = 0.82 + (Math.sin(fase) + 1) * 0.09;
-    const cx = x + TAMANO_CUADRO / 2;
-    const baseY = y + 43;
-
-    ctx.save();
-    ctx.globalAlpha = 1;
-
-    // Resplandor compacto y parpadeo cálido, sin filtros ni gradientes costosos.
-    ctx.fillStyle = tipo === 51 ? 'rgba(255, 75, 20, 0.22)' : 'rgba(255, 115, 25, 0.20)';
-    ctx.beginPath();
-    ctx.ellipse(cx, baseY, 13 * pulso, 6 * pulso, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tres llamas pequeñas superpuestas: rojo, naranja y amarillo.
-    const alturaFuego = 7 + (Math.sin(fase * 1.7) + 1) * 2;
-    ctx.fillStyle = '#d93620';
-    ctx.beginPath();
-    ctx.moveTo(cx - 9, baseY + 3);
-    ctx.quadraticCurveTo(cx - 13, baseY - alturaFuego * 0.5, cx - 5, baseY - alturaFuego);
-    ctx.quadraticCurveTo(cx - 2, baseY - 3, cx, baseY + 3);
-    ctx.fill();
-    ctx.fillStyle = '#ff7a18';
-    ctx.beginPath();
-    ctx.moveTo(cx - 5, baseY + 3);
-    ctx.quadraticCurveTo(cx - 7, baseY - alturaFuego, cx + 1, baseY - alturaFuego - 2);
-    ctx.quadraticCurveTo(cx + 8, baseY - 3, cx + 6, baseY + 3);
-    ctx.fill();
-    ctx.fillStyle = '#ffd447';
-    ctx.beginPath();
-    ctx.moveTo(cx - 2, baseY + 2);
-    ctx.quadraticCurveTo(cx - 3, baseY - 5, cx + 2, baseY - alturaFuego * 0.72);
-    ctx.quadraticCurveTo(cx + 6, baseY - 3, cx + 3, baseY + 2);
-    ctx.fill();
-
-    if (tipo === 51) {
-        // Humo procedural efímero: tres motas calculadas, sin arrays ni partículas persistentes.
-        for (let i = 0; i < 3; i++) {
-            const progreso = (ahora * 0.00022 + i / 3 + (x + y) * 0.0001) % 1;
-            const humoX = cx + Math.sin(fase + i * 2.1) * (3 + progreso * 5);
-            const humoY = baseY - 13 - progreso * 23;
-            ctx.globalAlpha = (1 - progreso) * 0.34;
-            ctx.fillStyle = '#d8d5cf';
-            ctx.beginPath();
-            ctx.arc(humoX, humoY, 2 + progreso * 2.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-    ctx.restore();
-}
-
 function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, filtro = 'none') {
     const imagen = obtenerImagenSprite(src);
     if (imagen && imagen.complete && imagen.naturalWidth > 0) {
@@ -3022,12 +2964,7 @@ function dibujar() {
     ).forEach(industria => {
         const sprite = SPRITES_POR_TIPO[industria.tipo];
         const posicion = posicionVisualDeObjeto('industria', industria);
-        const x = offsetX + posicion.x - TAMANO_CUADRO / 2;
-        const y = offsetY + posicion.y - TAMANO_CUADRO;
-        dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
-        if (industria.tipo === 50 || industria.tipo === 51 || industria.tipo === 53) {
-            dibujarEfectoEstacion(industria.tipo, industria.id, x, y);
-        }
+        dibujarSpriteCanvas(sprite.src, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
     });
     // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
     [...animalesEnMapa].sort((a, b) =>
