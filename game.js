@@ -2566,18 +2566,23 @@ function dibujarAnimalEnMapa(animal, x, y) {
         animal.productoListo = true;
     }
 
+    // Movimiento puramente visual: el PNG completo sube y baja apenas 1 píxel.
+    // La posición lógica y la caja de colisión del animal permanecen intactas.
+    const fase = animal.x * 0.017 + animal.y * 0.013;
+    const desplazamiento = Math.sin(performance.now() * 0.002 + fase) * 1.25;
+    const yAnimado = y + desplazamiento;
     const spriteAnimal = SPRITES_ANIMALES[animal.tipo];
     if (spriteAnimal) {
-        dibujarSpriteCanvas(spriteAnimal.src, x, y, spriteAnimal.altura, spriteAnimal.fallback);
+        dibujarSpriteCanvas(spriteAnimal.src, x, yAnimado, spriteAnimal.altura, spriteAnimal.fallback);
     } else {
         ctx.font = "28px Arial";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+        ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, yAnimado + TAMANO_CUADRO / 2);
     }
 
-    // Barras de comida y agua pegadas a la cabeza del animal.
-    const tope = topeSpriteAnimal(y, animal.tipo);
+    // Barras de comida y agua acompañan el movimiento visual del animal.
+    const tope = topeSpriteAnimal(yAnimado, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
     const yComida = tope - 5;
