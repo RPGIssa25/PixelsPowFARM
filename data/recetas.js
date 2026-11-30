@@ -32,7 +32,7 @@ export const NOMBRES_INGREDIENTES = {
     mantequilla: 'Mantequilla',
     queso: 'Queso',
     yogurt: 'Yogur',
-    miel: 'Miel'
+    miel: 'Miel', harinaMaiz: 'Harina de maíz', harinaAvena: 'Harina de avena'
 };
 
 export const RECETAS_COCINA = [
@@ -47,6 +47,8 @@ export const RECETAS_COCINA = [
     { id: 'cebollaAsada', nombre: 'Cebolla asada', icono: '🧅', nivelRequerido: 2, ingredientes: { cebolla: 2 }, precio: 40 },
     { id: 'eloteOregano', nombre: 'Elote con orégano', icono: '🌽', nivelRequerido: 2, ingredientes: { maiz: 1, oregano: 1 }, precio: 45 },
     { id: 'brochetasVegetales', nombre: 'Brochetas de vegetales', icono: '🍢', nivelRequerido: 3, ingredientes: { pepino: 1, tomate: 1, cebolla: 1 }, precio: 60 },
+    { id: 'carneVerduras', nombre: 'Carne con verduras', icono: '🥩', nivelRequerido: 2, ingredientes: { carne: 1, zanahoria: 1, cebolla: 1 }, precio: 75 },
+    { id: 'carneSalsaTomate', nombre: 'Carne en salsa de tomate', icono: '🍅', nivelRequerido: 3, ingredientes: { carne: 1, tomate: 2, cebolla: 1 }, precio: 95 },
 
     // Nivel 4-5: cocina intermedia, 2 o 3 tipos de ingrediente
     { id: 'carneAsada', nombre: 'Carne asada', icono: '🥩', nivelRequerido: 4, ingredientes: { carne: 1, cebolla: 1 }, precio: 80 },
