@@ -180,35 +180,36 @@
      left: 10px;
      display: flex;
      flex-direction: column;
-     gap: 10px;
+     gap: 6px;
      z-index: 10;
  }
 
+ /* NPC sin cuadro: mismo alto que el granjero en el mapa (0.8 x 64 px). */
  .npc-card {
      position: relative;
      box-sizing: border-box;
-     width: 64px;
-     height: 64px;
-     display: flex;
-     align-items: center;
-     justify-content: center;
+     width: auto;
+     height: auto;
+     display: block;
      padding: 0;
-     border: 2px solid #f1c40f;
-     border-radius: 8px;
-     background: rgba(255, 255, 255, 0.1);
-     font-size: 32px;
+     border: none;
+     background: none;
      cursor: pointer;
      transition: transform 0.1s;
  }
 
- .npc-card:hover { transform: scale(1.1); }
+ .npc-card:hover { transform: scale(1.08); }
  .npc-card > .sprite-ui {
-     width: 85%;
-     height: 85%;
+     display: block;
+     height: 52px;
+     width: auto;
+     max-width: 52px;
      margin: 0;
      object-fit: contain;
+     image-rendering: auto;
+     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
  }
- .npc-card > .sprite-ui-fallback { font-size: 32px; }
+ .npc-card > .sprite-ui-fallback { font-size: 40px; line-height: 52px; height: 52px; }
 
  .npc-card .exclamation {
      position: absolute;
