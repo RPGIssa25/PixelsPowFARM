@@ -1087,11 +1087,80 @@ function expansionNecesariaPara(id, profundidad = 0) {
     return requerida;
 }
 
-// Un ítem se puede pedir si sus ingredientes crudos ya están desbloqueados.
-// Si no tiene la estación o la receta todavía, el pedido igual lo obliga a construirla.
+// Comprueba que los requisitos de expansión de las fuentes coincidan con las recompensas reales.
+function requisitoExpansionCoherente(id) {
+    const configurada = EXPANSION_PARA_PRODUCTO[id] ?? 0;
+    if (!Number.isInteger(configurada) || configurada < 0 || configurada > EXPANSIONES.length) return false;
+
+    const arbolFrutal = Object.entries(ARBOLES).find(([tipo, arbol]) => arbol.esFrutal && arbol.recompensa === id);
+    if (arbolFrutal) {
+        const expansionReal = EXPANSIONES.find(expansion => expansion.recompensas?.arbolFrutal === arbolFrutal[0]);
+        return Boolean(expansionReal) && configurada === expansionReal.id;
+    }
+
+    const mina = Object.entries(MINAS).find(([, datos]) => datos.recurso === id);
+    if (mina) {
+        const expansionReal = EXPANSIONES.find(expansion => expansion.recompensas?.mina === mina[0]);
+        return Boolean(expansionReal) && configurada === expansionReal.id;
+    }
+
+    if (id === 'miel') {
+        const expansionReal = EXPANSIONES.find(expansion => (expansion.recompensas?.panales ?? 0) > 0);
+        return Boolean(expansionReal) && configurada === expansionReal.id;
+    }
+    return true;
+}
+
+// Verifica que el producto tenga una fuente real o una cadena completa de recetas válidas.
+// También detecta ingredientes inexistentes, ciclos y estaciones sin desbloqueo configurado.
+function productoTieneFuente(id, visitando = new Set(), recetas = recetasDeFabricacion()) {
+    const fuenteDirecta =
+        Object.prototype.hasOwnProperty.call(CULTIVOS, id) ||
+        Object.values(ARBOLES).some(arbol => arbol.recompensa === id) ||
+        Object.values(MINAS).some(mina => mina.recurso === id) ||
+        Object.values(ANIMALES).some(animal =>
+            animal.producto === id || animal.productoAlternativo?.producto === id
+        ) ||
+        (id === 'miel' && EXPANSIONES.some(expansion => (expansion.recompensas?.panales ?? 0) > 0));
+
+    if (fuenteDirecta) return requisitoExpansionCoherente(id);
+    if (typeof id !== 'string' || visitando.has(id)) return false;
+
+    const receta = recetas.find(item =>
+        item.salida
+            ? Object.prototype.hasOwnProperty.call(item.salida, id)
+            : item.id === id
+    );
+    if (!receta || !Object.prototype.hasOwnProperty.call(RECETAS_ESTACION, receta.estacion)) return false;
+
+    const estacionesIniciales = new Set(['horno', 'parrilla', 'mesa', 'fundicion', 'molino']);
+    if (!estacionesIniciales.has(receta.estacion)) {
+        const expansionEstacion = EXPANSION_POR_ESTACION[receta.estacion];
+        if (!Number.isInteger(expansionEstacion) || expansionEstacion < 1 ||
+            expansionEstacion > EXPANSIONES.length ||
+            !EXPANSIONES.some(expansion => expansion.id === expansionEstacion)) return false;
+    }
+
+    const cantidadSalida = receta.salida?.[id];
+    const ingredientes = Object.entries(receta.ingredientes ?? {});
+    if (!Number.isFinite(cantidadSalida) || cantidadSalida <= 0 || ingredientes.length === 0) return false;
+
+    const siguienteVisita = new Set(visitando);
+    siguienteVisita.add(id);
+    return ingredientes.every(([ingrediente, cantidad]) =>
+        Number.isFinite(cantidad) && cantidad > 0 &&
+        productoTieneFuente(ingrediente, siguienteVisita, recetas)
+    );
+}
+
+// Un ítem solo puede entrar en pedidos si tiene una fuente real y toda su cadena de fabricación es válida.
+// No exige poseer la industria: la expansión correspondiente permite que el pedido impulse a desbloquearla.
 function itemDisponible(tipo) {
+    if (!productoTieneFuente(tipo)) return false;
+
     const receta = RECETAS_COCINA.find(item => item.id === tipo);
     if (receta) {
+        if (!Number.isInteger(receta.nivelRequerido) || receta.nivelRequerido < 1) return false;
         if (estado.nivel < receta.nivelRequerido) return false;
         if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
         if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
