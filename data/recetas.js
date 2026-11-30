@@ -68,7 +68,8 @@ export const RECETAS_COCINA = [
     { id: 'mermeladaFresa', estacion: 'conserva', nombre: 'Mermelada de fresa', icono: '🫙', nivelRequerido: 6, ingredientes: { fresa: 3, canaAzucar: 2 }, precio: 180 },
     { id: 'hamburguesa', nombre: 'Hamburguesa', icono: '🍔', nivelRequerido: 7, ingredientes: { pan: 1, carne: 1, tomate: 1, lechuga: 1 }, precio: 230 },
     { id: 'tacosCarne', nombre: 'Tacos de carne', icono: '🌮', nivelRequerido: 7, ingredientes: { carne: 2, maiz: 2, cebolla: 1, oregano: 1 }, precio: 250 },
-    { id: 'arrozConLeche', nombre: 'Arroz con leche', icono: '🍚', nivelRequerido: 7, ingredientes: { arroz: 2, leche: 2, canaAzucar: 1 }, precio: 260 },
+    { id: 'arrozConLeche', estacion: 'lecheria', nombre: 'Arroz con leche', icono: '🍚', nivelRequerido: 7, ingredientes: { arroz: 2, leche: 2, canaAzucar: 1 }, precio: 260 },
+    { id: 'arrozCocoLeche', estacion: 'lecheria', nombre: 'Arroz con coco y leche', icono: '🥥', nivelRequerido: 8, ingredientes: { arroz: 2, coco: 1, leche: 2 }, precio: 320 },
     { id: 'pastelZanahoria', estacion: 'horno', nombre: 'Pastel de zanahoria y coco', icono: '🍰', nivelRequerido: 7, ingredientes: { zanahoria: 2, coco: 1, huevo: 2, canaAzucar: 1 }, precio: 280 },
 
     // Nivel 8-11: cocina experta, 4 o 5 ingredientes distintos
@@ -122,9 +123,12 @@ export const RECETAS_COCINA = [
     { id: 'polloMango', requiereNFT: true, nombre: 'Pollo con mango', icono: '🍗', nivelRequerido: 11, ingredientes: { pollo: 2, mango: 2, aderezo: 1 }, precio: 700 },
     { id: 'ensaladaMango', nombre: 'Ensalada de mango', icono: '🥭', nivelRequerido: 11, ingredientes: { mango: 2, lechuga: 2, aderezo: 1 }, precio: 640 },
     { id: 'batidoMango', nombre: 'Batido de mango', icono: '🥭', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { mango: 2, leche: 2, miel: 1 }, precio: 650 },
-    { id: 'avenaLecheFresa', nombre: 'Avena con leche y fresa', icono: '🥣', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { avena: 2, leche: 2, fresa: 2 }, precio: 600 },
+    { id: 'avenaLeche', nombre: 'Avena con leche', icono: '🥣', nivelRequerido: 12, estacion: 'lecheria', ingredientes: { avena: 2, leche: 2 }, precio: 560 },
+    { id: 'avenaLecheFresa', nombre: 'Avena con leche y fresa', icono: '🥣', nivelRequerido: 12, estacion: 'lecheria', ingredientes: { avena: 2, leche: 2, fresa: 2 }, precio: 600 },
     { id: 'galletasAvena', nombre: 'Galletas de avena', icono: '🍪', nivelRequerido: 11, estacion: 'horno', ingredientes: { avena: 2, masa: 1, azucar: 1 }, precio: 550 },
-    { id: 'cafeLeche', nombre: 'Café con leche', icono: '☕', nivelRequerido: 11, estacion: 'licuadora', ingredientes: { cafe: 2, leche: 2, azucar: 1 }, precio: 620 },
+    { id: 'cafeEspresso', nombre: 'Café espresso', icono: '☕', nivelRequerido: 12, estacion: 'lecheria', ingredientes: { cafe: 2 }, precio: 500 },
+    { id: 'cafeLeche', nombre: 'Café con leche', icono: '☕', nivelRequerido: 12, estacion: 'lecheria', ingredientes: { cafe: 2, leche: 2, azucar: 1 }, precio: 620 },
+    { id: 'cafeLecheHuevos', nombre: 'Café con leche y huevos', icono: '🍳', nivelRequerido: 13, estacion: 'lecheria', ingredientes: { cafe: 2, leche: 2, huevo: 2 }, precio: 680 },
     // Recetas secretas: aparecen como "Receta secreta" hasta que alguien las cocina. Pagan el doble.
     { id: 'secretoCafeCanela', nombre: 'Pastel de café y canela', icono: '☕', nivelRequerido: 11, estacion: 'horno', secreta: true, ingredientes: { cafe: 1, masa: 1, azucar: 1, leche: 1 }, precio: 1100 },
     { id: 'secretoCremaMango', nombre: 'Crema de mango y miel', icono: '🥭', nivelRequerido: 9, estacion: 'licuadora', secreta: true, ingredientes: { mango: 2, miel: 1, yogurt: 1 }, precio: 900 },
