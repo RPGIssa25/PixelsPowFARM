@@ -3,7 +3,7 @@
         nombre: "Trigo", 
         tiempo: 240000, 
         precio: 15, 
-        costo: 2,
+        costo: 1,
         icono: "🌾", 
         semilla: "trigo" 
     },
@@ -11,7 +11,7 @@
         nombre: "Lechuga", 
         tiempo: 300000, 
         precio: 18, 
-        costo: 3,
+        costo: 1.5,
         icono: "🥬", 
         semilla: "lechuga" 
     },
@@ -19,7 +19,7 @@
         nombre: "Zanahoria", 
         tiempo: 360000, 
         precio: 25, 
-        costo: 3,
+        costo: 1.5,
         icono: "🥕", 
         semilla: "zanahoria" 
     },
@@ -27,7 +27,7 @@
         nombre: "Tomate", 
         tiempo: 480000, 
         precio: 35, 
-        costo: 5,
+        costo: 2.5,
         icono: "🍅", 
         semilla: "tomate" 
     },
@@ -35,7 +35,7 @@
         nombre: "Pepino", 
         tiempo: 600000, 
         precio: 38, 
-        costo: 5,
+        costo: 2.5,
         icono: "🥒", 
         semilla: "pepino" 
     },
@@ -43,7 +43,7 @@
         nombre: "Maíz", 
         tiempo: 720000, 
         precio: 45, 
-        costo: 6,
+        costo: 3,
         icono: "🌽", 
         semilla: "maiz" 
     },
@@ -51,7 +51,7 @@
         nombre: "Arroz", 
         tiempo: 840000, 
         precio: 55, 
-        costo: 7,
+        costo: 3.5,
         icono: "🍚", 
         semilla: "arroz" 
     },
@@ -59,7 +59,7 @@
         nombre: "Orégano", 
         tiempo: 960000, 
         precio: 65, 
-        costo: 8,
+        costo: 4,
         icono: "🌿", 
         semilla: "oregano" 
     },
@@ -67,7 +67,7 @@
         nombre: "Fresa", 
         tiempo: 1080000, 
         precio: 80, 
-        costo: 10,
+        costo: 5,
         icono: "🍓", 
         semilla: "fresa" 
     },
@@ -75,7 +75,7 @@
         nombre: "Caña de Azúcar", 
         tiempo: 1200000, 
         precio: 100, 
-        costo: 13,
+        costo: 6.5,
         icono: "🎋", 
         semilla: "canaAzucar" 
     },
@@ -83,7 +83,7 @@
         nombre: "Calabaza", 
         tiempo: 1320000, 
         precio: 150, 
-        costo: 19,
+        costo: 9.5,
         icono: "🎃", 
         semilla: "calabaza" 
     },
@@ -91,7 +91,7 @@
         nombre: "Cebolla", 
         tiempo: 1500000, 
         precio: 180, 
-        costo: 23,
+        costo: 11.5,
         icono: "🧅", 
         semilla: "cebolla" 
     },
@@ -99,7 +99,7 @@
         nombre: "Avena",
         tiempo: 1380000,
         precio: 120,
-        costo: 15,
+        costo: 7.5,
         icono: "🌾",
         semilla: "avena"
     },
@@ -107,7 +107,7 @@
         nombre: "Café",
         tiempo: 1560000,
         precio: 160,
-        costo: 20,
+        costo: 10,
         icono: "☕",
         semilla: "cafe"
     }
