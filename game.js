@@ -282,6 +282,31 @@ let estado = {
     aceituna: 0,
     avena: 0,
     cafe: 0,
+    carneVerduras: 0,
+    carneSalsaTomate: 0,
+    panMaiz: 0,
+    panCalabaza: 0,
+    empanadasCerdo: 0,
+    pizzaCerdoMaiz: 0,
+    cajaReforzada: 0,
+    bancoReforzado: 0,
+    estanteriaHierro: 0,
+    armarioCobre: 0,
+    placaMetal: 0,
+    placaHierro: 0,
+    placaCobre: 0,
+    placaOro: 0,
+    harinaMaiz: 0,
+    harinaAvena: 0,
+    yogurtMiel: 0,
+    cremaQueso: 0,
+    avenaCremosa: 0,
+    mermeladaArandano: 0,
+    mermeladaMango: 0,
+    encurtidoCebolla: 0,
+    batidoBananoCoco: 0,
+    batidoManzanaMiel: 0,
+    batidoMangoArandano: 0,
     mango: 0,
     pollo: 0,
     semillasAvena: 0,
@@ -982,7 +1007,26 @@ const tiposDePedido = [
     { id: 'aceiteMaiz', nombre: 'Aceite de maíz', icono: '🫗', cantidad: 1, recompensa: 50 },
     { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', cantidad: 1, recompensa: 55 },
     { id: 'salsa', nombre: 'Salsa de tomate', icono: '🍅', cantidad: 1, recompensa: 60 },
-    { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', cantidad: 1, recompensa: 100 }
+    { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', cantidad: 1, recompensa: 100 },
+    { id: 'panMaiz', nombre: 'Pan de maíz', icono: '🍞', cantidad: 1, recompensa: 85 },
+    { id: 'panCalabaza', nombre: 'Pan de calabaza', icono: '🎃', cantidad: 1, recompensa: 100 },
+    { id: 'empanadasCerdo', nombre: 'Empanadas de cerdo', icono: '🥟', cantidad: 1, recompensa: 140 },
+    { id: 'pizzaCerdoMaiz', nombre: 'Pizza de cerdo y maíz', icono: '🍕', cantidad: 1, recompensa: 220 },
+    { id: 'cajaReforzada', nombre: 'Caja reforzada', icono: '📦', cantidad: 1, recompensa: 100 },
+    { id: 'bancoReforzado', nombre: 'Banco reforzado', icono: '🪑', cantidad: 1, recompensa: 150 },
+    { id: 'estanteriaHierro', nombre: 'Estantería de hierro', icono: '🗄️', cantidad: 1, recompensa: 220 },
+    { id: 'armarioCobre', nombre: 'Armario de cobre', icono: '🗄️', cantidad: 1, recompensa: 300 },
+    { id: 'harinaMaiz', nombre: 'Harina de maíz', icono: '🌽', cantidad: 2, recompensa: 60 },
+    { id: 'harinaAvena', nombre: 'Harina de avena', icono: '🥣', cantidad: 2, recompensa: 120 },
+    { id: 'yogurtMiel', nombre: 'Yogur con miel', icono: '🍯', cantidad: 1, recompensa: 90 },
+    { id: 'cremaQueso', nombre: 'Crema de queso', icono: '🧀', cantidad: 1, recompensa: 110 },
+    { id: 'avenaCremosa', nombre: 'Avena cremosa', icono: '🥣', cantidad: 1, recompensa: 180 },
+    { id: 'mermeladaArandano', nombre: 'Mermelada de arándano', icono: '🫙', cantidad: 1, recompensa: 140 },
+    { id: 'mermeladaMango', nombre: 'Mermelada de mango', icono: '🫙', cantidad: 1, recompensa: 220 },
+    { id: 'encurtidoCebolla', nombre: 'Encurtido de cebolla', icono: '🧅', cantidad: 1, recompensa: 90 },
+    { id: 'batidoBananoCoco', nombre: 'Batido de banano y coco', icono: '🥤', cantidad: 1, recompensa: 160 },
+    { id: 'batidoManzanaMiel', nombre: 'Batido de manzana y miel', icono: '🥤', cantidad: 1, recompensa: 180 },
+    { id: 'batidoMangoArandano', nombre: 'Batido de mango y arándano', icono: '🥤', cantidad: 1, recompensa: 260 }
 ];
 
 // Pedidos especiales: productos fabricados más difíciles (lingotes, aceite de oliva). Pagan más.
@@ -990,7 +1034,11 @@ const PEDIDOS_ESPECIALES = [
     { id: 'aceiteOliva', nombre: 'Aceite de oliva', icono: '🫒', cantidad: 2, recompensa: 300 },
     { id: 'ingoteHierro', nombre: 'Lingote de Hierro', icono: '⚙️', cantidad: 1, recompensa: 400 },
     { id: 'ingoteCobre', nombre: 'Lingote de Cobre', icono: '🔔', cantidad: 1, recompensa: 450 },
-    { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', cantidad: 1, recompensa: 500 }
+    { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', cantidad: 1, recompensa: 500 },
+    { id: 'placaMetal', nombre: 'Placa de metal', icono: '🔩', cantidad: 2, recompensa: 180 },
+    { id: 'placaHierro', nombre: 'Placa de hierro', icono: '⚙️', cantidad: 2, recompensa: 260 },
+    { id: 'placaCobre', nombre: 'Placa de cobre', icono: '🟤', cantidad: 2, recompensa: 340 },
+    { id: 'placaOro', nombre: 'Placa de oro', icono: '🏆', cantidad: 2, recompensa: 500 }
 ];
 
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
@@ -1012,7 +1060,7 @@ const platillosRecientes = [];
 const basicosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
 const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', lecheria: 'lecherias', licuadora: 'licuadoras', conserva: 'conservas' };
-const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
+const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', yogurtMiel: 'lecherias', cremaQueso: 'lecherias', avenaCremosa: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
@@ -1158,13 +1206,11 @@ function productoTieneFuente(id, visitando = new Set(), recetas = recetasDeFabri
 function itemDisponible(tipo) {
     if (!productoTieneFuente(tipo)) return false;
 
-    const receta = RECETAS_COCINA.find(item => item.id === tipo);
-    if (receta) {
-        if (!Number.isInteger(receta.nivelRequerido) || receta.nivelRequerido < 1) return false;
-        if (estado.nivel < receta.nivelRequerido) return false;
-        if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
-        if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
-    }
+    const receta = recetasDeFabricacion().find(item => item.salida ? Object.prototype.hasOwnProperty.call(item.salida, tipo) : item.id === tipo);
+    if (receta?.nivelRequerido !== undefined && (!Number.isInteger(receta.nivelRequerido) || receta.nivelRequerido < 1 || estado.nivel < receta.nivelRequerido)) return false;
+    const recetaCocina = RECETAS_COCINA.find(item => item.id === tipo);
+    if (recetaCocina?.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (recetaCocina?.secreta && !estado[`descubierta_${recetaCocina.id}`]) return false;
     return expansionNecesariaPara(tipo) <= expansionActual;
 }
 
@@ -1175,12 +1221,12 @@ function pedidoDisponible(pedido) {
 
 // Categoría de cada producto de pedido: la estación que lo fabrica.
 const CATEGORIA_PEDIDO = {
-    pan: 'panaderia', masa: 'panaderia',
-    mantequilla: 'lecheria', queso: 'lecheria', yogurt: 'lecheria',
+    pan: 'panaderia', masa: 'panaderia', panMaiz: 'panaderia', panCalabaza: 'panaderia', empanadasCerdo: 'panaderia', pizzaCerdoMaiz: 'panaderia', harinaMaiz: 'molino', harinaAvena: 'molino',
+    mantequilla: 'lecheria', queso: 'lecheria', yogurt: 'lecheria', yogurtMiel: 'lecheria', cremaQueso: 'lecheria', avenaCremosa: 'lecheria',
     harina: 'molino',
-    tablas: 'carpinteria',
-    carbon: 'fundicion', ingoteMetal: 'fundicion', ingoteHierro: 'fundicion', ingoteCobre: 'fundicion', ingoteOro: 'fundicion',
-    aceiteMaiz: 'prensa', aceiteOliva: 'prensa', aderezo: 'prensa', salsa: 'prensa'
+    tablas: 'carpinteria', cajaReforzada: 'carpinteria', bancoReforzado: 'carpinteria', estanteriaHierro: 'carpinteria', armarioCobre: 'carpinteria',
+    carbon: 'fundicion', ingoteMetal: 'fundicion', ingoteHierro: 'fundicion', ingoteCobre: 'fundicion', ingoteOro: 'fundicion', placaMetal: 'fundicion', placaHierro: 'fundicion', placaCobre: 'fundicion', placaOro: 'fundicion',
+    aceiteMaiz: 'prensa', aceiteOliva: 'prensa', aderezo: 'prensa', salsa: 'prensa', mermeladaArandano: 'conserva', mermeladaMango: 'conserva', encurtidoCebolla: 'conserva', batidoBananoCoco: 'licuadora', batidoManzanaMiel: 'licuadora', batidoMangoArandano: 'licuadora'
 };
 const CATEGORIA_COCINA = 'cocina';
 const TAMANO_TANDA_PEDIDOS = 4;
@@ -1745,7 +1791,7 @@ const TITULOS_ESTACION = {
     licuadora: 'Licuadora',
     conserva: 'Conserva'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', vigaMetal: 'Viga de Metal', tornillosMetal: 'Tornillos de Metal', vigaHierro: 'Viga de Hierro', tornillosHierro: 'Tornillos de Hierro', vigaCobre: 'Viga de Cobre', tornillosCobre: 'Tornillos de Cobre', vigaOro: 'Viga de Oro', tornillosOro: 'Tornillos de Oro', puenteExpansion1: 'Puente de madera 1', puenteExpansion2: 'Puente de madera 2', puenteExpansion3: 'Puente de madera 3', puenteExpansion4: 'Puente de madera 4', puenteExpansion5: 'Puente de madera 5', puenteExpansion6: 'Puente de madera 6', puenteExpansion7: 'Puente de madera 7', puenteExpansion8: 'Puente de madera 8', puenteExpansion9: 'Puente de madera 9', puenteExpansion10: 'Puente de madera 10', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceiteMaiz: 'Aceite de maíz', aceiteOliva: 'Aceite de oliva', aderezo: 'Aderezo', salsa: 'Salsa de tomate', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', vigaMetal: 'Viga de Metal', tornillosMetal: 'Tornillos de Metal', vigaHierro: 'Viga de Hierro', tornillosHierro: 'Tornillos de Hierro', vigaCobre: 'Viga de Cobre', tornillosCobre: 'Tornillos de Cobre', vigaOro: 'Viga de Oro', tornillosOro: 'Tornillos de Oro', puenteExpansion1: 'Puente de madera 1', puenteExpansion2: 'Puente de madera 2', puenteExpansion3: 'Puente de madera 3', puenteExpansion4: 'Puente de madera 4', puenteExpansion5: 'Puente de madera 5', puenteExpansion6: 'Puente de madera 6', puenteExpansion7: 'Puente de madera 7', puenteExpansion8: 'Puente de madera 8', puenteExpansion9: 'Puente de madera 9', puenteExpansion10: 'Puente de madera 10', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceiteMaiz: 'Aceite de maíz', aceiteOliva: 'Aceite de oliva', aderezo: 'Aderezo', salsa: 'Salsa de tomate', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café', carneVerduras: 'Carne con verduras', carneSalsaTomate: 'Carne en salsa de tomate', panMaiz: 'Pan de maíz', panCalabaza: 'Pan de calabaza', empanadasCerdo: 'Empanadas de cerdo', pizzaCerdoMaiz: 'Pizza de cerdo y maíz', cajaReforzada: 'Caja reforzada', bancoReforzado: 'Banco reforzado', estanteriaHierro: 'Estantería de hierro', armarioCobre: 'Armario de cobre', placaMetal: 'Placa de metal', placaHierro: 'Placa de hierro', placaCobre: 'Placa de cobre', placaOro: 'Placa de oro', harinaMaiz: 'Harina de maíz', harinaAvena: 'Harina de avena', yogurtMiel: 'Yogur con miel', cremaQueso: 'Crema de queso', avenaCremosa: 'Avena cremosa', mermeladaArandano: 'Mermelada de arándano', mermeladaMango: 'Mermelada de mango', encurtidoCebolla: 'Encurtido de cebolla', batidoBananoCoco: 'Batido de banano y coco', batidoManzanaMiel: 'Batido de manzana y miel', batidoMangoArandano: 'Batido de mango y arándano' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 // Recetas de cocina que van en una estación (por defecto, la parrilla).
@@ -1768,13 +1814,20 @@ const RECETAS_ESTACION = {
     horno: [
         { id: 'pan', nombre: 'Pan', icono: '🍞', ingredientes: { harina: 1 }, salida: { pan: 1 }, duracion: 10 * MINUTO },
         { id: 'masa', nombre: 'Masa', icono: '🫓', ingredientes: { harina: 2 }, salida: { masa: 1 }, duracion: 5 * MINUTO },
-        ...recetasDeEstacion('horno')
+        ...recetasDeEstacion('horno'),
+        { id: 'panMaiz', nombre: 'Pan de maíz', icono: '🍞', ingredientes: {"harina":1,"maiz":2}, salida: { panMaiz: 1 }, duracion: 10 * MINUTO, nivelRequerido: 3 },
+        { id: 'panCalabaza', nombre: 'Pan de calabaza', icono: '🎃', ingredientes: {"harina":1,"calabaza":1,"huevo":1}, salida: { panCalabaza: 1 }, duracion: 15 * MINUTO, nivelRequerido: 5 },
+        { id: 'empanadasCerdo', nombre: 'Empanadas de cerdo', icono: '🥟', ingredientes: {"masa":1,"carne":2,"cebolla":1}, salida: { empanadasCerdo: 1 }, duracion: 20 * MINUTO, nivelRequerido: 7 },
+        { id: 'pizzaCerdoMaiz', nombre: 'Pizza de cerdo y maíz', icono: '🍕', ingredientes: {"masa":1,"carne":2,"maiz":2,"queso":1,"salsa":1}, salida: { pizzaCerdoMaiz: 1 }, duracion: 30 * MINUTO, nivelRequerido: 9 }
     ],
     lecheria: [
         { id: 'mantequilla', nombre: 'Mantequilla', icono: '🧈', ingredientes: { leche: 2 }, salida: { mantequilla: 1 }, duracion: 10 * MINUTO },
         { id: 'queso', nombre: 'Queso', icono: '🧀', ingredientes: { leche: 3 }, salida: { queso: 1 }, duracion: 20 * MINUTO },
         { id: 'yogurt', nombre: 'Yogur', icono: '🍶', ingredientes: { leche: 2 }, salida: { yogurt: 1 }, duracion: 10 * MINUTO },
-        ...recetasDeEstacion('lecheria')
+        ...recetasDeEstacion('lecheria'),
+        { id: 'yogurtMiel', nombre: 'Yogur con miel', icono: '🍯', ingredientes: {"yogurt":1,"miel":1}, salida: { yogurtMiel: 1 }, duracion: 10 * MINUTO, nivelRequerido: 5 },
+        { id: 'cremaQueso', nombre: 'Crema de queso', icono: '🧀', ingredientes: {"queso":1,"leche":2}, salida: { cremaQueso: 1 }, duracion: 15 * MINUTO, nivelRequerido: 7 },
+        { id: 'avenaCremosa', nombre: 'Avena cremosa', icono: '🥣', ingredientes: {"avena":2,"leche":2,"mantequilla":1}, salida: { avenaCremosa: 1 }, duracion: 20 * MINUTO, nivelRequerido: 12 }
     ],
     mesa: [
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
@@ -1787,7 +1840,11 @@ const RECETAS_ESTACION = {
         { id: 'puenteExpansion7', nombre: 'Puente de madera 7', icono: '🪵', ingredientes: { tablas: 18, vigaCobre: 10, tornillosCobre: 12 }, salida: { puenteExpansion7: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion8', nombre: 'Puente de madera 8', icono: '🪵', ingredientes: { tablas: 20, vigaHierro: 12, tornillosHierro: 14 }, salida: { puenteExpansion8: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion9', nombre: 'Puente de madera 9', icono: '🪵', ingredientes: { tablas: 24, vigaOro: 14, tornillosOro: 16 }, salida: { puenteExpansion9: 1 }, duracion: 5 * MINUTO },
-        { id: 'puenteExpansion10', nombre: 'Puente de madera 10', icono: '🪵', ingredientes: { tablas: 28, vigaOro: 16, tornillosOro: 18 }, salida: { puenteExpansion10: 1 }, duracion: 5 * MINUTO }
+        { id: 'puenteExpansion10', nombre: 'Puente de madera 10', icono: '🪵', ingredientes: { tablas: 28, vigaOro: 16, tornillosOro: 18 }, salida: { puenteExpansion10: 1 }, duracion: 5 * MINUTO },
+        { id: 'cajaReforzada', nombre: 'Caja reforzada', icono: '📦', ingredientes: {"tablas":3,"madera":2,"tornillosMetal":2}, salida: { cajaReforzada: 1 }, duracion: 10 * MINUTO, nivelRequerido: 2 },
+        { id: 'bancoReforzado', nombre: 'Banco reforzado', icono: '🪑', ingredientes: {"tablas":4,"vigaMetal":1,"tornillosMetal":4}, salida: { bancoReforzado: 1 }, duracion: 15 * MINUTO, nivelRequerido: 4 },
+        { id: 'estanteriaHierro', nombre: 'Estantería de hierro', icono: '🗄️', ingredientes: {"tablas":5,"vigaHierro":1,"tornillosHierro":4,"madera":2}, salida: { estanteriaHierro: 1 }, duracion: 20 * MINUTO, nivelRequerido: 6 },
+        { id: 'armarioCobre', nombre: 'Armario de cobre', icono: '🗄️', ingredientes: {"tablas":6,"vigaCobre":2,"tornillosCobre":6,"madera":3}, salida: { armarioCobre: 1 }, duracion: 25 * MINUTO, nivelRequerido: 8 }
     ],
     fundicion: [
         { id: 'carbon', nombre: 'Carbón', icono: '🪨', ingredientes: { madera: 3 }, salida: { carbon: 1 }, duracion: 20 * MINUTO },
@@ -1802,7 +1859,11 @@ const RECETAS_ESTACION = {
         { id: 'vigaCobre', nombre: 'Viga de Cobre', icono: '🔩', ingredientes: { ingoteCobre: 2 }, salida: { vigaCobre: 1 }, duracion: 5 * MINUTO },
         { id: 'tornillosCobre', nombre: 'Tornillos de Cobre', icono: '⚙️', ingredientes: { ingoteCobre: 1 }, salida: { tornillosCobre: 6 }, duracion: 5 * MINUTO },
         { id: 'vigaOro', nombre: 'Viga de Oro', icono: '🔩', ingredientes: { ingoteOro: 2 }, salida: { vigaOro: 1 }, duracion: 5 * MINUTO },
-        { id: 'tornillosOro', nombre: 'Tornillos de Oro', icono: '⚙️', ingredientes: { ingoteOro: 1 }, salida: { tornillosOro: 6 }, duracion: 5 * MINUTO }
+        { id: 'tornillosOro', nombre: 'Tornillos de Oro', icono: '⚙️', ingredientes: { ingoteOro: 1 }, salida: { tornillosOro: 6 }, duracion: 5 * MINUTO },
+        { id: 'placaMetal', nombre: 'Placa de metal', icono: '🔩', ingredientes: {"ingoteMetal":1}, salida: { placaMetal: 2 }, duracion: 10 * MINUTO, nivelRequerido: 2 },
+        { id: 'placaHierro', nombre: 'Placa de hierro', icono: '⚙️', ingredientes: {"ingoteHierro":1}, salida: { placaHierro: 2 }, duracion: 10 * MINUTO, nivelRequerido: 4 },
+        { id: 'placaCobre', nombre: 'Placa de cobre', icono: '🟤', ingredientes: {"ingoteCobre":1}, salida: { placaCobre: 2 }, duracion: 10 * MINUTO, nivelRequerido: 6 },
+        { id: 'placaOro', nombre: 'Placa de oro', icono: '🏆', ingredientes: {"ingoteOro":1}, salida: { placaOro: 2 }, duracion: 10 * MINUTO, nivelRequerido: 9 }
     ],
     molino: ESTACIONES.molino.recetas.map(receta => ({
         id: receta.id,
@@ -1810,7 +1871,8 @@ const RECETAS_ESTACION = {
         icono: receta.icono,
         ingredientes: receta.ingredientes,
         salida: { [receta.id]: 1 },
-        duracion: receta.duracionMinutos * MINUTO
+        duracion: receta.duracionMinutos * MINUTO,
+        nivelRequerido: receta.nivelRequerido
     })),
     parrilla: recetasDeEstacion('parrilla'),
     prensa: [
@@ -1819,9 +1881,22 @@ const RECETAS_ESTACION = {
         { id: 'aderezo', nombre: 'Aderezo', icono: '🥫', ingredientes: { aceiteMaiz: 1, oregano: 1 }, salida: { aderezo: 1 }, duracion: 5 * MINUTO },
         { id: 'salsa', nombre: 'Salsa de tomate', icono: '🍅', ingredientes: { tomate: 2, cebolla: 1 }, salida: { salsa: 1 }, duracion: 10 * MINUTO }
     ],
-    licuadora: recetasDeEstacion('licuadora'),
-    conserva: recetasDeEstacion('conserva'),
+    licuadora: [...recetasDeEstacion('licuadora'),
+        { id: 'batidoBananoCoco', nombre: 'Batido de banano y coco', icono: '🥤', ingredientes: {"banano":1,"coco":1,"leche":2}, salida: { batidoBananoCoco: 1 }, duracion: 15 * MINUTO, nivelRequerido: 7 },
+        { id: 'batidoManzanaMiel', nombre: 'Batido de manzana y miel', icono: '🥤', ingredientes: {"manzana":2,"leche":1,"miel":1}, salida: { batidoManzanaMiel: 1 }, duracion: 15 * MINUTO, nivelRequerido: 9 },
+        { id: 'batidoMangoArandano', nombre: 'Batido de mango y arándano', icono: '🥤', ingredientes: {"mango":2,"arandano":2,"leche":2}, salida: { batidoMangoArandano: 1 }, duracion: 20 * MINUTO, nivelRequerido: 12 }
+    ],
+    conserva: [...recetasDeEstacion('conserva'),
+        { id: 'mermeladaArandano', nombre: 'Mermelada de arándano', icono: '🫙', ingredientes: {"arandano":3,"canaAzucar":2}, salida: { mermeladaArandano: 1 }, duracion: 15 * MINUTO, nivelRequerido: 6 },
+        { id: 'mermeladaMango', nombre: 'Mermelada de mango', icono: '🫙', ingredientes: {"mango":3,"canaAzucar":2}, salida: { mermeladaMango: 1 }, duracion: 20 * MINUTO, nivelRequerido: 12 },
+        { id: 'encurtidoCebolla', nombre: 'Encurtido de cebolla', icono: '🧅', ingredientes: {"cebolla":3,"oregano":1}, salida: { encurtidoCebolla: 1 }, duracion: 10 * MINUTO, nivelRequerido: 8 }
+    ],
 };
+Object.entries(RECETAS_ESTACION).forEach(([estacion, recetas]) => recetas.forEach(receta => {
+    Object.keys(receta.salida ?? {}).forEach(id => {
+        if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, id: `txt-producto-${id}`, estado: id });
+    });
+}));
 // Se hace aquí, después de declarar las recetas, porque la regla de pedidos las consulta.
 pedidosActivos = pedidosActivos.map(pedido => (pedidoDisponible(pedido) ? pedido : generarPedido()));
 while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
