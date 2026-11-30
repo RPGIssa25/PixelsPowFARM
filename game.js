@@ -1607,12 +1607,11 @@ function fabricar() {
     }
 
     if (tipo === 'parrilla' && !parrillaEncendida(llave)) {
-        if (estado.carbon < 1 || estado.aceiteMaiz < 1) {
-            notificar('La parrilla está apagada. Necesitas 1 Carbón y 1 Aceite de maíz para encenderla.');
+        if (estado.carbon < 1) {
+            notificar('La parrilla está apagada. Necesitas 1 Carbón para encenderla.');
             return;
         }
         estado.carbon -= 1;
-        estado.aceiteMaiz -= 1;
         combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE * (1 + sumaEfectoNFT('combustible'));
         notificar('¡Encendiste la parrilla por 30 minutos!');
     }
