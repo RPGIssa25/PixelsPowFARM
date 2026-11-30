@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { alinear, revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar } from './colocacion.js';
+import { revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -390,57 +390,74 @@ const comidaPorAnimal = {
     vaca: 'comidaVaca'
 };
 
-const FILAS = 12;
-const COLUMNAS = 20;
+const MAPA_ANCHO = 1280;
+const MAPA_ALTO = 768;
+const FILAS_LEGADAS = 12;
+const COLUMNAS_LEGADAS = 20;
 
-let mapa = [];
+let mapaLegado = null;
 // Parcelas libres: id, x (centro), y (base), tamaño 64x64. El cultivo se guarda por id de parcela.
 let parcelas = [];
 let cultivoEnParcela = {};
 // Industrias (horno, parrilla, mesa, fundición, lechería, prensa, licuadora, conserva) en posición libre.
 let industrias = [];
-// Objetos libres: árboles, minas, frutales, colmenas, pozo y tienda. Se mueven igual que las industrias.
+// Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-let libresCargados = false;
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 99];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 99, 54, 90, 77];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
+const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
+const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
+const TIPOS_EDIFICIO = [50, 51, 52, 53, 54, 55, 56, 57, 58];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
 const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
 const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
-for (let f = 0; f < FILAS; f++) {
-    let fila = [];
-    for (let c = 0; c < COLUMNAS; c++) {
-        fila.push(88);
+const TIPOS_OBJETOS_FIJOS = [54, 90];
+function dimensionesColision(tipo) {
+    if (TIPOS_EDIFICIO.includes(tipo)) {
+        return tipo === 54
+            ? { ancho: 110, alto: 154, offsetY: -4 }
+            : { ancho: 76, alto: 99, offsetY: -4 };
     }
-    mapa.push(fila);
+    if (tipo === 3) return { ancho: 10, alto: 10, offsetX: -12, offsetY: -29 };
+    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 32, alto: 40, offsetX: -12, offsetY: -24 };
+    if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 18, offsetX: -5.5, offsetY: -34 };
+    if (tipo === 80 || tipo === 81) return { ancho: 44, alto: 61, offsetY: -4 };
+    if (tipo === 77 || tipo === 90) return { ancho: 68, alto: 51, offsetY: -4 };
+    if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
+    if (tipo === 99) return { ancho: 32, alto: 32, offsetX: -12, offsetY: -29 };
+    return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
+}
+function dimensionesAnimal() {
+    return { ancho: 40, alto: 51, offsetY: -4 };
 }
 
-const zonaInicioFila = 3;
-const zonaInicioCol = 6;
-for (let f = zonaInicioFila; f < zonaInicioFila + 6; f++) {
-    for (let c = zonaInicioCol; c < zonaInicioCol + 6; c++) {
-        mapa[f][c] = 0;
-    }
-}
-
-mapa[4][7] = 2;
-mapa[6][9] = 2;
-mapa[5][10] = 99;
-mapa[5][8] = 54;
+const ZONA_INICIAL = { x: 384, y: 192, ancho: 384, alto: 384 };
 
 const zonasExpansion = [
-    { fila: 3, col: 12, puerta: { fila: 4, col: 12 } },
-    { fila: 3, col: 15, puerta: { fila: 4, col: 15 } },
-    { fila: 6, col: 15, puerta: { fila: 6, col: 16 } },
-    { fila: 6, col: 12, puerta: { fila: 6, col: 13 } },
-    { fila: 0, col: 12, puerta: { fila: 2, col: 13 } },
-    { fila: 0, col: 15, puerta: { fila: 2, col: 16 } },
-    { fila: 9, col: 12, puerta: { fila: 9, col: 13 } },
-    { fila: 9, col: 15, puerta: { fila: 9, col: 16 } },
-    { fila: 3, col: 3, puerta: { fila: 4, col: 5 } },
-    { fila: 6, col: 3, puerta: { fila: 6, col: 4 } }
+    { x: 768, y: 192, ancho: 192, alto: 192 },
+    { x: 960, y: 192, ancho: 192, alto: 192 },
+    { x: 960, y: 384, ancho: 192, alto: 192 },
+    { x: 768, y: 384, ancho: 192, alto: 192 },
+    { x: 768, y: 0, ancho: 192, alto: 192 },
+    { x: 960, y: 0, ancho: 192, alto: 192 },
+    { x: 768, y: 576, ancho: 192, alto: 192 },
+    { x: 960, y: 576, ancho: 192, alto: 192 },
+    { x: 192, y: 192, ancho: 192, alto: 192 },
+    { x: 192, y: 384, ancho: 192, alto: 192 }
 ];
-mapa[zonasExpansion[0].puerta.fila][zonasExpansion[0].puerta.col] = 77;
+
+function crearObjetoMundo(tipo, id, x, y) {
+    return { id, tipo, x, y, ...dimensionesColision(tipo) };
+}
+
+function crearMundoInicial() {
+    return [
+        crearObjetoMundo(2, 'o4-7', 480, 320),
+        crearObjetoMundo(2, 'o6-9', 608, 448),
+        crearObjetoMundo(99, 'o5-10', 704, 384),
+        crearObjetoMundo(54, 'molino-fijo', 576, 384)
+    ];
+}
 
 const tiempoCrecimiento = { 
     trigo: CULTIVOS.trigo.tiempo, 
@@ -458,11 +475,11 @@ let cultivosRegados = {};
 let tiemposMina = {}; 
 let arbolesFrutalesVacios = {}; 
 let panalesVacios = {};
-// Trabajos en curso de cada estación (horno, parrillera, mesa, fundición, molino), por posición de la casilla.
+// Trabajos en curso de cada estación, identificados por el id de la industria.
 let trabajosEstaciones = {};
-// Productos terminados que esperan a que el jugador los recoja (clave = casilla).
+// Productos terminados que esperan a que el jugador los recoja (clave = id de industria).
 let productosListosEstaciones = {};
-// Hasta qué momento está encendida cada parrilla (clave = casilla). Se enciende con 1 carbón + 1 aceite.
+// Hasta qué momento está encendida cada parrilla (clave = id de industria).
 let combustibleEstaciones = {};
 const DURACION_COMBUSTIBLE = 1800000; // 30 minutos
 
@@ -496,7 +513,7 @@ let misionesProgreso = {};
 let personajePedido = null;
 // Cada cuánto bajan hambre y sed, y suben la energía (30 segundos por paso).
 const PASO_NECESIDADES = 30000;
-// Un panal lleno (casilla 80) se vuelve a llenar tras 1 hora (en ms) de haber sido cosechado (casilla 81).
+// Un panal vacío (tipo 81) se vuelve a llenar una hora después de cosecharlo.
 const tiempoRecargaPanal = 3600000;
 const claveProgresoLocal = 'pixelsPowFarm.progreso.v1';
 let almacenamientoLocalDisponible = true;
@@ -725,10 +742,9 @@ function guardarProgresoLocal() {
 
     try {
         localStorage.setItem(claveProgresoLocal, JSON.stringify({
-            version: 1,
+            version: 2,
             estado,
             habilidadesJugador,
-            mapa,
             parcelas,
             cultivoEnParcela,
             industrias,
@@ -781,7 +797,7 @@ function cargarProgresoLocal() {
         }
         return false;
     }
-    if (!progreso || progreso.version !== 1) return false;
+    if (!progreso || ![1, 2].includes(progreso.version)) return false;
 
     if (progreso.estado && typeof progreso.estado === 'object') {
         Object.entries(progreso.estado).forEach(([clave, valor]) => {
@@ -807,10 +823,10 @@ function cargarProgresoLocal() {
         });
     }
 
-    if (Array.isArray(progreso.mapa) && progreso.mapa.length === FILAS &&
-        progreso.mapa.every(fila => Array.isArray(fila) && fila.length === COLUMNAS &&
+    if (Array.isArray(progreso.mapa) && progreso.mapa.length === FILAS_LEGADAS &&
+        progreso.mapa.every(fila => Array.isArray(fila) && fila.length === COLUMNAS_LEGADAS &&
             fila.every(tipo => Number.isInteger(tipo)))) {
-        mapa = progreso.mapa.map(fila => [...fila]);
+        mapaLegado = progreso.mapa.map(fila => [...fila]);
     }
 
     if (Array.isArray(progreso.hotbar) && progreso.hotbar.length === hotbar.length &&
@@ -834,7 +850,7 @@ function cargarProgresoLocal() {
             Number.isFinite(animal.comida) && animal.comida >= 0 && animal.comida <= 100 &&
             Number.isFinite(animal.agua) && animal.agua >= 0 && animal.agua <= 100 &&
             typeof animal.productoListo === 'boolean'
-        );
+        ).map(animal => ({ ...animal, ...dimensionesAnimal() }));
     }
 
     const restaurarTiempos = (datos, esBooleano = false) => {
@@ -884,14 +900,17 @@ function cargarProgresoLocal() {
     }
 
     if (Array.isArray(progreso.industrias)) {
-        industrias = progreso.industrias.filter(i => i && typeof i.id === 'string' && TIPOS_INDUSTRIA.includes(i.tipo) && Number.isFinite(i.x) && Number.isFinite(i.y));
+        industrias = progreso.industrias
+            .filter(i => i && typeof i.id === 'string' && TIPOS_INDUSTRIA.includes(i.tipo) && Number.isFinite(i.x) && Number.isFinite(i.y))
+            .map(i => ({ ...i, ...dimensionesColision(i.tipo) }));
     } else {
         migrarIndustriasAntiguas();
     }
 
     if (Array.isArray(progreso.libres)) {
-        libres = progreso.libres.filter(o => o && typeof o.id === 'string' && TIPOS_LIBRES.includes(o.tipo) && Number.isFinite(o.x) && Number.isFinite(o.y));
-        libresCargados = true;
+        libres = progreso.libres
+            .filter(o => o && typeof o.id === 'string' && TIPOS_LIBRES.includes(o.tipo) && Number.isFinite(o.x) && Number.isFinite(o.y))
+            .map(o => ({ ...o, ...dimensionesColision(o.tipo) }));
     }
 
     if (Number.isInteger(progreso.expansionActual)) {
@@ -917,66 +936,91 @@ function cargarProgresoLocal() {
 }
 
 const progresoLocalCargado = cargarProgresoLocal();
-if (!libresCargados) migrarLibresAntiguos();
-function sincronizarTerrenoExpandido() {
-    for (let fila = 0; fila < FILAS; fila++) {
-        for (let col = 0; col < COLUMNAS; col++) {
-            if (mapa[fila][col] === 77) mapa[fila][col] = 0;
-        }
-    }
+if (mapaLegado) {
+    migrarLibresAntiguos();
+    migrarIndustriasAntiguas();
+}
+if (!progresoLocalCargado) libres = crearMundoInicial();
 
-    for (let indice = 0; indice < expansionActual; indice++) {
-        const zona = zonasExpansion[indice];
-        for (let fila = zona.fila; fila < zona.fila + 3; fila++) {
-            for (let col = zona.col; col < zona.col + 3; col++) {
-                if (mapa[fila][col] === 88) mapa[fila][col] = 0;
-            }
-        }
-    }
-
-    const siguienteZona = zonasExpansion[expansionActual];
-    if (siguienteZona) {
-        mapa[siguienteZona.puerta.fila][siguienteZona.puerta.col] = 77;
-    }
+function zonasDeTierra() {
+    return [ZONA_INICIAL, ...zonasExpansion.slice(0, expansionActual)];
 }
 
-function desbloquearZonaExpansion(mapaGranja, zona, recompensas) {
-    const objetos = [
+function marcadorExpansionActual() {
+    const objetivo = zonasExpansion[expansionActual];
+    if (!objetivo) return null;
+    const centroX = objetivo.x + objetivo.ancho / 2;
+    const centroY = objetivo.y + objetivo.alto / 2;
+    const margenX = dimensionesColision(77).ancho / 2;
+    const posiciones = zonasDeTierra().flatMap(zona => [
+        {
+            x: Math.max(zona.x + margenX, Math.min(centroX, zona.x + zona.ancho - margenX)),
+            y: Math.max(zona.y + 64, Math.min(centroY + 32, zona.y + zona.alto))
+        },
+        { x: zona.x + margenX, y: zona.y + 64 },
+        { x: zona.x + zona.ancho - margenX, y: zona.y + 64 },
+        { x: zona.x + margenX, y: zona.y + zona.alto },
+        { x: zona.x + zona.ancho - margenX, y: zona.y + zona.alto }
+    ]);
+    return posiciones
+        .sort((a, b) => Math.hypot(a.x - centroX, a.y - centroY) - Math.hypot(b.x - centroX, b.y - centroY))
+        .find(posicion => revisarColocacion(
+            { tipo: 77, x: posicion.x, y: posicion.y, ...dimensionesColision(77) },
+            [...parcelas, ...obstaculosParaParcela()],
+            terrenoLibre()
+        ).ok) || null;
+}
+
+function sincronizarMarcadorExpansion() {
+    libres = libres.filter(objeto => objeto.tipo !== 77);
+    const posicion = marcadorExpansionActual();
+    if (posicion) libres.push(crearObjetoMundo(77, `expansion-${expansionActual}`, posicion.x, posicion.y));
+}
+
+function desbloquearZonaExpansion(zona, recompensas) {
+    const tipos = [
         ...Array(recompensas.parcelas || 0).fill(1),
         ...Array(recompensas.arboles || 0).fill(2)
     ];
     const arbolFrutal = {
-        manzano: 70,
-        banano: 72,
-        arandano: 74,
-        coco: 76,
-        olivo: 79,
-        mango: 87
+        manzano: 70, banano: 72, arandano: 74, coco: 76, olivo: 79, mango: 87
     }[recompensas.arbolFrutal];
-    const mina = {
-        metal: 60,
-        hierro: 64,
-        cobre: 66,
-        oro: 68
-    }[recompensas.mina];
-    if (arbolFrutal) objetos.push(arbolFrutal);
-    if (mina) objetos.push(mina);
-    // Los panales se colocan como casillas de colmena llenas (80)
-    for (let i = 0; i < (recompensas.panales || 0); i++) objetos.push(80);
+    const mina = { metal: 60, hierro: 64, cobre: 66, oro: 68 }[recompensas.mina];
+    if (arbolFrutal) tipos.push(arbolFrutal);
+    if (mina) tipos.push(mina);
+    for (let i = 0; i < (recompensas.panales || 0); i++) tipos.push(80);
 
-    const espacios = [];
-    for (let fila = zona.fila; fila < zona.fila + 3; fila++) {
-        for (let col = zona.col; col < zona.col + 3; col++) {
-            espacios.push([fila, col]);
+    const parcelasNuevas = [];
+    const objetosNuevos = [];
+    const obstaculos = [...parcelas, ...obstaculosParaParcela()];
+    const terrenoExpansion = { ...terrenoLibre(), zonas: [...zonasDeTierra(), zona] };
+    for (const [indice, tipo] of tipos.entries()) {
+        const esParcela = tipo === 1;
+        const dimensiones = esParcela ? { ancho: 64, alto: 64 } : dimensionesColision(tipo);
+        const margenX = dimensiones.ancho / 2;
+        let candidatoValido = null;
+        for (let intento = 0; intento < 100; intento++) {
+            const x = zona.x + margenX + Math.random() * (zona.ancho - dimensiones.ancho);
+            const y = zona.y + dimensiones.alto + Math.random() * (zona.alto - dimensiones.alto);
+            const candidato = {
+                id: `exp${expansionActual}-${indice}-${Date.now()}`,
+                tipo,
+                x,
+                y,
+                ...dimensiones
+            };
+            const revision = revisarColocacion(candidato, [...obstaculos, ...parcelasNuevas, ...objetosNuevos], terrenoExpansion);
+            if (revision.ok) {
+                candidatoValido = candidato;
+                break;
+            }
         }
+        if (!candidatoValido) return false;
+        (esParcela ? parcelasNuevas : objetosNuevos).push(candidatoValido);
     }
-    if (objetos.length > espacios.length) return false;
 
-    espacios.forEach(([fila, col]) => { mapaGranja[fila][col] = 0; });
-    objetos.forEach(tipo => {
-        const [fila, col] = espacios.shift();
-        mapaGranja[fila][col] = tipo;
-    });
+    parcelas.push(...parcelasNuevas);
+    libres.push(...objetosNuevos);
     return true;
 }
 
@@ -1000,7 +1044,7 @@ async function intentarExpandirGranja() {
         notificar("Ya no tienes los recursos necesarios para expandir.");
         return;
     }
-    if (!desbloquearZonaExpansion(mapa, zona, exp.recompensas)) {
+    if (!desbloquearZonaExpansion(zona, exp.recompensas)) {
         notificar("No hay espacio suficiente para las recompensas de esta expansión.");
         return;
     }
@@ -1008,37 +1052,34 @@ async function intentarExpandirGranja() {
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
     expansionActual++; registrarMision('expandir');
+    sincronizarMarcadorExpansion();
     encuadrarGranja();
-
-    const siguienteZona = zonasExpansion[expansionActual];
-    if (siguienteZona) {
-        mapa[siguienteZona.puerta.fila][siguienteZona.puerta.col] = 77;
-    }
 
     actualizarUI();
     notificar(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
 }
 
-// Posición fija dentro de la land: el molino en el centro y el personaje a su derecha.
-// Se aplica en cada carga, así también corrige partidas guardadas. Si la casilla está ocupada, no se mueve.
-const POSICION_FIJA = { 54: [5, 8], 90: [5, 9] };
+const POSICION_FIJA = {
+    54: { x: 576, y: 384 },
+    90: { x: 640, y: 384 }
+};
 
 function fijarMolinoYPersonaje() {
-    Object.entries(POSICION_FIJA).forEach(([tipo, [filaFija, colFija]]) => {
+    Object.entries(POSICION_FIJA).forEach(([tipo, posicion]) => {
         const numero = Number(tipo);
-        if (mapa[filaFija][colFija] !== numero && mapa[filaFija][colFija] !== 0) return;
-        for (let f = 0; f < FILAS; f++) {
-            for (let c = 0; c < COLUMNAS; c++) {
-                if (mapa[f][c] === numero && !(f === filaFija && c === colFija)) mapa[f][c] = 0;
-            }
-        }
-        mapa[filaFija][colFija] = numero;
+        const encontrados = libres.filter(objeto => objeto.tipo === numero);
+        const fijo = encontrados.shift() ?? crearObjetoMundo(numero, numero === 54 ? 'molino-fijo' : 'personaje-fijo', posicion.x, posicion.y);
+        fijo.x = posicion.x;
+        fijo.y = posicion.y;
+        libres = libres.filter(objeto => objeto.tipo !== numero);
+        libres.push(fijo);
     });
 }
 
-sincronizarTerrenoExpandido();
 asegurarPersonaje();
 fijarMolinoYPersonaje();
+sincronizarMarcadorExpansion();
+mapaLegado = null;
 
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
@@ -1378,7 +1419,7 @@ function procesarTrabajos() {
     });
 }
 
-// Dibuja el tiempo restante arriba de la casilla y una barra de progreso abajo (mismo formato que los cultivos).
+// Dibuja el tiempo restante arriba del objeto y una barra de progreso abajo.
 // arriba = número: es la altura donde empieza el sprite (su cabeza); la etiqueta queda justo encima.
 function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     const restante = Math.max(0, restanteMs);
@@ -1404,7 +1445,7 @@ function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     }
 }
 
-// Etiqueta de texto corto (por ejemplo "Listo" o "Sin comida") sobre una casilla.
+// Etiqueta de texto corto (por ejemplo "Listo" o "Sin comida") sobre una entidad.
 // arriba = true: la etiqueta va sobre la casilla, encima de la cabeza del animal.
 function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
     const centroX = x + TAMANO_CUADRO / 2;
@@ -1427,8 +1468,8 @@ function topeSpriteAnimal(y, tipo) {
 
 // Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
 function dibujarTemporizadores() {
-    const anchoMapa = COLUMNAS * TAMANO_CUADRO;
-    const altoMapa = FILAS * TAMANO_CUADRO;
+    const anchoMapa = MAPA_ANCHO;
+    const altoMapa = MAPA_ALTO;
     const offsetX = Math.round((anchoVista - anchoMapa) / 2);
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const ahora = Date.now();
@@ -1437,7 +1478,7 @@ function dibujarTemporizadores() {
     const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco', 82: 'olivo', 89: 'mango' };
     const minasVacias = { 61: 'metal', 62: 'hierro', 63: 'cobre', 65: 'oro' };
 
-    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
+    for (const el of elementosDeMundo(offsetX, offsetY)) {
         {
             const tipo = el.tipo;
             const llave = el.id;
@@ -1649,17 +1690,11 @@ function pedirPlatoAleatorio() {
     return { tipo: receta.id, producto: receta.nombre, icono: receta.icono };
 }
 
-// Pone al personaje en la zona de inicio si todavía no está en el mapa (por ejemplo, en partidas viejas).
+// Conserva al personaje fijo en el mundo al iniciar partidas nuevas o migradas.
 function asegurarPersonaje() {
-    if (mapa.some(fila => fila.includes(90))) return;
-    for (let fila = zonaInicioFila; fila < zonaInicioFila + 6; fila++) {
-        for (let col = zonaInicioCol; col < zonaInicioCol + 6; col++) {
-            if (mapa[fila][col] === 0) {
-                mapa[fila][col] = 90;
-                return;
-            }
-        }
-    }
+    if (libres.some(objeto => objeto.tipo === 90)) return;
+    const posicion = POSICION_FIJA[90];
+    libres.push(crearObjetoMundo(90, 'personaje-fijo', posicion.x, posicion.y));
 }
 
 // Hambre y sed bajan poco a poco. La energía sube solo si hambre y sed están por encima de 50.
@@ -2180,7 +2215,7 @@ function dibujarAnimalEnMapa(animal, x, y) {
         ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
     }
 
-    // Barras de comida (arriba) y agua (abajo), pegadas a la cabeza del animal y centradas en la casilla.
+    // Barras de comida y agua pegadas a la cabeza del animal.
     const tope = topeSpriteAnimal(y, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
@@ -2203,7 +2238,6 @@ function dibujarAnimalEnMapa(animal, x, y) {
 
 const AGUA = "#2980b9";
 const TIERRA_CULTIVADA = "#6d4c41";
-const COLOR_MINA = "#7f8c8d";
 
 // Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
 function aplicarTransformacion() {
@@ -2214,7 +2248,7 @@ function aplicarTransformacion() {
     ctx.msImageSmoothingEnabled = false;
 }
 
-// Land de invierno: la zona inicial de 6×6 casillas se cubre con la imagen.
+// Land de invierno: la zona inicial se cubre con la imagen.
 // El recorte es el área sólida de la imagen (sin la sombra), medido en píxeles de assets/land_invierno.png.
 const LAND_INVIERNO = { ruta: 'assets/land_invierno.png', recorte: { x: 96, y: 109, w: 836, h: 786 } };
 
@@ -2226,11 +2260,11 @@ function landInviernoLista() {
 function dibujarLandInvierno(offsetX, offsetY) {
     const imagen = obtenerImagenSprite(LAND_INVIERNO.ruta);
     const { x, y, w, h } = LAND_INVIERNO.recorte;
-    const area = 6 * TAMANO_CUADRO;
+    const area = ZONA_INICIAL.ancho;
     const escalaX = area / w;
     const escalaY = area / h;
-    const origenX = offsetX + zonaInicioCol * TAMANO_CUADRO;
-    const origenY = offsetY + zonaInicioFila * TAMANO_CUADRO;
+    const origenX = offsetX + ZONA_INICIAL.x;
+    const origenY = offsetY + ZONA_INICIAL.y;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -2251,32 +2285,22 @@ function dibujar() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     aplicarTransformacion();
 
-    const anchoMapa = COLUMNAS * TAMANO_CUADRO;
-    const altoMapa = FILAS * TAMANO_CUADRO;
+    const anchoMapa = MAPA_ANCHO;
+    const altoMapa = MAPA_ALTO;
     const offsetX = Math.round((anchoVista - anchoMapa) / 2);
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
     const coloresCesped = temporadaActual().cesped;
 
-    // La land de invierno cubre solo la zona inicial. El resto del suelo (expansiones) sigue con color plano.
+    // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
     const usarLand = temporadaActual().nombre === 'Invierno' && landInviernoLista();
-    const enZonaInicio = (f, c) => f >= zonaInicioFila && f < zonaInicioFila + 6 && c >= zonaInicioCol && c < zonaInicioCol + 6;
-    const esSuelo = (f, c) => mapa[f][c] !== 88 && !(usarLand && enZonaInicio(f, c));
-
-    // Superficie: tramos continuos por fila. Las casillas 88 son agua y no se pintan, así el mar queda liso.
     ctx.fillStyle = coloresCesped[0];
-    for (let f = 0; f < FILAS; f++) {
-        let c = 0;
-        while (c < COLUMNAS) {
-            if (!esSuelo(f, c)) { c++; continue; }
-            const inicio = c;
-            while (c < COLUMNAS && esSuelo(f, c)) c++;
-            ctx.fillRect(offsetX + inicio * TAMANO_CUADRO, offsetY + f * TAMANO_CUADRO, (c - inicio) * TAMANO_CUADRO, TAMANO_CUADRO + 1);
-        }
-    }
+    zonasDeTierra().forEach(zona => {
+        ctx.fillRect(offsetX + zona.x, offsetY + zona.y, zona.ancho, zona.alto);
+    });
     if (usarLand) dibujarLandInvierno(offsetX, offsetY);
     dibujarParcelas(offsetX, offsetY);
 
-    for (const el of elementosDeCuadricula()) {
+    for (const el of elementosDeMundo()) {
         {
             let llave = el.id;
             
@@ -2331,27 +2355,7 @@ function dibujar() {
         }
     }
 
-    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
-        {
-            const x = el.x;
-            const y = el.y;
-            const tipo = el.tipo;
-            const llave = el.id;
-
-            // Solo las casillas especiales se pintan encima de la superficie. Se solapan 1 píxel para no dejar rendijas.
-            if (tipo === 88) {
-                // Agua: ya viene del fondo, no se dibuja.
-            } else if (tipo === 1 || cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo]) {
-                ctx.fillStyle = TIERRA_CULTIVADA;
-                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
-            } else if ([60, 61, 62, 63, 64, 65, 66, 68].includes(tipo)) {
-                ctx.fillStyle = COLOR_MINA;
-                ctx.fillRect(x, y, TAMANO_CUADRO + 1, TAMANO_CUADRO + 1);
-            }
-        }
-    }
-
-    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
+    for (const el of elementosDeMundo(offsetX, offsetY)) {
         {
             let x = el.x;
             let y = el.y;
@@ -2359,7 +2363,7 @@ function dibujar() {
             let llave = el.id;
             const spriteMapa = SPRITES_POR_TIPO[tipo];
 
-            let esElMoviendose = objetoMoviendose && (el.esLibre ? objetoMoviendose.libreId === el.id : (objetoMoviendose.fila === el.f && objetoMoviendose.col === el.c));
+            const esElMoviendose = objetoMoviendose?.libreId === el.id;
             if (esElMoviendose) ctx.globalAlpha = 0.5;
 
             if (tipo === 0 || tipo === 1 || tipo === 88) {
@@ -2484,56 +2488,41 @@ function calcularProgreso(llave, tipo) {
 }
 
 // ---- Parcelas libres ----
-// Terreno para el motor de colocación: solo el agua bloquea.
+// Las regiones desbloqueadas son rectángulos continuos; los huecos entre ellas son agua.
 function terrenoLibre() {
-    return { filas: FILAS, columnas: COLUMNAS, esAgua: (f, c) => mapa[f][c] === 88 };
+    return { ancho: MAPA_ANCHO, alto: MAPA_ALTO, zonas: zonasDeTierra() };
 }
 
-// Casillas de la cuadrícula y animales que una parcela no puede tocar.
-function obstaculosParaParcela(ignorarAnimalId = null) {
-    const lista = [];
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            if (mapa[f][c] === 0 || mapa[f][c] === 88) continue;
-            lista.push({ id: `c${f}-${c}`, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
-        }
-    }
+// Todos los objetos del mundo ocupan su huella real, sin reservas por celdas vacías.
+function obstaculosParaParcela(ignorarId = null) {
+    const lista = libres
+        .filter(objeto => objeto.id !== ignorarId)
+        .map(objeto => ({ id: objeto.id, x: objeto.x, y: objeto.y, ...dimensionesColision(objeto.tipo) }));
     animalesEnMapa.forEach(animal => {
-        if (animal.id === ignorarAnimalId) return;
-        lista.push({ id: `a${animal.id}`, x: animal.x, y: animal.y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL });
-    });
-    libres.forEach(objeto => {
-        if (objeto.id === ignorarAnimalId) return;
-        lista.push({ id: objeto.id, x: objeto.x, y: objeto.y, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+        if (animal.id === ignorarId) return;
+        lista.push({ id: animal.id, x: animal.x, y: animal.y, ...dimensionesAnimal() });
     });
     industrias.forEach(industria => {
-        if (industria.id === ignorarAnimalId) return;
-        lista.push({ id: industria.id, x: industria.x, y: industria.y, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+        if (industria.id === ignorarId) return;
+        lista.push({ id: industria.id, x: industria.x, y: industria.y, ...dimensionesColision(industria.tipo) });
     });
     return lista;
 }
 
-// Una casilla de la cuadrícula queda ocupada si una parcela entra en ella (los bordes compartidos no cuentan).
-function celdaTocaParcela(fila, col) {
-    const a = { izq: col * TAMANO_CUADRO, der: col * TAMANO_CUADRO + TAMANO_CUADRO, arr: fila * TAMANO_CUADRO, aba: fila * TAMANO_CUADRO + TAMANO_CUADRO };
-    return parcelas.some(p => {
-        const b = cajaDe(p);
-        return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
-    });
-}
-
-const TAMANO_ANIMAL = 51;
-
 // ---- Industrias libres ----
 function industriaEnPunto(px, py) {
-    return industrias.find(i => px >= i.x - 32 && px <= i.x + 32 && py >= i.y - 64 && py <= i.y) || null;
+    return industrias.find(industria => puntoDentroDeObjeto(
+        { ...industria, ...dimensionesColision(industria.tipo) },
+        px,
+        py
+    )) || null;
 }
 
 function colocarIndustria(herramienta, px, py) {
     const tipo = HERRAMIENTA_A_TIPO[herramienta];
     const conteo = CONTEO_ESTACION[herramienta];
     if (estado[conteo] < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
-    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: alinear(px), y: alinear(py + 32), ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
+    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     (TIPOS_INDUSTRIA.includes(tipo) ? industrias : libres).push(candidato);
@@ -2557,7 +2546,11 @@ function moverIndustria(id, px, py) {
 }
 
 function libreEnPunto(px, py) {
-    return libres.find(o => px >= o.x - 32 && px <= o.x + 32 && py >= o.y - 64 && py <= o.y) || null;
+    return ordenarParaDibujar(libres).reverse().find(objeto => puntoDentroDeObjeto(
+        { ...objeto, ...dimensionesColision(objeto.tipo) },
+        px,
+        py
+    )) || null;
 }
 
 function moverLibre(id, px, py) {
@@ -2574,42 +2567,33 @@ function moverLibre(id, px, py) {
     return true;
 }
 
-// Lista de elementos para dibujar y actualizar: casillas de la cuadrícula y objetos libres, de arriba hacia abajo.
-function elementosDeCuadricula(offsetX = 0, offsetY = 0) {
-    const lista = [];
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            lista.push({
-                id: `${f}-${c}`, x: offsetX + c * TAMANO_CUADRO, y: offsetY + f * TAMANO_CUADRO, f, c, esLibre: false,
-                get tipo() { return mapa[f][c]; },
-                set tipo(valor) { mapa[f][c] = valor; }
-            });
-        }
-    }
-    libres.forEach(objeto => {
-        lista.push({
-            id: objeto.id, x: offsetX + objeto.x - 32, y: offsetY + objeto.y - 64, f: undefined, c: undefined, esLibre: true,
-            get tipo() { return objeto.tipo; },
-            set tipo(valor) { objeto.tipo = valor; }
-        });
-    });
-    return lista.sort((a, b) => a.y - b.y || a.x - b.x);
+// Lista de entidades posicionadas en coordenadas mundiales.
+function elementosDeMundo(offsetX = 0, offsetY = 0) {
+    return libres.map(objeto => ({
+        id: objeto.id,
+        x: offsetX + objeto.x - 32,
+        y: offsetY + objeto.y - 64,
+        get tipo() { return objeto.tipo; },
+        set tipo(valor) { objeto.tipo = valor; }
+    })).sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
-// Convierte las casillas de objetos de partidas viejas (y de la partida nueva) en objetos libres.
+// Importa objetos de la matriz de partidas antiguas a posiciones mundiales continuas.
 function migrarLibresAntiguos() {
-    libres = [];
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            const tipo = mapa[f][c];
+    if (!mapaLegado) return;
+    for (let f = 0; f < FILAS_LEGADAS; f++) {
+        for (let c = 0; c < COLUMNAS_LEGADAS; c++) {
+            const tipo = mapaLegado[f][c];
             if (!TIPOS_LIBRES.includes(tipo)) continue;
             const id = `o${f}-${c}`;
             const llaveVieja = `${f}-${c}`;
-            libres.push({ id, tipo, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+            if (!libres.some(objeto => objeto.id === id)) {
+                libres.push(crearObjetoMundo(tipo, id, c * TAMANO_CUADRO + 32, f * TAMANO_CUADRO + 64));
+            }
             [tiemposTocon, tiemposMina, arbolesFrutalesVacios, panalesVacios].forEach(registro => {
                 if (registro[llaveVieja] !== undefined) { registro[id] = registro[llaveVieja]; delete registro[llaveVieja]; }
             });
-            mapa[f][c] = 0;
+            mapaLegado[f][c] = 0;
         }
     }
 }
@@ -2618,17 +2602,29 @@ function abrirIndustria(industria) {
     abrirModalFab(NOMBRE_ESTACION_POR_TIPO[industria.tipo], null, null, industria.id);
 }
 
-// Origen (esquina superior de la casilla equivalente) de una llave de estación: industria libre o casilla del molino.
+// Origen del elemento que muestra el estado de producción de una estación.
 function origenDeLlave(llave, offsetX, offsetY) {
     const industria = industrias.find(i => i.id === llave);
     if (industria) return { x: offsetX + industria.x - 32, y: offsetY + industria.y - 64 };
-    const [fila, col] = llave.split('-').map(Number);
-    return { x: offsetX + col * TAMANO_CUADRO, y: offsetY + fila * TAMANO_CUADRO };
+    const molino = libres.find(objeto => objeto.tipo === 54 && llave === '5-8');
+    if (molino) return { x: offsetX + molino.x - 32, y: offsetY + molino.y - 64 };
+    const objeto = libres.find(elemento => elemento.id === llave);
+    if (objeto) return { x: offsetX + objeto.x - 32, y: offsetY + objeto.y - 64 };
+    return { x: 0, y: 0 };
 }
 
 // Animal bajo el punto (px, py): su sprite está centrado en x y apoyado en y.
+function puntoDentroDeObjeto(objeto, px, py) {
+    const caja = cajaDe(objeto);
+    return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
+}
+
 function animalEnPunto(px, py) {
-    return animalesEnMapa.find(a => Math.abs(px - a.x) <= TAMANO_ANIMAL / 2 && py >= a.y - TAMANO_ANIMAL - 2 && py <= a.y + 2) || null;
+    return animalesEnMapa.find(animal => puntoDentroDeObjeto(
+        { ...animal, ...dimensionesAnimal() },
+        px,
+        py
+    )) || null;
 }
 
 function moverAnimal(animal, px, py) {
@@ -2649,7 +2645,7 @@ function parcelaEnPunto(px, py) {
 
 function colocarParcelaEn(px, py) {
     if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
-    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: alinear(px), y: alinear(py + 32), ancho: 64, alto: 64 };
+    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: px, y: py + 32, ancho: 64, alto: 64 };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     parcelas.push(candidato);
@@ -2777,29 +2773,32 @@ function dibujarParcelas(offsetX, offsetY) {
 
 // Pasa las industrias de las partidas viejas (casillas) a industrias libres, con sus trabajos y combustible.
 function migrarIndustriasAntiguas() {
-    industrias = [];
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            const tipo = mapa[f][c];
+    if (!mapaLegado) return;
+    for (let f = 0; f < FILAS_LEGADAS; f++) {
+        for (let c = 0; c < COLUMNAS_LEGADAS; c++) {
+            const tipo = mapaLegado[f][c];
             if (!TIPOS_INDUSTRIA.includes(tipo)) continue;
             const id = `i${f}-${c}`;
             const llaveVieja = `${f}-${c}`;
-            industrias.push({ id, tipo, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+            if (!industrias.some(industria => industria.id === id)) {
+                industrias.push({ id, tipo, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ...dimensionesColision(tipo) });
+            }
             [trabajosEstaciones, productosListosEstaciones, combustibleEstaciones].forEach(registro => {
                 if (registro[llaveVieja] !== undefined) { registro[id] = registro[llaveVieja]; delete registro[llaveVieja]; }
             });
-            mapa[f][c] = 0;
+            mapaLegado[f][c] = 0;
         }
     }
 }
 
-// Pasa las parcelas de las partidas viejas (casillas de cuadrícula) a parcelas libres.
+// Migra parcelas de partidas antiguas a posiciones mundiales continuas.
 function migrarParcelasAntiguas() {
+    if (!mapaLegado) return;
     parcelas = [];
     cultivoEnParcela = {};
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            const tipo = mapa[f][c];
+    for (let f = 0; f < FILAS_LEGADAS; f++) {
+        for (let c = 0; c < COLUMNAS_LEGADAS; c++) {
+            const tipo = mapaLegado[f][c];
             const esCultivo = cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo];
             if (tipo !== 1 && !esCultivo) continue;
             const id = `p${f}-${c}`;
@@ -2808,7 +2807,7 @@ function migrarParcelasAntiguas() {
             if (esCultivo) cultivoEnParcela[id] = tipo;
             if (tiemposPlantado[llaveVieja]) { tiemposPlantado[id] = tiemposPlantado[llaveVieja]; delete tiemposPlantado[llaveVieja]; }
             if (cultivosRegados[llaveVieja]) { cultivosRegados[id] = true; delete cultivosRegados[llaveVieja]; }
-            mapa[f][c] = 0;
+            mapaLegado[f][c] = 0;
         }
     }
 }
@@ -2974,32 +2973,38 @@ function textoBeneficio(id) {
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
-    const anchoMapa = COLUMNAS * TAMANO_CUADRO;
-    const altoMapa = FILAS * TAMANO_CUADRO;
+    const anchoMapa = MAPA_ANCHO;
+    const altoMapa = MAPA_ALTO;
     const offsetX = Math.round((anchoVista - anchoMapa) / 2);
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
 
-    const col = Math.floor((mouseX - offsetX) / TAMANO_CUADRO);
-    const fila = Math.floor((mouseY - offsetY) / TAMANO_CUADRO);
-
-    if (col >= 0 && col < COLUMNAS && fila >= 0 && fila < FILAS) {
-        let tipoActual = mapa[fila][col];
-        let llave = fila + "-" + col;
+    const px = mouseX - offsetX;
+    const py = mouseY - offsetY;
+    if (px >= 0 && px <= MAPA_ANCHO && py >= 0 && py <= MAPA_ALTO) {
+        const libreAqui = libreEnPunto(px, py);
+        const tipoActual = libreAqui?.tipo ?? 0;
+        const llave = libreAqui?.id ?? '';
+        const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
 
         if (e.button === 0 && tipoActual === 77) {
             intentarExpandirGranja();
             return;
         }
 
-        const px = mouseX - offsetX;
-        const py = mouseY - offsetY;
         const parcelaClic = parcelaEnPunto(px, py);
         const industriaClic = parcelaClic ? null : industriaEnPunto(px, py);
-        const libreAqui = libreEnPunto(px, py);
-        if (libreAqui) { tipoActual = libreAqui.tipo; llave = libreAqui.id; }
-        const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; else mapa[fila][col] = valor; };
 
-        if (herramientaSeleccionada === "mover" && objetoMoviendose && objetoMoviendose.libreId) {
+        if (herramientaSeleccionada === "mover" && objetoMoviendose?.animalId) {
+            if (e.button === 0) {
+                const animal = animalesEnMapa.find(a => a.id === objetoMoviendose.animalId);
+                const animalAqui = animalEnPunto(px, py);
+                if (animalAqui?.id === objetoMoviendose.animalId) objetoMoviendose = null;
+                else if (animal && moverAnimal(animal, px, py)) objetoMoviendose = null;
+            }
+            return;
+        }
+
+        if (herramientaSeleccionada === "mover" && objetoMoviendose?.libreId) {
             if (e.button === 0) {
                 if (libreAqui && libreAqui.id === objetoMoviendose.libreId) objetoMoviendose = null;
                 else if (moverLibre(objetoMoviendose.libreId, px, py)) objetoMoviendose = null;
@@ -3007,7 +3012,10 @@ function manejarAccion(e) {
             return;
         }
         if (libreAqui && herramientaSeleccionada === "mover") {
-            if (e.button === 0) objetoMoviendose = { libreId: libreAqui.id };
+            if (e.button === 0) {
+                if (TIPOS_OBJETOS_FIJOS.includes(libreAqui.tipo)) notificar("El molino y el personaje no se pueden mover.");
+                else objetoMoviendose = { libreId: libreAqui.id };
+            }
             return;
         }
 
@@ -3055,43 +3063,9 @@ function manejarAccion(e) {
 
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
-                // Los animales no están en el mapa: se mueven aparte, a una casilla de pasto libre.
                 const animalAqui = animalEnPunto(px, py);
-                if (!objetoMoviendose) {
-                    if (animalAqui) {
-                        objetoMoviendose = { fila: fila, col: col, animalId: animalAqui.id };
-                    } else if (tipoActual === 54 || tipoActual === 90) {
-                        notificar("El molino y el personaje no se pueden mover.");
-                    } else if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
-                        objetoMoviendose = { fila: fila, col: col };
-                    } else { notificar("Ese objeto no se puede mover."); }
-                } else if (objetoMoviendose.animalId) {
-                    const animal = animalesEnMapa.find(a => a.id === objetoMoviendose.animalId);
-                    if (animalAqui && animalAqui.id === objetoMoviendose.animalId) {
-                        objetoMoviendose = null;
-                    } else if (animal && moverAnimal(animal, px, py)) {
-                        objetoMoviendose = null;
-                    }
-                } else {
-                    if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
-                        objetoMoviendose = null; 
-                    } else if (tipoActual === 0 && !celdaTocaParcela(fila, col)) {
-                        mapa[fila][col] = mapa[objetoMoviendose.fila][objetoMoviendose.col];
-                        mapa[objetoMoviendose.fila][objetoMoviendose.col] = 0;
-                        
-                        let llaveVieja = objetoMoviendose.fila + "-" + objetoMoviendose.col;
-                        let llaveNueva = fila + "-" + col;
-                        if (tiemposPlantado[llaveVieja]) { tiemposPlantado[llaveNueva] = tiemposPlantado[llaveVieja]; delete tiemposPlantado[llaveVieja]; }
-                        if (tiemposTocon[llaveVieja]) { tiemposTocon[llaveNueva] = tiemposTocon[llaveVieja]; delete tiemposTocon[llaveVieja]; }
-                        if (cultivosRegados[llaveVieja]) { cultivosRegados[llaveNueva] = true; delete cultivosRegados[llaveVieja]; }
-                        if (tiemposMina[llaveVieja]) { tiemposMina[llaveNueva] = tiemposMina[llaveVieja]; delete tiemposMina[llaveVieja]; }
-                        if (combustibleEstaciones[llaveVieja]) { combustibleEstaciones[llaveNueva] = combustibleEstaciones[llaveVieja]; delete combustibleEstaciones[llaveVieja]; }
-                        if (trabajosEstaciones[llaveVieja]) { trabajosEstaciones[llaveNueva] = trabajosEstaciones[llaveVieja]; delete trabajosEstaciones[llaveVieja]; }
-                        if (productosListosEstaciones[llaveVieja]) { productosListosEstaciones[llaveNueva] = productosListosEstaciones[llaveVieja]; delete productosListosEstaciones[llaveVieja]; }
-                        if (arbolesFrutalesVacios[llaveVieja]) { arbolesFrutalesVacios[llaveNueva] = arbolesFrutalesVacios[llaveVieja]; delete arbolesFrutalesVacios[llaveVieja]; }
-                        objetoMoviendose = null;
-                    } else { notificar("Solo puedes mover a pasto vacío."); }
-                }
+                if (animalAqui) objetoMoviendose = { animalId: animalAqui.id };
+                else notificar("Haz clic en un objeto o animal para moverlo.");
             }
             return;
         }
@@ -3266,7 +3240,7 @@ function manejarAccion(e) {
             return;
         }
         if (e.button === 0 && tipoActual === 54) {
-            abrirModalFab('molino', fila, col);
+            abrirModalFab('molino', null, null, '5-8');
             return;
         }
 
@@ -3308,9 +3282,9 @@ function manejarAccion(e) {
 
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
-                const x = alinear(px);
-                const y = alinear(py + 24);
-                const revision = revisarColocacion({ x, y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+                const x = px;
+                const y = py + 24;
+                const revision = revisarColocacion({ x, y, ...dimensionesAnimal() }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
                 if (!revision.ok) { notificar(revision.motivo); return; }
 
                 animalesEnMapa.push({
@@ -3318,6 +3292,7 @@ function manejarAccion(e) {
                     tipo: tipoAnimal,
                     x,
                     y,
+                    ...dimensionesAnimal(),
                     tiempoProduccion: Date.now(),
                     comida: 100,
                     agua: 100,
@@ -3340,38 +3315,30 @@ const ZOOM_MAX = 2.5;
 const camara = { zoom: 1, x: 0, y: 0 };
 
 function encuadrarGranja() {
-    let filaInicio = zonaInicioFila;
-    let colInicio = zonaInicioCol;
-    let filaFin = zonaInicioFila + 6;
-    let colFin = zonaInicioCol + 6;
-
-    for (let indice = 0; indice < expansionActual; indice++) {
-        const zona = zonasExpansion[indice];
-        filaInicio = Math.min(filaInicio, zona.fila);
-        colInicio = Math.min(colInicio, zona.col);
-        filaFin = Math.max(filaFin, zona.fila + 3);
-        colFin = Math.max(colFin, zona.col + 3);
-    }
-
-    const anchoZona = (colFin - colInicio) * TAMANO_CUADRO;
-    const altoZona = (filaFin - filaInicio) * TAMANO_CUADRO;
+    const zonas = zonasDeTierra();
+    const izquierda = Math.min(...zonas.map(zona => zona.x));
+    const arriba = Math.min(...zonas.map(zona => zona.y));
+    const derecha = Math.max(...zonas.map(zona => zona.x + zona.ancho));
+    const abajo = Math.max(...zonas.map(zona => zona.y + zona.alto));
+    const anchoZona = derecha - izquierda;
+    const altoZona = abajo - arriba;
     camara.zoom = Math.max(ZOOM_MIN, Math.min(
         ZOOM_MAX,
         anchoVista * 0.7 / anchoZona,
         altoVista * 0.7 / altoZona
     ));
 
-    const origenX = (anchoVista - COLUMNAS * TAMANO_CUADRO) / 2;
-    const origenY = (altoVista - FILAS * TAMANO_CUADRO) / 2 + 30;
-    const centroX = origenX + (colInicio + colFin) * TAMANO_CUADRO / 2;
-    const centroY = origenY + (filaInicio + filaFin) * TAMANO_CUADRO / 2;
+    const origenX = (anchoVista - MAPA_ANCHO) / 2;
+    const origenY = (altoVista - MAPA_ALTO) / 2 + 30;
+    const centroX = origenX + izquierda + anchoZona / 2;
+    const centroY = origenY + arriba + altoZona / 2;
     camara.x = anchoVista / 2 - centroX * camara.zoom;
     camara.y = altoVista / 2 - centroY * camara.zoom;
 }
 
 encuadrarGranja();
 
-// Convierte la posición del mouse en la posición de la casilla dentro del mapa, con la cámara aplicada.
+// Convierte la posición del mouse a coordenadas continuas del mundo, con la cámara aplicada.
 function coordenadasMapa(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     return {

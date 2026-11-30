@@ -1,21 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alinear, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
+import { cajaDe, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
 
 const terrenoSeco = {
-    filas: 4,
-    columnas: 4,
-    esAgua: () => false
+    ancho: 256,
+    alto: 256,
+    zonas: [{ x: 0, y: 0, ancho: 256, alto: 256 }]
 };
 
-test('mantiene una sola alineación precisa para cualquier posición', () => {
-    assert.equal(alinear(31), 31);
-    assert.equal(alinear(31.6), 32);
+test('conserva posiciones fraccionarias sin ajustarlas', () => {
+    const lista = [];
+    const objeto = { id: 'fraccional', x: 31.6, y: 42.25, ancho: 8, alto: 8 };
+
+    assert.equal(revisarColocacion(objeto, lista, terrenoSeco).ok, true);
+    lista.push(objeto);
+    assert.equal(moverObjeto(lista, 'fraccional', 74.4, 91.75, terrenoSeco).ok, true);
+    assert.equal(lista[0].x, 74.4);
+    assert.equal(lista[0].y, 91.75);
 });
 
 test('permite colocar objetos pegados sin que se encimen', () => {
     const a = { x: 32, y: 64, ancho: 64, alto: 64 };
     const b = { x: 96, y: 64, ancho: 64, alto: 64 };
+    const arbolJunto = { x: 80, y: 64, ancho: 32, alto: 40 };
 
     assert.equal(seTocan(
         { izq: 0, der: 64, arr: 0, aba: 64 },
@@ -23,17 +30,29 @@ test('permite colocar objetos pegados sin que se encimen', () => {
     ), false);
     assert.equal(revisarColocacion(b, [a], terrenoSeco).ok, true);
     assert.equal(revisarColocacion({ ...b, x: 95 }, [a], terrenoSeco).ok, false);
+    assert.equal(revisarColocacion(arbolJunto, [a], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion({ ...arbolJunto, x: 79 }, [a], terrenoSeco).ok, false);
+});
+
+test('calcula las huellas desplazadas desde el punto de apoyo del sprite', () => {
+    assert.deepEqual(
+        cajaDe({ x: 100, y: 120, ancho: 32, alto: 40, offsetX: -12, offsetY: -24 }),
+        { izq: 72, der: 104, arr: 56, aba: 96 }
+    );
 });
 
 test('rechaza una colocación cuya huella toque agua aunque la base esté en tierra', () => {
     const terreno = {
-        filas: 2,
-        columnas: 2,
-        esAgua: (fila, columna) => fila === 0 && columna === 1
+        ancho: 256,
+        alto: 128,
+        zonas: [
+            { x: 0, y: 0, ancho: 64, alto: 128 },
+            { x: 128, y: 0, ancho: 128, alto: 128 }
+        ]
     };
 
     assert.equal(revisarColocacion(
-        { x: 64, y: 64, ancho: 64, alto: 64 },
+        { x: 96, y: 64, ancho: 64, alto: 64 },
         [],
         terreno
     ).motivo, 'No se puede colocar en el agua.');
