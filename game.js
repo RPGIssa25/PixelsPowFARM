@@ -2628,6 +2628,42 @@ function dibujarLand(ruta, offsetX, offsetY) {
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
+// Textura de pasto para expansiones: se toma el centro liso de la land de la temporada, a la misma escala que la land inicial.
+const TEXTURAS_CESPED = {};
+function texturaCesped(ruta) {
+    if (TEXTURAS_CESPED[ruta]) return TEXTURAS_CESPED[ruta];
+    const imagen = obtenerImagenSprite(ruta);
+    const escala = ZONA_INICIAL.ancho / RECORTE_LAND.w;
+    const lado = Math.round(360 * escala);
+    const muestra = document.createElement('canvas');
+    muestra.width = lado;
+    muestra.height = lado;
+    muestra.getContext('2d').drawImage(imagen, 330, 330, 360, 360, 0, 0, lado, lado);
+    TEXTURAS_CESPED[ruta] = ctx.createPattern(muestra, 'repeat');
+    return TEXTURAS_CESPED[ruta];
+}
+
+// Borde de tierra en los lados de la expansión que quedan al aire; los lados que tocan otra zona no tienen borde.
+const COLOR_TIERRA_BORDE = '#6b4a33';
+const COLOR_CONTORNO_CESPED = '#3f6b2a';
+function dibujarBordeExpansion(zona, zonas, offsetX, offsetY) {
+    const x = offsetX + zona.x;
+    const y = offsetY + zona.y;
+    const ancho = zona.ancho;
+    const alto = zona.alto;
+    const tieneVecino = (px, py) => zonas.some(otra => otra !== zona && px >= otra.x && px < otra.x + otra.ancho && py >= otra.y && py < otra.y + otra.alto);
+    const grosorTierra = 8;
+    const grosorContorno = 4;
+    if (!tieneVecino(zona.x + ancho / 2, zona.y + alto + 1)) {
+        ctx.fillStyle = COLOR_TIERRA_BORDE;
+        ctx.fillRect(x, y + alto - grosorTierra, ancho, grosorTierra);
+    }
+    ctx.fillStyle = COLOR_CONTORNO_CESPED;
+    if (!tieneVecino(zona.x + ancho / 2, zona.y - 1)) ctx.fillRect(x, y, ancho, grosorContorno);
+    if (!tieneVecino(zona.x - 1, zona.y + alto / 2)) ctx.fillRect(x, y, grosorContorno, alto);
+    if (!tieneVecino(zona.x + ancho + 1, zona.y + alto / 2)) ctx.fillRect(x + ancho - grosorContorno, y, grosorContorno, alto);
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -2649,9 +2685,13 @@ function dibujar() {
     // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
     const rutaLand = LAND_POR_TEMPORADA[temporadaDeVista.nombre];
     const usarLand = rutaLand && landTemporadaLista(rutaLand);
-    ctx.fillStyle = coloresCesped[0];
-    zonasDeTierra().filter(zona => !usarLand || zona !== ZONA_INICIAL).forEach(zona => {
+    // Las expansiones usan la misma textura de pasto de la land de la temporada y el mismo borde de tierra.
+    const zonasTierra = zonasDeTierra();
+    const textura = usarLand ? texturaCesped(rutaLand) : null;
+    zonasTierra.filter(zona => !usarLand || zona !== ZONA_INICIAL).forEach(zona => {
+        ctx.fillStyle = textura || coloresCesped[0];
         ctx.fillRect(offsetX + zona.x, offsetY + zona.y, zona.ancho, zona.alto);
+        if (usarLand) dibujarBordeExpansion(zona, zonasTierra, offsetX, offsetY);
     });
     if (usarLand) dibujarLand(rutaLand, offsetX, offsetY);
     dibujarParcelas(offsetX, offsetY);
