@@ -2814,7 +2814,10 @@ function elementosDeMundo(offsetX = 0, offsetY = 0) {
         x: offsetX + posicionVisualDeObjeto('libre', objeto).x - 32,
         y: offsetY + posicionVisualDeObjeto('libre', objeto).y - 64,
         get tipo() { return objeto.tipo; },
-        set tipo(valor) { objeto.tipo = valor; }
+        set tipo(valor) {
+            objeto.tipo = valor;
+            Object.assign(objeto, dimensionesColision(valor));
+        }
     })).sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
