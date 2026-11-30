@@ -399,10 +399,14 @@ let parcelas = [];
 let cultivoEnParcela = {};
 // Industrias (horno, parrilla, mesa, fundición, lechería, prensa, licuadora, conserva) en posición libre.
 let industrias = [];
+// Objetos libres: árboles, minas, frutales, colmenas, pozo y tienda. Se mueven igual que las industrias.
+let libres = [];
+let libresCargados = false;
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 99];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
-const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58 };
-const CONTEO_ESTACION = { horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
+const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
+const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
 for (let f = 0; f < FILAS; f++) {
     let fila = [];
     for (let c = 0; c < COLUMNAS; c++) {
@@ -728,6 +732,7 @@ function guardarProgresoLocal() {
             parcelas,
             cultivoEnParcela,
             industrias,
+            libres,
             hotbar,
             animalesEnMapa,
             tiemposPlantado,
@@ -884,6 +889,11 @@ function cargarProgresoLocal() {
         migrarIndustriasAntiguas();
     }
 
+    if (Array.isArray(progreso.libres)) {
+        libres = progreso.libres.filter(o => o && typeof o.id === 'string' && TIPOS_LIBRES.includes(o.tipo) && Number.isFinite(o.x) && Number.isFinite(o.y));
+        libresCargados = true;
+    }
+
     if (Number.isInteger(progreso.expansionActual)) {
         expansionActual = Math.max(0, Math.min(Object.keys(EXPANSIONES).length, progreso.expansionActual));
     }
@@ -907,6 +917,7 @@ function cargarProgresoLocal() {
 }
 
 const progresoLocalCargado = cargarProgresoLocal();
+if (!libresCargados) migrarLibresAntiguos();
 function sincronizarTerrenoExpandido() {
     for (let fila = 0; fila < FILAS; fila++) {
         for (let col = 0; col < COLUMNAS; col++) {
@@ -1426,12 +1437,12 @@ function dibujarTemporizadores() {
     const frutalesVacios = { 71: 'manzano', 73: 'banano', 75: 'arandano', 78: 'coco', 82: 'olivo', 89: 'mango' };
     const minasVacias = { 61: 'metal', 62: 'hierro', 63: 'cobre', 65: 'oro' };
 
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            const tipo = mapa[f][c];
-            const llave = `${f}-${c}`;
-            const x = offsetX + c * TAMANO_CUADRO;
-            const y = offsetY + f * TAMANO_CUADRO;
+    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
+        {
+            const tipo = el.tipo;
+            const llave = el.id;
+            const x = el.x;
+            const y = el.y;
 
             if (tipo === 3 && tiemposTocon[llave]) {
                 const duracion = tiempoCrecimiento.arbol;
@@ -2265,67 +2276,67 @@ function dibujar() {
     if (usarLand) dibujarLandInvierno(offsetX, offsetY);
     dibujarParcelas(offsetX, offsetY);
 
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            let llave = f + "-" + c;
+    for (const el of elementosDeCuadricula()) {
+        {
+            let llave = el.id;
             
-            if (mapa[f][c] === 3 && tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
-                mapa[f][c] = 2; 
+            if (el.tipo === 3 && tiemposTocon[llave] && Date.now() - tiemposTocon[llave] >= tiempoCrecimiento.arbol) {
+                el.tipo = 2; 
                 delete tiemposTocon[llave];
             }
-            if (mapa[f][c] === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.metal.tiempoRecarga) {
-                mapa[f][c] = 60;
+            if (el.tipo === 61 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.metal.tiempoRecarga) {
+                el.tipo = 60;
                 delete tiemposMina[llave];
             }
-            if (mapa[f][c] === 62 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.hierro.tiempoRecarga) {
-                mapa[f][c] = 64;
+            if (el.tipo === 62 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.hierro.tiempoRecarga) {
+                el.tipo = 64;
                 delete tiemposMina[llave];
             }
-            if (mapa[f][c] === 63 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.cobre.tiempoRecarga) {
-                mapa[f][c] = 66;
+            if (el.tipo === 63 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.cobre.tiempoRecarga) {
+                el.tipo = 66;
                 delete tiemposMina[llave];
             }
-            if (mapa[f][c] === 65 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.oro.tiempoRecarga) {
-                mapa[f][c] = 68;
+            if (el.tipo === 65 && tiemposMina[llave] && Date.now() - tiemposMina[llave] >= MINAS.oro.tiempoRecarga) {
+                el.tipo = 68;
                 delete tiemposMina[llave];
             }
-            if (mapa[f][c] === 81 && panalesVacios[llave] && Date.now() - panalesVacios[llave] >= tiempoRecargaPanal) {
-                mapa[f][c] = 80;
+            if (el.tipo === 81 && panalesVacios[llave] && Date.now() - panalesVacios[llave] >= tiempoRecargaPanal) {
+                el.tipo = 80;
                 delete panalesVacios[llave];
             }
-            if ((mapa[f][c] === 70 || mapa[f][c] === 71) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.manzano.tiempo) {
-                mapa[f][c] = 70;
+            if ((el.tipo === 70 || el.tipo === 71) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.manzano.tiempo) {
+                el.tipo = 70;
                 delete arbolesFrutalesVacios[llave];
             }
-            if ((mapa[f][c] === 72 || mapa[f][c] === 73) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.banano.tiempo) {
-                mapa[f][c] = 72;
+            if ((el.tipo === 72 || el.tipo === 73) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.banano.tiempo) {
+                el.tipo = 72;
                 delete arbolesFrutalesVacios[llave];
             }
-            if ((mapa[f][c] === 74 || mapa[f][c] === 75) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.arandano.tiempo) {
-                mapa[f][c] = 74;
+            if ((el.tipo === 74 || el.tipo === 75) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.arandano.tiempo) {
+                el.tipo = 74;
                 delete arbolesFrutalesVacios[llave];
             }
-            if ((mapa[f][c] === 76 || mapa[f][c] === 78) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.coco.tiempo) {
-                mapa[f][c] = 76;
+            if ((el.tipo === 76 || el.tipo === 78) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.coco.tiempo) {
+                el.tipo = 76;
                 delete arbolesFrutalesVacios[llave];
             }
-            if ((mapa[f][c] === 79 || mapa[f][c] === 82) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.olivo.tiempo) {
-                mapa[f][c] = 79;
+            if ((el.tipo === 79 || el.tipo === 82) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.olivo.tiempo) {
+                el.tipo = 79;
                 delete arbolesFrutalesVacios[llave];
             }
-            if ((mapa[f][c] === 87 || mapa[f][c] === 89) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.mango.tiempo) {
-                mapa[f][c] = 87;
+            if ((el.tipo === 87 || el.tipo === 89) && arbolesFrutalesVacios[llave] && Date.now() - arbolesFrutalesVacios[llave] >= ARBOLES.mango.tiempo) {
+                el.tipo = 87;
                 delete arbolesFrutalesVacios[llave];
             }
         }
     }
 
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            const x = offsetX + c * TAMANO_CUADRO;
-            const y = offsetY + f * TAMANO_CUADRO;
-            const tipo = mapa[f][c];
-            const llave = `${f}-${c}`;
+    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
+        {
+            const x = el.x;
+            const y = el.y;
+            const tipo = el.tipo;
+            const llave = el.id;
 
             // Solo las casillas especiales se pintan encima de la superficie. Se solapan 1 píxel para no dejar rendijas.
             if (tipo === 88) {
@@ -2340,15 +2351,15 @@ function dibujar() {
         }
     }
 
-    for (let f = 0; f < FILAS; f++) {
-        for (let c = 0; c < COLUMNAS; c++) {
-            let x = offsetX + (c * TAMANO_CUADRO);
-            let y = offsetY + (f * TAMANO_CUADRO);
-            let tipo = mapa[f][c];
-            let llave = f + "-" + c;
+    for (const el of elementosDeCuadricula(offsetX, offsetY)) {
+        {
+            let x = el.x;
+            let y = el.y;
+            let tipo = el.tipo;
+            let llave = el.id;
             const spriteMapa = SPRITES_POR_TIPO[tipo];
 
-            let esElMoviendose = objetoMoviendose && objetoMoviendose.fila === f && objetoMoviendose.col === c;
+            let esElMoviendose = objetoMoviendose && (el.esLibre ? objetoMoviendose.libreId === el.id : (objetoMoviendose.fila === el.f && objetoMoviendose.col === el.c));
             if (esElMoviendose) ctx.globalAlpha = 0.5;
 
             if (tipo === 0 || tipo === 1 || tipo === 88) {
@@ -2491,6 +2502,10 @@ function obstaculosParaParcela(ignorarAnimalId = null) {
         if (animal.id === ignorarAnimalId) return;
         lista.push({ id: `a${animal.id}`, x: animal.x, y: animal.y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL });
     });
+    libres.forEach(objeto => {
+        if (objeto.id === ignorarAnimalId) return;
+        lista.push({ id: objeto.id, x: objeto.x, y: objeto.y, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+    });
     industrias.forEach(industria => {
         if (industria.id === ignorarAnimalId) return;
         lista.push({ id: industria.id, x: industria.x, y: industria.y, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
@@ -2521,7 +2536,7 @@ function colocarIndustria(herramienta, px, py) {
     const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: alinear(px), y: alinear(py + 32), ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
-    industrias.push(candidato);
+    (TIPOS_INDUSTRIA.includes(tipo) ? industrias : libres).push(candidato);
     estado[conteo] -= 1;
     retirarDeHotbar(herramienta);
     actualizarUI();
@@ -2536,6 +2551,61 @@ function moverIndustria(id, px, py) {
     industria.x = candidato.x;
     industria.y = candidato.y;
     return true;
+}
+
+function libreEnPunto(px, py) {
+    return libres.find(o => px >= o.x - 32 && px <= o.x + 32 && py >= o.y - 64 && py <= o.y) || null;
+}
+
+function moverLibre(id, px, py) {
+    const objeto = libres.find(o => o.id === id);
+    if (!objeto) return false;
+    const candidato = { ...objeto, x: alinear(px), y: alinear(py + 32) };
+    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(id)], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return false; }
+    objeto.x = candidato.x;
+    objeto.y = candidato.y;
+    return true;
+}
+
+// Lista de elementos para dibujar y actualizar: casillas de la cuadrícula y objetos libres, de arriba hacia abajo.
+function elementosDeCuadricula(offsetX = 0, offsetY = 0) {
+    const lista = [];
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            lista.push({
+                id: `${f}-${c}`, x: offsetX + c * TAMANO_CUADRO, y: offsetY + f * TAMANO_CUADRO, f, c, esLibre: false,
+                get tipo() { return mapa[f][c]; },
+                set tipo(valor) { mapa[f][c] = valor; }
+            });
+        }
+    }
+    libres.forEach(objeto => {
+        lista.push({
+            id: objeto.id, x: offsetX + objeto.x - 32, y: offsetY + objeto.y - 64, f: undefined, c: undefined, esLibre: true,
+            get tipo() { return objeto.tipo; },
+            set tipo(valor) { objeto.tipo = valor; }
+        });
+    });
+    return lista.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+// Convierte las casillas de objetos de partidas viejas (y de la partida nueva) en objetos libres.
+function migrarLibresAntiguos() {
+    libres = [];
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            const tipo = mapa[f][c];
+            if (!TIPOS_LIBRES.includes(tipo)) continue;
+            const id = `o${f}-${c}`;
+            const llaveVieja = `${f}-${c}`;
+            libres.push({ id, tipo, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+            [tiemposTocon, tiemposMina, arbolesFrutalesVacios, panalesVacios].forEach(registro => {
+                if (registro[llaveVieja] !== undefined) { registro[id] = registro[llaveVieja]; delete registro[llaveVieja]; }
+            });
+            mapa[f][c] = 0;
+        }
+    }
 }
 
 function abrirIndustria(industria) {
@@ -2913,6 +2983,21 @@ function manejarAccion(e) {
         const py = mouseY - offsetY;
         const parcelaClic = parcelaEnPunto(px, py);
         const industriaClic = parcelaClic ? null : industriaEnPunto(px, py);
+        const libreAqui = libreEnPunto(px, py);
+        if (libreAqui) { tipoActual = libreAqui.tipo; llave = libreAqui.id; }
+        const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; else mapa[fila][col] = valor; };
+
+        if (herramientaSeleccionada === "mover" && objetoMoviendose && objetoMoviendose.libreId) {
+            if (e.button === 0) {
+                if (libreAqui && libreAqui.id === objetoMoviendose.libreId) objetoMoviendose = null;
+                else if (moverLibre(objetoMoviendose.libreId, px, py)) objetoMoviendose = null;
+            }
+            return;
+        }
+        if (libreAqui && herramientaSeleccionada === "mover") {
+            if (e.button === 0) objetoMoviendose = { libreId: libreAqui.id };
+            return;
+        }
 
         if (herramientaSeleccionada === "mover" && objetoMoviendose && (objetoMoviendose.parcelaId || objetoMoviendose.industriaId)) {
             if (e.button === 0) {
@@ -3000,7 +3085,7 @@ function manejarAccion(e) {
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
                 if (!gastarEnergia(3)) return;
-                mapa[fila][col] = 3; tiemposTocon[llave] = Date.now();
+                escribirTipo(3); tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 estado.madera += Math.round((maderaExtra ? 20 : 10) * (1 + sumaEfectoNFT('madera')));
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
@@ -3015,7 +3100,7 @@ function manejarAccion(e) {
         if (e.button === 0 && herramientaSeleccionada === "pico") {
             if (tipoActual === 60) {
                 if (!gastarEnergia(3)) return;
-                mapa[fila][col] = 61; 
+                escribirTipo(61); 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.metal += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
@@ -3024,7 +3109,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
                 if (!gastarEnergia(4)) return;
-                mapa[fila][col] = 62; 
+                escribirTipo(62); 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.hierro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
@@ -3033,7 +3118,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
                 if (!gastarEnergia(4)) return;
-                mapa[fila][col] = 63; 
+                escribirTipo(63); 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.cobre += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
@@ -3042,7 +3127,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
                 if (!gastarEnergia(5)) return;
-                mapa[fila][col] = 65; 
+                escribirTipo(65); 
                 tiemposMina[llave] = Date.now(); 
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 estado.oro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
@@ -3101,7 +3186,7 @@ function manejarAccion(e) {
             }
 
             if (tipoActual === 80) {
-                mapa[fila][col] = 81;
+                escribirTipo(81);
                 panalesVacios[llave] = Date.now();
                 estado.miel += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                 ganarXPHabilidad('ganaderia', 'recolectar');
@@ -3114,37 +3199,37 @@ function manejarAccion(e) {
             }
 
             if (tipoActual === 70) {
-                mapa[fila][col] = 71; 
+                escribirTipo(71); 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.manzana += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('manzana');
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 72) {
-                mapa[fila][col] = 73; 
+                escribirTipo(73); 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.banano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 74) {
-                mapa[fila][col] = 75; 
+                escribirTipo(75); 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.arandano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 79) {
-                mapa[fila][col] = 82;
+                escribirTipo(82);
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.aceituna += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 87) {
-                mapa[fila][col] = 89;
+                escribirTipo(89);
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.mango += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('mango');
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 76) {
-                mapa[fila][col] = 78; 
+                escribirTipo(78); 
                 arbolesFrutalesVacios[llave] = Date.now();
                 estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
                 ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
@@ -3230,7 +3315,6 @@ function manejarAccion(e) {
                 return;
             }
 
-            if (herramientaSeleccionada === "pozo" && estado.pozos > 0 && tipoActual === 0) { mapa[fila][col] = 91; estado.pozos--; retirarDeHotbar('pozo'); actualizarUI(); }
         } 
     }
 }
