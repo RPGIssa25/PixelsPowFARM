@@ -29,7 +29,7 @@ const SPRITES_POR_TIPO = {
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } }
 };
-const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 1.75, huella: null };
+const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 0.875, huella: null };
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -2891,7 +2891,7 @@ function dibujarParcelas(offsetX, offsetY) {
         const x = offsetX + posicion.x - 32;
         const y = offsetY + posicion.y - 64;
         const id = parcela.id;
-        const filtroHumedad = cultivosRegados[id] ? 'brightness(0.68) saturate(1.3) hue-rotate(165deg)' : 'none';
+        const filtroHumedad = cultivosRegados[id] ? 'brightness(0.78) saturate(0.85) contrast(1.05)' : 'none';
         dibujarSpriteCanvas(SPRITE_PARCELA.src, x, y, SPRITE_PARCELA.altura, null, 1, filtroHumedad);
         const tipo = cultivoEnParcela[id];
         if (cultivoCreciendoPorId[tipo]) {
