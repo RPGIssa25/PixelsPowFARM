@@ -807,11 +807,17 @@ function cargarProgresoLocal() {
     }
 
     if (Array.isArray(progreso.animalesEnMapa)) {
+        // Partidas viejas guardaban fila/col: se convierten a posición libre (centro de la casilla).
+        progreso.animalesEnMapa.forEach(animal => {
+            if (animal && typeof animal === 'object' && !Number.isFinite(animal.x) && Number.isInteger(animal.fila) && Number.isInteger(animal.col)) {
+                animal.x = animal.col * TAMANO_CUADRO + 32;
+                animal.y = animal.fila * TAMANO_CUADRO + 64;
+            }
+        });
         animalesEnMapa = progreso.animalesEnMapa.filter(animal =>
             animal && typeof animal === 'object' &&
             ANIMALES[animal.tipo] &&
-            Number.isInteger(animal.fila) && animal.fila >= 0 && animal.fila < FILAS &&
-            Number.isInteger(animal.col) && animal.col >= 0 && animal.col < COLUMNAS &&
+            Number.isFinite(animal.x) && Number.isFinite(animal.y) &&
             Number.isFinite(animal.tiempoProduccion) &&
             Number.isFinite(animal.comida) && animal.comida >= 0 && animal.comida <= 100 &&
             Number.isFinite(animal.agua) && animal.agua >= 0 && animal.agua <= 100 &&
@@ -1432,8 +1438,8 @@ function dibujarTemporizadores() {
 
     animalesEnMapa.forEach(animal => {
         const definicion = ANIMALES[animal.tipo];
-        const x = offsetX + animal.col * TAMANO_CUADRO;
-        const y = offsetY + animal.fila * TAMANO_CUADRO;
+        const x = offsetX + animal.x - TAMANO_CUADRO / 2;
+        const y = offsetY + animal.y - TAMANO_CUADRO;
         if (!definicion) return;
         const tope = topeSpriteAnimal(y, animal.tipo);
         if (animal.productoListo) {
@@ -2438,12 +2444,11 @@ function dibujar() {
             }
             ctx.globalAlpha = 1.0;
         }
-        animalesEnMapa.filter(animal => animal.fila === f).forEach(animal => {
-            const x = offsetX + animal.col * TAMANO_CUADRO;
-            const y = offsetY + f * TAMANO_CUADRO;
-            dibujarAnimalEnMapa(animal, x, y);
-        });
     }
+    // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
+    ordenarParaDibujar(animalesEnMapa).forEach(animal => {
+        dibujarAnimalEnMapa(animal, offsetX + animal.x - TAMANO_CUADRO / 2, offsetY + animal.y - TAMANO_CUADRO);
+    });
 }
 
 function calcularProgreso(llave, tipo) {
@@ -2459,7 +2464,7 @@ function terrenoLibre() {
 }
 
 // Casillas de la cuadrícula y animales que una parcela no puede tocar.
-function obstaculosParaParcela() {
+function obstaculosParaParcela(ignorarAnimalId = null) {
     const lista = [];
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
@@ -2468,7 +2473,8 @@ function obstaculosParaParcela() {
         }
     }
     animalesEnMapa.forEach(animal => {
-        lista.push({ id: `a${animal.id}`, x: animal.col * TAMANO_CUADRO + 32, y: animal.fila * TAMANO_CUADRO + 64, ancho: 51, alto: 51 });
+        if (animal.id === ignorarAnimalId) return;
+        lista.push({ id: `a${animal.id}`, x: animal.x, y: animal.y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL });
     });
     return lista;
 }
@@ -2480,6 +2486,22 @@ function celdaTocaParcela(fila, col) {
         const b = cajaDe(p);
         return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
     });
+}
+
+const TAMANO_ANIMAL = 51;
+
+// Animal bajo el punto (px, py): su sprite está centrado en x y apoyado en y.
+function animalEnPunto(px, py) {
+    return animalesEnMapa.find(a => Math.abs(px - a.x) <= TAMANO_ANIMAL / 2 && py >= a.y - TAMANO_ANIMAL - 2 && py <= a.y + 2) || null;
+}
+
+function moverAnimal(animal, px, py) {
+    const candidato = { x: alinear(px), y: alinear(py + 24), ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL };
+    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(animal.id)], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return false; }
+    animal.x = candidato.x;
+    animal.y = candidato.y;
+    return true;
 }
 
 function parcelaEnPunto(px, py) {
@@ -2840,7 +2862,7 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 // Los animales no están en el mapa: se mueven aparte, a una casilla de pasto libre.
-                const animalAqui = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
+                const animalAqui = animalEnPunto(px, py);
                 if (!objetoMoviendose) {
                     if (animalAqui) {
                         objetoMoviendose = { fila: fila, col: col, animalId: animalAqui.id };
@@ -2849,13 +2871,11 @@ function manejarAccion(e) {
                     } else { notificar("Ese objeto no se puede mover."); }
                 } else if (objetoMoviendose.animalId) {
                     const animal = animalesEnMapa.find(a => a.id === objetoMoviendose.animalId);
-                    if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
+                    if (animalAqui && animalAqui.id === objetoMoviendose.animalId) {
                         objetoMoviendose = null;
-                    } else if (tipoActual === 0 && !animalAqui && animal) {
-                        animal.fila = fila;
-                        animal.col = col;
+                    } else if (animal && moverAnimal(animal, px, py)) {
                         objetoMoviendose = null;
-                    } else { notificar("Coloca el animal en una casilla de pasto vacía."); }
+                    }
                 } else {
                     if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
                         objetoMoviendose = null; 
@@ -2940,7 +2960,7 @@ function manejarAccion(e) {
             return;
         }
 
-        const animalEnCasilla = animalesEnMapa.find(animal => animal.fila === fila && animal.col === col);
+        const animalEnCasilla = animalEnPunto(px, py);
         if (e.button === 0 && animalEnCasilla && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
             const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
             if (herramientaSeleccionada !== comidaRequerida) {
@@ -3102,7 +3122,7 @@ function manejarAccion(e) {
                 return;
             }
 
-            const colocaEnCasilla = herramientaSeleccionada && (herramientaSeleccionada.startsWith('animal-') || ['horno', 'pozo', 'parrilla', 'mesa', 'fundicion', 'lecheria', 'prensa', 'licuadora', 'conserva'].includes(herramientaSeleccionada));
+            const colocaEnCasilla = herramientaSeleccionada && (['horno', 'pozo', 'parrilla', 'mesa', 'fundicion', 'lecheria', 'prensa', 'licuadora', 'conserva'].includes(herramientaSeleccionada));
             if (colocaEnCasilla && tipoActual === 0 && celdaTocaParcela(fila, col)) {
                 notificar('Ese lugar está ocupado por una parcela.');
                 return;
@@ -3110,16 +3130,16 @@ function manejarAccion(e) {
 
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
-                if (tipoActual !== 0 || animalesEnMapa.some(animal => animal.fila === fila && animal.col === col)) {
-                    notificar('Coloca el animal en una casilla de pasto vacía.');
-                    return;
-                }
+                const x = alinear(px);
+                const y = alinear(py + 24);
+                const revision = revisarColocacion({ x, y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+                if (!revision.ok) { notificar(revision.motivo); return; }
 
                 animalesEnMapa.push({
-                    id: `${tipoAnimal}-${Date.now()}-${fila}-${col}`,
+                    id: `${tipoAnimal}-${Date.now()}-${Math.round(x)}-${Math.round(y)}`,
                     tipo: tipoAnimal,
-                    fila,
-                    col,
+                    x,
+                    y,
                     tiempoProduccion: Date.now(),
                     comida: 100,
                     agua: 100,
