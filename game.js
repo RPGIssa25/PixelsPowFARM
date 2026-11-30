@@ -491,6 +491,7 @@ const TEMPORADAS = [
     { nombre: 'Otoño', icono: '🍂', cesped: ['#c87d4b', '#b86e3e'], cultivos: ['cebolla', 'oregano', 'manzana'] },
     { nombre: 'Invierno', icono: '❄️', cesped: ['#dce8f2', '#cddce8'], cultivos: ['trigo', 'avena', 'cafe'] }
 ];
+let temporadaVistaPrevia = null;
 const DURACION_TEMPORADA = 7 * 24 * 3600000;
 const INICIO_TEMPORADAS = Date.UTC(2026, 0, 1);
 function temporadaActual() {
@@ -500,6 +501,22 @@ function temporadaActual() {
 function bonoTemporada(producto) {
     return temporadaActual().cultivos.includes(producto) ? 1 : 0;
 }
+
+function actualizarBotonesTemporada() {
+    const seleccion = temporadaVistaPrevia?.nombre || 'auto';
+    document.querySelectorAll('[data-estacion-preview]').forEach(boton => {
+        boton.setAttribute('aria-pressed', String(boton.dataset.estacionPreview === seleccion));
+    });
+}
+
+function seleccionarVistaEstacion(nombre) {
+    const temporada = nombre === 'auto' ? null : TEMPORADAS.find(item => item.nombre === nombre);
+    if (nombre !== 'auto' && !temporada) return;
+    temporadaVistaPrevia = temporada;
+    actualizarBotonesTemporada();
+    actualizarUI();
+}
+
 let temporadaAnunciada = null;
 function actualizarTemporada() {
     const temporada = temporadaActual();
@@ -2312,14 +2329,15 @@ function dibujar() {
     const altoMapa = MAPA_ALTO;
     const offsetX = Math.round((anchoVista - anchoMapa) / 2);
     const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
-    const coloresCesped = temporadaActual().cesped;
+    const temporadaDeVista = temporadaVistaPrevia || temporadaActual();
+    const coloresCesped = temporadaDeVista.cesped;
     if (objetoMoviendose && posicionCursorCliente) {
         const cursor = coordenadasMapa(posicionCursorCliente.x, posicionCursorCliente.y);
         posicionCursorLand = { x: cursor.x - offsetX, y: cursor.y - offsetY };
     }
 
     // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
-    const rutaLand = LAND_POR_TEMPORADA[temporadaActual().nombre];
+    const rutaLand = LAND_POR_TEMPORADA[temporadaDeVista.nombre];
     const usarLand = rutaLand && landTemporadaLista(rutaLand);
     ctx.fillStyle = coloresCesped[0];
     zonasDeTierra().filter(zona => !usarLand || zona !== ZONA_INICIAL).forEach(zona => {
@@ -3510,9 +3528,10 @@ function actualizarUI() {
     actualizarContadoresProductos();
     actualizarHabilidadesUI();
     actualizarPerfilUI();
+    const temporadaMostrada = temporadaVistaPrevia || temporadaActual();
     const contadores = {
         'txt-energy': `${Math.floor(estado.energia)} / ${estado.energiaMaxima}`,
-        'txt-temporada': `${temporadaActual().icono} ${temporadaActual().nombre}`,
+        'txt-temporada': `${temporadaMostrada.icono} ${temporadaMostrada.nombre}${temporadaVistaPrevia ? ' · vista' : ''}`,
         'txt-money': estado.dinero,
         'txt-pow': estado.pow,
         'txt-wood': estado.madera,
@@ -3652,6 +3671,11 @@ function iniciarCarga() {
     });
     actualizar();
 }
+
+document.querySelectorAll('[data-estacion-preview]').forEach(boton => {
+    boton.addEventListener('click', () => seleccionarVistaEstacion(boton.dataset.estacionPreview));
+});
+actualizarBotonesTemporada();
 
 iniciarCarga();
 gameLoop();
