@@ -1241,7 +1241,8 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria 
     const basicosCategoria = ajustar(basicosDisponibles, item => categoriaDeItemPedido(item.id));
     const hacerEspecial = (fuente = especialesDisponibles) => {
         const item = elegir(fuente);
-        return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad: item.cantidad + extraCantidad, recompensa: Math.round(item.recompensa * multiplicador) };
+        const cantidad = item.cantidad + extraCantidad;
+        return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad, recompensa: Math.round(item.recompensa * multiplicador * (cantidad / item.cantidad)) };
     };
     const hacerBasico = (fuente = basicosDisponibles) => {
         const item = elegir(fuente);
@@ -1253,8 +1254,8 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria 
         const recientes = fuente.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
         const lista = recientes.length > 0 ? recientes : fuente;
         const receta = elegir(lista);
-        const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
-        return { tipo: receta.id, producto: receta.nombre, icono: receta.icono, cantidad, recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador) };
+        const cantidad = cantidadPedidoPlato(receta);
+        return { tipo: receta.id, producto: receta.nombre, icono: receta.icono, cantidad, recompensa: Math.round(receta.precio * 1.15 * cantidad * multiplicador) };
     };
 
     if (categoria) {
@@ -1271,10 +1272,10 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria 
 }
 
 function generarPedido() {
-    // Cada 5 pedidos entregados la recompensa sube 15% (máximo x3). Cada 10 pide una unidad más por ítem (máximo +2).
+    // Cada 5 pedidos entregados la recompensa sube 15% (máximo x3). Desde 10 entregas pide como máximo una unidad adicional.
     const entregados = estado.pedidosEntregados || 0;
     const multiplicador = Math.min(3, 1 + Math.floor(entregados / 5) * 0.15);
-    const extraCantidad = Math.min(2, Math.floor(entregados / 10));
+    const extraCantidad = entregados >= 10 ? 1 : 0;
     const nombreAleatorio = nombresNPC[Math.floor(Math.random() * nombresNPC.length)];
 
     // Pedidos más difíciles: desde 5 entregas puede pedir 2 cosas; desde 15, hasta 3.
@@ -1293,7 +1294,8 @@ function generarPedido() {
     }
     if (items.length === 0) {
         const respaldo = tiposDePedido.find(item => item.id === 'tablas');
-        items.push({ tipo: respaldo.id, producto: respaldo.nombre, icono: respaldo.icono, cantidad: respaldo.cantidad + extraCantidad, recompensa: Math.round(respaldo.recompensa * multiplicador) });
+        const cantidad = respaldo.cantidad + extraCantidad;
+        items.push({ tipo: respaldo.id, producto: respaldo.nombre, icono: respaldo.icono, cantidad, recompensa: Math.round(respaldo.recompensa * multiplicador * (cantidad / respaldo.cantidad)) });
     }
 
     return {
