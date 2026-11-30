@@ -19,7 +19,7 @@ const SPRITES_POR_TIPO = {
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 15, arr: 99, der: 272, aba: 324 } },
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
-    54: { src: 'assets/molino_v2.png', fallback: '🌾', altura: 1.9, huella: null, esMolino: true },
+    54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
     55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 16, arr: 8, der: 247, aba: 251 } },
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
@@ -60,34 +60,9 @@ function obtenerImagenSprite(src) {
     return IMAGENES_SPRITES.get(src);
 }
 
-function dibujarMolinoCanvas(x, y, llave = '5-8') {
-    const edificio = obtenerImagenSprite(SPRITES_POR_TIPO[54].src);
-    const aspas = obtenerImagenSprite('assets/molino_aspas.png');
-    const altoEdificio = TAMANO_CUADRO * 1.9;
-    const anchoEdificio = edificio.naturalWidth ? edificio.naturalWidth * altoEdificio / edificio.naturalHeight : 0;
-    const trabajoActivo = Boolean(trabajosEstaciones[llave] && Date.now() < trabajosEstaciones[llave].fin);
-    const centroX = x + TAMANO_CUADRO / 2;
-    const centroY = y - altoEdificio + 40;
-    if (edificio.complete && edificio.naturalWidth) {
-        const suavizado = ctx.imageSmoothingEnabled;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(edificio, x + (TAMANO_CUADRO - anchoEdificio) / 2, y + TAMANO_CUADRO - altoEdificio - 4, anchoEdificio, altoEdificio);
-        ctx.imageSmoothingEnabled = suavizado;
-    }
-    if (aspas.complete && aspas.naturalWidth) {
-        const lado = 58;
-        const angulo = trabajoActivo ? (Date.now() / 180) % (Math.PI * 2) : 0;
-        ctx.save();
-        ctx.translate(centroX, centroY);
-        ctx.rotate(angulo);
-        const suavizado = ctx.imageSmoothingEnabled;
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(aspas, -lado / 2, -lado / 2, lado, lado);
-        ctx.imageSmoothingEnabled = suavizado;
-        ctx.restore();
-    }
+function dibujarMolinoCanvas(x, y) {
+    const sprite = SPRITES_POR_TIPO[54];
+    dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
 }
 
 function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, filtro = 'none') {
@@ -458,7 +433,6 @@ const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
 const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
 const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
-const TIPOS_OBJETOS_FIJOS = [54, 90];
 function dimensionesSprite(sprite) {
     const { anchoImagen, altoImagen, izq, arr, der, aba } = sprite.huella;
     return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
@@ -563,6 +537,53 @@ function medirLimitesVisibles(imagen) {
     }
     return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
 }
+
+// El molino es alto: su colisión ocupa únicamente la base visible, mientras la torre
+// puede sobresalir por arriba de la land. El tamaño visual conserva siempre la proporción PNG.
+function actualizarHuellaMolino() {
+    const sprite = SPRITES_POR_TIPO[54];
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth) return;
+    try {
+        const recorte = medirLimitesVisibles(imagen);
+        if (!recorte) return;
+        const inicioBase = Math.floor(recorte.arr + (recorte.aba - recorte.arr) * 0.68);
+        const lienzo = document.createElement('canvas');
+        lienzo.width = imagen.naturalWidth;
+        lienzo.height = imagen.naturalHeight;
+        const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+        if (!contexto) return;
+        contexto.drawImage(imagen, 0, 0);
+        const pixeles = contexto.getImageData(0, inicioBase, lienzo.width, recorte.aba - inicioBase).data;
+        let izq = lienzo.width, der = -1, aba = -1;
+        const altoBase = recorte.aba - inicioBase;
+        for (let py = 0; py < altoBase; py++) {
+            for (let px = 0; px < lienzo.width; px++) {
+                if (pixeles[(py * lienzo.width + px) * 4 + 3] === 0) continue;
+                if (px < izq) izq = px;
+                if (px > der) der = px;
+                if (py + inicioBase >= aba) aba = py + inicioBase;
+            }
+        }
+        if (der < izq || aba < inicioBase) return;
+        sprite.huella = {
+            anchoImagen: imagen.naturalWidth,
+            altoImagen: imagen.naturalHeight,
+            izq,
+            arr: inicioBase,
+            der: der + 1,
+            aba: aba + 1
+        };
+        libres.forEach(objeto => {
+            if (objeto.tipo === 54) Object.assign(objeto, dimensionesColision(54));
+        });
+    } catch (error) {
+        console.error('No se pudo medir la huella inferior de molino_alto.png.', error);
+    }
+}
+const imagenMolino = obtenerImagenSprite(SPRITES_POR_TIPO[54].src);
+if (imagenMolino.complete && imagenMolino.naturalWidth) actualizarHuellaMolino();
+else imagenMolino.addEventListener('load', actualizarHuellaMolino, { once: true });
 
 function actualizarHuellasFamiliaArbol(familia, tipos) {
     const miembros = tipos.map(tipo => ({ tipo, sprite: SPRITES_POR_TIPO[tipo], imagen: obtenerImagenSprite(SPRITES_POR_TIPO[tipo].src) }));
@@ -1333,20 +1354,8 @@ const POSICION_FIJA = {
     90: { x: 640, y: 384 }
 };
 
-function fijarMolinoYPersonaje() {
-    Object.entries(POSICION_FIJA).forEach(([tipo, posicion]) => {
-        const numero = Number(tipo);
-        const encontrados = libres.filter(objeto => objeto.tipo === numero);
-        const fijo = encontrados.shift() ?? crearObjetoMundo(numero, numero === 54 ? 'molino-fijo' : 'personaje-fijo', posicion.x, posicion.y);
-        fijo.x = posicion.x;
-        fijo.y = posicion.y;
-        libres = libres.filter(objeto => objeto.tipo !== numero);
-        libres.push(fijo);
-    });
-}
 
 asegurarPersonaje();
-fijarMolinoYPersonaje();
 sincronizarMarcadorExpansion();
 mapaLegado = null;
 
@@ -1969,7 +1978,7 @@ function pedirPlatoAleatorio() {
     return { tipo: receta.id, producto: receta.nombre, icono: receta.icono };
 }
 
-// Conserva al personaje fijo en el mundo al iniciar partidas nuevas o migradas.
+// Crea al personaje solo si la partida todavía no tiene uno; su posición se conserva.
 function asegurarPersonaje() {
     if (libres.some(objeto => objeto.tipo === 90)) return;
     const posicion = POSICION_FIJA[90];
@@ -3360,8 +3369,7 @@ function manejarAccion(e) {
         }
         if (libreAqui && herramientaSeleccionada === "mover") {
             if (e.button === 0) {
-                if (TIPOS_OBJETOS_FIJOS.includes(libreAqui.tipo)) notificar("El molino y el personaje no se pueden mover.");
-                else objetoMoviendose = { libreId: libreAqui.id };
+                objetoMoviendose = { libreId: libreAqui.id };
             }
             return;
         }

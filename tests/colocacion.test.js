@@ -127,3 +127,22 @@ test('la huella del tocón usa solo el contorno visible del PNG y permite acerca
     assert.equal(revisarColocacion(objetoEnMargen, [tocon], terrenoSeco).ok, true);
     assert.equal(revisarColocacion(objetoQueInvadeTocon, [tocon], terrenoSeco).ok, false);
 });
+
+
+test('la huella inferior del molino permite que la parte alta sobresalga de la land', () => {
+    const huellaBaseMolino = dimensionesDesdeSprite(512, 1024, 205, {
+        izq: 180, arr: 696, der: 332, aba: 980
+    });
+    const molino = { id: 'molino', x: 128, y: 24, ...huellaBaseMolino };
+    const caja = cajaDe(molino);
+
+    // La torre puede extenderse por encima del mapa; solo se valida la base.
+    assert.ok(caja.arr >= 0);
+    assert.ok(caja.aba <= 256);
+    assert.equal(revisarColocacion(molino, [], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion(
+        { x: molino.x, y: caja.arr + 2, ancho: 2, alto: 2 },
+        [molino],
+        terrenoSeco
+    ).ok, false);
+});

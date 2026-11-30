@@ -10,3 +10,10 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - La colocación es continua, sin cuadrícula ni distancia mínima. Se permite que dos huellas se toquen por los bordes; solo se rechaza una intersección real entre sus rectángulos, o que la huella quede sobre el agua o fuera del mapa.
 - Para objetos dibujados proceduralmente o con partes animadas, define una huella ajustada a lo que realmente se dibuja e incluye el rango completo de movimiento de sus partes.
 - Añade una prueba que compruebe que el margen transparente no bloquea un objeto cercano y que una intersección de las huellas sí se rechaza.
+
+
+## Molino alto y objetos con voladizo
+
+- El molino usa un PNG único con las aspas integradas y se escala conservando su proporción original.
+- Para este sprite alto, la colisión se calcula únicamente con los píxeles visibles de su base (el 32 % inferior de la silueta). La torre puede sobresalir por el borde superior de la land; la base sí debe permanecer dentro y respetar obstáculos.
+- El molino y el personaje son objetos libres: se pueden seleccionar y mover con la herramienta «Mover». Sus posiciones guardadas no se fuerzan al iniciar la partida.
