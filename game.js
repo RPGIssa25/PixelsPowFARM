@@ -538,8 +538,6 @@ const basicosRecientes = [];
 // Estación que hay que tener para cocinar cada receta, y estación que produce cada ingrediente intermedio.
 const ESTACION_DE_RECETA = { parrilla: 'parrillas', horno: 'hornos', licuadora: 'licuadoras', conserva: 'conservas' };
 const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'lecherias', queso: 'lecherias', yogurt: 'lecherias', aceiteMaiz: 'prensas', aceiteOliva: 'prensas', aderezo: 'prensas', salsa: 'prensas', carbon: 'fundiciones', tablas: 'mesas' };
-// Lo que se puede pedir también necesita su estación (lingotes salen de la fundición).
-const ESTACION_DE_PEDIDO = { ...ESTACION_DE_INGREDIENTE, ingoteMetal: 'fundiciones', ingoteHierro: 'fundiciones', ingoteCobre: 'fundiciones', ingoteOro: 'fundiciones' };
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
@@ -580,13 +578,35 @@ function recetaDisponible(receta) {
 }
 
 // Un pedido solo es válido si el jugador ya puede producir lo que pide.
-// Un ítem se puede pedir si el jugador ya puede producirlo (receta, estación y expansión).
+// Todas las recetas que fabrican algo: estaciones y platillos.
+function recetasDeFabricacion() {
+    return [...Object.values(RECETAS_ESTACION).flat(), ...RECETAS_COCINA];
+}
+
+// Expansión mínima para conseguir los ingredientes crudos de un producto (recorre sus recetas).
+// No depende de tener la estación: el pedido empuja al jugador a construirla.
+function expansionNecesariaPara(id, profundidad = 0) {
+    if (profundidad > 8) return Infinity;
+    let requerida = EXPANSION_PARA_PRODUCTO[id] ?? 0;
+    const receta = recetasDeFabricacion().find(r => (r.salida ? Object.prototype.hasOwnProperty.call(r.salida, id) : r.id === id));
+    if (receta) {
+        Object.keys(receta.ingredientes).forEach(ingrediente => {
+            requerida = Math.max(requerida, expansionNecesariaPara(ingrediente, profundidad + 1));
+        });
+    }
+    return requerida;
+}
+
+// Un ítem se puede pedir si sus ingredientes crudos ya están desbloqueados.
+// Si no tiene la estación o la receta todavía, el pedido igual lo obliga a construirla.
 function itemDisponible(tipo) {
     const receta = RECETAS_COCINA.find(item => item.id === tipo);
-    if (receta) return estado.nivel >= receta.nivelRequerido && recetaDisponible(receta);
-    if (!productoDisponible(tipo)) return false;
-    const estacion = ESTACION_DE_PEDIDO[tipo];
-    return !estacion || estado[estacion] >= 1;
+    if (receta) {
+        if (estado.nivel < receta.nivelRequerido) return false;
+        if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
+        if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
+    }
+    return expansionNecesariaPara(tipo) <= expansionActual;
 }
 
 // Un pedido solo es válido si todos sus ítems se pueden producir.
@@ -959,11 +979,6 @@ async function intentarExpandirGranja() {
 sincronizarTerrenoExpandido();
 asegurarPersonaje();
 fijarMolinoYPersonaje();
-while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
-    pedidosActivos.push(generarPedido());
-}
-pedidosActivos = pedidosActivos.map(pedido => (pedidoDisponible(pedido) ? pedido : generarPedido()));
-actualizarNPCs();
 
 function abrirModal(pedido) {
     pedidoSeleccionado = pedido;
@@ -1067,6 +1082,12 @@ const RECETAS_ESTACION = {
     licuadora: recetasDeEstacion('licuadora'),
     conserva: recetasDeEstacion('conserva'),
 };
+// Se hace aquí, después de declarar las recetas, porque la regla de pedidos las consulta.
+pedidosActivos = pedidosActivos.map(pedido => (pedidoDisponible(pedido) ? pedido : generarPedido()));
+while (pedidosActivos.length < PEDIDOS_SIMULTANEOS) {
+    pedidosActivos.push(generarPedido());
+}
+actualizarNPCs();
 
 function formatoTiempo(ms) {
     const minutos = Math.ceil(ms / MINUTO);
