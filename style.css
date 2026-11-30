@@ -228,7 +228,7 @@
  .npc-card:hover { transform: scale(1.08); }
  .npc-card > .sprite-ui {
      display: block;
-     height: 156px;
+     height: 78px;
      width: auto;
      flex-shrink: 0;
      margin: 0;
@@ -236,7 +236,7 @@
      image-rendering: auto;
      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
  }
- .npc-card > .sprite-ui-fallback { font-size: 120px; line-height: 156px; height: 156px; }
+ .npc-card > .sprite-ui-fallback { font-size: 60px; line-height: 78px; height: 78px; }
 
  .npc-card .exclamation {
      position: absolute;
