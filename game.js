@@ -2494,7 +2494,6 @@ function abrirTienda() {
         if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre));
         const detalle = document.createElement('span');
         detalle.textContent = `${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
-        const expansionRequerida = EXPANSION_POR_INDUSTRIA[objetosEquipables.find(estacion => estacion.id === objeto.id)?.tipo];
         const expansionIndustria = objeto.id === 'lecheria' ? 1 :
             objeto.id === 'prensa' ? 2 :
             objeto.id === 'conserva' ? 3 :
