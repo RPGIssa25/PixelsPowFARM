@@ -32,5 +32,6 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - La lechería, la prensa, la licuadora y el pozo usan los archivos de `assets/industrias/`.
 - Sus huellas de colisión se calculan al cargar cada PNG usando únicamente los píxeles visibles con alfa mayor que cero. La escala y el punto de apoyo se convierten mediante `dimensionesDesdeSprite`.
 - La huella medida se aplica a los objetos libres y a las industrias ya guardadas, y se comparte al colocar, seleccionar y mover.
-- El pozo conserva el tipo libre `91` y su interacción original: llenar el vaso con la herramienta «Vaso».
+- El pozo conserva el tipo libre `91` y su interacción original: llenar el vaso con la herramienta «Vaso». Su altura de render se ajusta a 2 veces el tamaño de cuadro para compensar el margen transparente y darle presencia equivalente a los árboles normales.
+- La prensa usa una altura de render de 1.35 veces el tamaño de cuadro para reducir ligeramente su tamaño sin cambiar su proporción ni sus interacciones.
 - Los diseños anteriores de lechería, prensa y licuadora dejan de utilizarse.

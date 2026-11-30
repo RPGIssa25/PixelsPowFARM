@@ -21,7 +21,7 @@ const SPRITES_POR_TIPO = {
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
     55: { src: 'assets/industrias/lecheria_nueva.png', fallback: '🧀', altura: 1.55, huella: null },
-    56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.55, huella: null },
+    56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
     60: { src: 'assets/minas/mina_metal_llena.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
@@ -50,7 +50,7 @@ const SPRITES_POR_TIPO = {
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
-    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 1.55, huella: null }
+    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null }
 };
 const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 0.875, huella: null };
 const SPRITES_ANIMALES = {
