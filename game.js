@@ -3589,12 +3589,44 @@ function moverIndustria(id, px, py) {
     return true;
 }
 
+// La selección usa el cuerpo visual completo de árboles y tocones; su colisión
+// sigue limitada a la caja inferior definida en dimensionesColision().
+function puntoDentroDeSeleccionVisual(objeto, px, py) {
+    if (!TIPOS_ARBOL.includes(objeto.tipo)) {
+        return puntoDentroDeObjeto(
+            { ...objeto, ...dimensionesColision(objeto.tipo) },
+            px,
+            py
+        );
+    }
+
+    const sprite = SPRITES_POR_TIPO[objeto.tipo];
+    const imagen = sprite ? obtenerImagenSprite(sprite.src) : null;
+    const recorte = sprite?.recorte;
+    const escala = sprite?.escalaArbol || sprite?.escalaTocon;
+    if (!imagen?.complete || !imagen.naturalWidth || !recorte || !escala) {
+        return puntoDentroDeObjeto(
+            { ...objeto, ...dimensionesColision(objeto.tipo) },
+            px,
+            py
+        );
+    }
+
+    const ancho = imagen.naturalWidth * escala;
+    const alto = imagen.naturalHeight * escala;
+    const izquierdaLienzo = objeto.x - TAMANO_CUADRO / 2 + (TAMANO_CUADRO - ancho) / 2;
+    const arribaLienzo = objeto.y - TAMANO_CUADRO - alto - 4 + TAMANO_CUADRO;
+    const izquierda = izquierdaLienzo + recorte.izq * escala;
+    const derecha = izquierdaLienzo + recorte.der * escala;
+    const arriba = arribaLienzo + recorte.arr * escala;
+    const abajo = arribaLienzo + recorte.aba * escala;
+    return px >= izquierda && px <= derecha && py >= arriba && py <= abajo;
+}
+
 function libreEnPunto(px, py) {
-    return ordenarParaDibujar(libres).reverse().find(objeto => puntoDentroDeObjeto(
-        { ...objeto, ...dimensionesColision(objeto.tipo) },
-        px,
-        py
-    )) || null;
+    return ordenarParaDibujar(libres).reverse().find(objeto =>
+        puntoDentroDeSeleccionVisual(objeto, px, py)
+    ) || null;
 }
 
 function moverLibre(id, px, py) {
