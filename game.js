@@ -8,6 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
+import { alinear, revisarColocacion, cajaDe, ordenarParaDibujar } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -393,6 +394,9 @@ const FILAS = 12;
 const COLUMNAS = 20;
 
 let mapa = [];
+// Parcelas libres: id, x (centro), y (base), tamaño 64x64. El cultivo se guarda por id de parcela.
+let parcelas = [];
+let cultivoEnParcela = {};
 for (let f = 0; f < FILAS; f++) {
     let fila = [];
     for (let c = 0; c < COLUMNAS; c++) {
@@ -715,6 +719,8 @@ function guardarProgresoLocal() {
             estado,
             habilidadesJugador,
             mapa,
+            parcelas,
+            cultivoEnParcela,
             hotbar,
             animalesEnMapa,
             tiemposPlantado,
@@ -822,6 +828,13 @@ function cargarProgresoLocal() {
     tiemposPlantado = restaurarTiempos(progreso.tiemposPlantado);
     tiemposTocon = restaurarTiempos(progreso.tiemposTocon);
     cultivosRegados = restaurarTiempos(progreso.cultivosRegados, true);
+
+    if (Array.isArray(progreso.parcelas)) {
+        parcelas = progreso.parcelas.filter(p => p && typeof p.id === 'string' && Number.isFinite(p.x) && Number.isFinite(p.y));
+        cultivoEnParcela = progreso.cultivoEnParcela && typeof progreso.cultivoEnParcela === 'object' ? { ...progreso.cultivoEnParcela } : {};
+    } else {
+        migrarParcelasAntiguas();
+    }
     tiemposMina = restaurarTiempos(progreso.tiemposMina);
     arbolesFrutalesVacios = restaurarTiempos(progreso.arbolesFrutalesVacios);
     panalesVacios = restaurarTiempos(progreso.panalesVacios);
@@ -2234,6 +2247,7 @@ function dibujar() {
         }
     }
     if (usarLand) dibujarLandInvierno(offsetX, offsetY);
+    dibujarParcelas(offsetX, offsetY);
 
     for (let f = 0; f < FILAS; f++) {
         for (let c = 0; c < COLUMNAS; c++) {
@@ -2421,51 +2435,6 @@ function dibujar() {
                     ctx.beginPath(); ctx.arc(x + 23 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
                 }
 
-                else if (cultivoCreciendoPorId[tipo]) {
-                    const tipoCultivo = cultivoCreciendoPorId[tipo];
-                    const cultivo = CULTIVOS[tipoCultivo];
-                    if (!cultivosRegados[llave]) {
-                        ctx.fillStyle = "#9e9e9e";
-                        ctx.fillRect(x + 10, y + 10, 20, 20);
-                        ctx.font = "18px Arial";
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "middle";
-                        ctx.fillText(cultivo.icono, x + 20, y + 20);
-                        ctx.font = "bold 10px Arial";
-                        ctx.fillText("💧", x + 32, y + 8);
-                    } else {
-                        const progreso = calcularProgreso(f, c, tipoCultivo);
-                        ctx.font = "20px Arial";
-                        ctx.textAlign = "center";
-                        ctx.textBaseline = "middle";
-                        ctx.fillText(cultivo.icono, x + 20, y + 19);
-                        ctx.fillStyle = "#222";
-                        ctx.fillRect(x + 5, y + 33, 30, 4);
-                        ctx.fillStyle = "#2ecc71";
-                        ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
-
-                        const restante = Math.max(0, Math.ceil((cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[llave])) / 1000));
-                        if (restante === 0) {
-                            mapa[f][c] = cultivosMapa[tipoCultivo].listo;
-                        } else {
-                            ctx.fillStyle = "rgba(0,0,0,0.7)";
-                            ctx.fillRect(x + 5, y + 5, 30, 12);
-                            ctx.fillStyle = "#fff";
-                            ctx.font = "bold 10px Arial";
-                            ctx.fillText(formatoRestante(cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[llave])), x + 20, y + 11);
-                        }
-                    }
-                }
-                else if (cultivoListoPorId[tipo]) {
-                    const cultivo = CULTIVOS[cultivoListoPorId[tipo]];
-                    ctx.font = "24px Arial";
-                    ctx.textAlign = "center";
-                    ctx.textBaseline = "middle";
-                    ctx.fillText(cultivo.icono, x + 20, y + 22);
-                    ctx.fillStyle = "#2ecc71";
-                    ctx.font = "bold 12px Arial";
-                    ctx.fillText("¡Listo!", x + 20, y + 5);
-                }
             }
             ctx.globalAlpha = 1.0;
         }
@@ -2477,11 +2446,189 @@ function dibujar() {
     }
 }
 
-function calcularProgreso(f, c, tipo) {
-    let llave = f + "-" + c;
+function calcularProgreso(llave, tipo) {
     if (!tiemposPlantado[llave]) return 0;
     let transcurrido = Date.now() - tiemposPlantado[llave];
     return Math.min(transcurrido / (CULTIVOS[tipo].tiempo * factorCrecimiento()), 1);
+}
+
+// ---- Parcelas libres ----
+// Terreno para el motor de colocación: solo el agua bloquea.
+function terrenoLibre() {
+    return { filas: FILAS, columnas: COLUMNAS, esAgua: (f, c) => mapa[f][c] === 88 };
+}
+
+// Casillas de la cuadrícula y animales que una parcela no puede tocar.
+function obstaculosParaParcela() {
+    const lista = [];
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            if (mapa[f][c] === 0 || mapa[f][c] === 88) continue;
+            lista.push({ id: `c${f}-${c}`, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+        }
+    }
+    animalesEnMapa.forEach(animal => {
+        lista.push({ id: `a${animal.id}`, x: animal.col * TAMANO_CUADRO + 32, y: animal.fila * TAMANO_CUADRO + 64, ancho: 51, alto: 51 });
+    });
+    return lista;
+}
+
+// Una casilla de la cuadrícula queda ocupada si una parcela entra en ella (los bordes compartidos no cuentan).
+function celdaTocaParcela(fila, col) {
+    const a = { izq: col * TAMANO_CUADRO, der: col * TAMANO_CUADRO + TAMANO_CUADRO, arr: fila * TAMANO_CUADRO, aba: fila * TAMANO_CUADRO + TAMANO_CUADRO };
+    return parcelas.some(p => {
+        const b = cajaDe(p);
+        return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
+    });
+}
+
+function parcelaEnPunto(px, py) {
+    return parcelas.find(p => px >= p.x - 32 && px <= p.x + 32 && py >= p.y - 64 && py <= p.y) || null;
+}
+
+function colocarParcelaEn(px, py) {
+    if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
+    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: alinear(px), y: alinear(py + 32), ancho: 64, alto: 64 };
+    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return; }
+    parcelas.push(candidato);
+    estado.parcelas -= 1;
+    retirarSiAgotado('parcela');
+    actualizarUI();
+}
+
+function moverParcela(id, px, py) {
+    const parcela = parcelas.find(p => p.id === id);
+    if (!parcela) return false;
+    const candidato = { ...parcela, x: alinear(px), y: alinear(py + 32) };
+    const revision = revisarColocacion(candidato, [...parcelas.filter(p => p.id !== id), ...obstaculosParaParcela()], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return false; }
+    parcela.x = candidato.x;
+    parcela.y = candidato.y;
+    return true;
+}
+
+// Riego, cosecha y siembra sobre una parcela. Devuelve true si la acción se atendió aquí.
+function manejarParcela(parcela, e) {
+    if (e.button !== 0) return false;
+    const id = parcela.id;
+    const cultivoId = cultivoEnParcela[id];
+
+    if (herramientaSeleccionada === "regadera") {
+        if (cultivoCreciendoPorId[cultivoId] && !cultivosRegados[id]) {
+            if (!gastarEnergia(1)) return true;
+            cultivosRegados[id] = true;
+            tiemposPlantado[id] = Date.now();
+            actualizarUI();
+        }
+        return true;
+    }
+
+    if (herramientaSeleccionada === "tijera") {
+        const tipoCultivo = cultivoListoPorId[cultivoId];
+        if (tipoCultivo) {
+            if (!gastarEnergia(1)) return true;
+            delete cultivoEnParcela[id];
+            estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo) + sumaEfectoNFT('cosecha');
+            delete tiemposPlantado[id];
+            delete cultivosRegados[id];
+            ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
+            ganarXP(2);
+            actualizarUI();
+        }
+        return true;
+    }
+
+    const llaveSemilla = herramientaSeleccionada ? `semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}` : null;
+    if (cultivosMapa[herramientaSeleccionada] && !cultivoId && estado[llaveSemilla] > 0) {
+        if (!gastarEnergia(1)) return true;
+        cultivoEnParcela[id] = cultivosMapa[herramientaSeleccionada].creciendo;
+        tiemposPlantado[id] = Date.now();
+        estado[llaveSemilla] -= 1;
+        retirarSiAgotado(herramientaSeleccionada);
+        ganarXPHabilidad('agricultura', 'plantar');
+        ganarXP(1);
+        actualizarUI();
+        return true;
+    }
+    return false;
+}
+
+// Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
+function dibujarParcelas(offsetX, offsetY) {
+    ordenarParaDibujar(parcelas).forEach(parcela => {
+        const x = offsetX + parcela.x - 32;
+        const y = offsetY + parcela.y - 64;
+        ctx.fillStyle = TIERRA_CULTIVADA;
+        ctx.fillRect(x, y, 64, 64);
+
+        const id = parcela.id;
+        const tipo = cultivoEnParcela[id];
+        if (cultivoCreciendoPorId[tipo]) {
+            const tipoCultivo = cultivoCreciendoPorId[tipo];
+            const cultivo = CULTIVOS[tipoCultivo];
+            if (!cultivosRegados[id]) {
+                ctx.fillStyle = "#9e9e9e";
+                ctx.fillRect(x + 10, y + 10, 20, 20);
+                ctx.font = "18px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(cultivo.icono, x + 20, y + 20);
+                ctx.font = "bold 10px Arial";
+                ctx.fillText("💧", x + 32, y + 8);
+            } else {
+                const progreso = calcularProgreso(id, tipoCultivo);
+                ctx.font = "20px Arial";
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillText(cultivo.icono, x + 20, y + 19);
+                ctx.fillStyle = "#222";
+                ctx.fillRect(x + 5, y + 33, 30, 4);
+                ctx.fillStyle = "#2ecc71";
+                ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
+
+                const restante = cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[id]);
+                if (restante <= 0) {
+                    cultivoEnParcela[id] = cultivosMapa[tipoCultivo].listo;
+                } else {
+                    ctx.fillStyle = "rgba(0,0,0,0.7)";
+                    ctx.fillRect(x + 5, y + 5, 30, 12);
+                    ctx.fillStyle = "#fff";
+                    ctx.font = "bold 10px Arial";
+                    ctx.fillText(formatoRestante(restante), x + 20, y + 11);
+                }
+            }
+        } else if (cultivoListoPorId[tipo]) {
+            const cultivo = CULTIVOS[cultivoListoPorId[tipo]];
+            ctx.font = "24px Arial";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(cultivo.icono, x + 20, y + 22);
+            ctx.fillStyle = "#2ecc71";
+            ctx.font = "bold 12px Arial";
+            ctx.fillText("¡Listo!", x + 20, y + 5);
+        }
+    });
+}
+
+// Pasa las parcelas de las partidas viejas (casillas de cuadrícula) a parcelas libres.
+function migrarParcelasAntiguas() {
+    parcelas = [];
+    cultivoEnParcela = {};
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            const tipo = mapa[f][c];
+            const esCultivo = cultivoCreciendoPorId[tipo] || cultivoListoPorId[tipo];
+            if (tipo !== 1 && !esCultivo) continue;
+            const id = `p${f}-${c}`;
+            const llaveVieja = `${f}-${c}`;
+            parcelas.push({ id, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: 64, alto: 64 });
+            if (esCultivo) cultivoEnParcela[id] = tipo;
+            if (tiemposPlantado[llaveVieja]) { tiemposPlantado[id] = tiemposPlantado[llaveVieja]; delete tiemposPlantado[llaveVieja]; }
+            if (cultivosRegados[llaveVieja]) { cultivosRegados[id] = true; delete cultivosRegados[llaveVieja]; }
+            mapa[f][c] = 0;
+        }
+    }
 }
 
 // Experiencia necesaria para pasar del nivel actual al siguiente. Cada nivel cuesta más que el anterior.
@@ -2662,6 +2809,34 @@ function manejarAccion(e) {
             return;
         }
 
+        const px = mouseX - offsetX;
+        const py = mouseY - offsetY;
+        const parcelaClic = parcelaEnPunto(px, py);
+
+        if (herramientaSeleccionada === "mover" && objetoMoviendose && objetoMoviendose.parcelaId) {
+            if (e.button === 0) {
+                if (parcelaClic && parcelaClic.id === objetoMoviendose.parcelaId) {
+                    objetoMoviendose = null;
+                } else if (moverParcela(objetoMoviendose.parcelaId, px, py)) {
+                    objetoMoviendose = null;
+                }
+            }
+            return;
+        }
+
+        if (herramientaSeleccionada === "parcela") {
+            if (e.button === 0) colocarParcelaEn(px, py);
+            return;
+        }
+
+        if (parcelaClic) {
+            if (herramientaSeleccionada === "mover") {
+                if (e.button === 0) objetoMoviendose = { parcelaId: parcelaClic.id };
+                return;
+            }
+            if (manejarParcela(parcelaClic, e)) return;
+        }
+
         if (herramientaSeleccionada === "mover") {
             if (e.button === 0) {
                 // Los animales no están en el mapa: se mueven aparte, a una casilla de pasto libre.
@@ -2684,7 +2859,7 @@ function manejarAccion(e) {
                 } else {
                     if (objetoMoviendose.fila === fila && objetoMoviendose.col === col) {
                         objetoMoviendose = null; 
-                    } else if (tipoActual === 0) {
+                    } else if (tipoActual === 0 && !celdaTocaParcela(fila, col)) {
                         mapa[fila][col] = mapa[objetoMoviendose.fila][objetoMoviendose.col];
                         mapa[objetoMoviendose.fila][objetoMoviendose.col] = 0;
                         
@@ -2865,31 +3040,6 @@ function manejarAccion(e) {
             return;
         }
 
-        if (e.button === 0 && herramientaSeleccionada === "regadera") {
-            if (cultivoCreciendoPorId[tipoActual] && !cultivosRegados[llave]) {
-                if (!gastarEnergia(1)) return;
-                cultivosRegados[llave] = true;
-                tiemposPlantado[llave] = Date.now(); 
-                actualizarUI();
-            }
-            return;
-        }
-
-        if (e.button === 0 && herramientaSeleccionada === "tijera") {
-            const tipoCultivo = cultivoListoPorId[tipoActual];
-            if (tipoCultivo) {
-                if (!gastarEnergia(1)) return;
-                mapa[fila][col] = 1;
-                estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo) + sumaEfectoNFT('cosecha');
-                delete tiemposPlantado[llave];
-                delete cultivosRegados[llave];
-                ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
-                ganarXP(2);
-                actualizarUI();
-            }
-            return;
-        }
-
         if (e.button === 0 && tipoActual === 90) {
             abrirPersonaje();
             return;
@@ -2952,6 +3102,12 @@ function manejarAccion(e) {
                 return;
             }
 
+            const colocaEnCasilla = herramientaSeleccionada && (herramientaSeleccionada.startsWith('animal-') || ['horno', 'pozo', 'parrilla', 'mesa', 'fundicion', 'lecheria', 'prensa', 'licuadora', 'conserva'].includes(herramientaSeleccionada));
+            if (colocaEnCasilla && tipoActual === 0 && celdaTocaParcela(fila, col)) {
+                notificar('Ese lugar está ocupado por una parcela.');
+                return;
+            }
+
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
                 if (tipoActual !== 0 || animalesEnMapa.some(animal => animal.fila === fila && animal.col === col)) {
@@ -2975,8 +3131,7 @@ function manejarAccion(e) {
                 return;
             }
 
-            if (herramientaSeleccionada === "parcela" && estado.parcelas > 0 && tipoActual === 0) { mapa[fila][col] = 1; estado.parcelas--; retirarSiAgotado('parcela'); actualizarUI(); }
-            else if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
+            if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
             else if (herramientaSeleccionada === "pozo" && estado.pozos > 0 && tipoActual === 0) { mapa[fila][col] = 91; estado.pozos--; retirarDeHotbar('pozo'); actualizarUI(); }
             else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
             else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
@@ -2985,17 +3140,6 @@ function manejarAccion(e) {
             else if (herramientaSeleccionada === "prensa" && estado.prensas > 0 && tipoActual === 0) { mapa[fila][col] = 56; estado.prensas--; retirarDeHotbar('prensa'); actualizarUI(); }
             else if (herramientaSeleccionada === "licuadora" && estado.licuadoras > 0 && tipoActual === 0) { mapa[fila][col] = 57; estado.licuadoras--; retirarDeHotbar('licuadora'); actualizarUI(); }
             else if (herramientaSeleccionada === "conserva" && estado.conservas > 0 && tipoActual === 0) { mapa[fila][col] = 58; estado.conservas--; retirarDeHotbar('conserva'); actualizarUI(); }
-            else if (cultivosMapa[herramientaSeleccionada] && estado[`semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`] > 0 && tipoActual === 1) {
-                if (!gastarEnergia(1)) return;
-                mapa[fila][col] = cultivosMapa[herramientaSeleccionada].creciendo;
-                tiemposPlantado[llave] = Date.now();
-                const estadoSemillas = `semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}`;
-                estado[estadoSemillas] -= 1;
-                retirarSiAgotado(herramientaSeleccionada);
-                ganarXPHabilidad('agricultura', 'plantar');
-                ganarXP(1);
-                actualizarUI();
-            }
         } 
     }
 }
