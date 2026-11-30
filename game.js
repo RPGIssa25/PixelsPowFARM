@@ -24,6 +24,14 @@ const SPRITES_POR_TIPO = {
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
+    60: { src: 'assets/minas/mina_metal_llena.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
+    61: { src: 'assets/minas/mina_metal.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
+    64: { src: 'assets/minas/mina_hierro_llena.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
+    62: { src: 'assets/minas/mina_hierro.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
+    66: { src: 'assets/minas/mina_cobre_llena.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
+    63: { src: 'assets/minas/mina_cobre.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
+    68: { src: 'assets/minas/mina_oro_llena.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
+    65: { src: 'assets/minas/mina_oro.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
     3: { src: 'assets/arbol_tocon.png', fallback: '🪵', altura: 1, esTocon: true, huella: null },
     2: { src: 'assets/arbol_normal.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'normal', huella: null },
     70: { src: 'assets/arbol_manzano.png', fallback: '🍎', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
@@ -63,6 +71,36 @@ function obtenerImagenSprite(src) {
 function dibujarMolinoCanvas(x, y) {
     const sprite = SPRITES_POR_TIPO[54];
     dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
+}
+
+function dibujarMinaCanvas(sprite, x, y, alpha = 1) {
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen || !imagen.complete || !imagen.naturalWidth) {
+        if (sprite.fallback) {
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(sprite.fallback, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
+        }
+        return;
+    }
+    // Todas las minas usan una caja de dibujo común: los estados vacío/lleno
+    // nunca cambian de tamaño aunque sus PNG difieran un píxel de ancho.
+    const alto = TAMANO_CUADRO * 2;
+    const ancho = alto * (1376 / 768);
+    const drawX = x + (TAMANO_CUADRO - ancho) / 2;
+    const drawY = y + TAMANO_CUADRO - alto - 4;
+    const alphaAnterior = ctx.globalAlpha;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    const filtroAnterior = ctx.filter;
+    ctx.globalAlpha *= alpha;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.filter = 'none';
+    ctx.drawImage(imagen, Math.round(drawX), Math.round(drawY), Math.round(ancho), Math.round(alto));
+    ctx.globalAlpha = alphaAnterior;
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+    ctx.filter = filtroAnterior;
 }
 
 function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, filtro = 'none') {
@@ -549,6 +587,48 @@ function medirLimitesVisibles(imagen) {
     }
     return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
 }
+
+// Cada par comparte la huella alfa de su PNG vacío. Así la colisión no cambia
+// cuando la mina alterna entre el carrito vacío y el carrito cargado.
+function actualizarHuellaMina(tipoVacio, tipoLlena) {
+    const spriteVacio = SPRITES_POR_TIPO[tipoVacio];
+    const imagen = obtenerImagenSprite(spriteVacio.src);
+    if (!imagen.complete || !imagen.naturalWidth) return;
+    try {
+        const recorte = medirLimitesVisibles(imagen);
+        if (!recorte) return;
+        const huella = {
+            anchoImagen: imagen.naturalWidth,
+            altoImagen: imagen.naturalHeight,
+            izq: recorte.izq,
+            arr: recorte.arr,
+            der: recorte.der,
+            aba: recorte.aba
+        };
+        [tipoVacio, tipoLlena].forEach(tipo => {
+            SPRITES_POR_TIPO[tipo].huella = { ...huella };
+            SPRITES_POR_TIPO[tipo].altura = 2;
+        });
+        libres.forEach(objeto => {
+            if (objeto.tipo === tipoVacio || objeto.tipo === tipoLlena) {
+                Object.assign(objeto, dimensionesColision(objeto.tipo));
+            }
+        });
+    } catch (error) {
+        console.error('No se pudo medir la transparencia de una mina.', error);
+    }
+}
+
+function prepararHuellasMinas() {
+    [[61, 60], [62, 64], [63, 66], [65, 68]].forEach(([tipoVacio, tipoLlena]) => {
+        const imagen = obtenerImagenSprite(SPRITES_POR_TIPO[tipoVacio].src);
+        const actualizar = () => actualizarHuellaMina(tipoVacio, tipoLlena);
+        if (imagen.complete && imagen.naturalWidth) actualizar();
+        else imagen.addEventListener('load', actualizar, { once: true });
+    });
+}
+
+prepararHuellasMinas();
 
 // El molino es alto: su colisión ocupa únicamente la base visible, mientras la torre
 // puede sobresalir por arriba de la land. El tamaño visual conserva siempre la proporción PNG.
@@ -2918,7 +2998,8 @@ function dibujar() {
                 dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback);
             } else {
                 if (spriteMapa) {
-                    if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
+                    if (spriteMapa.esMina) dibujarMinaCanvas(spriteMapa, x, y);
+                    else if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
@@ -2935,24 +3016,6 @@ function dibujar() {
                     ctx.fillRect(x + 15, y + 25, 10, 10);
                 }
                 else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
-                else if (tipo === 60 || tipo === 61 || tipo === 62 || tipo === 63 || tipo === 64 || tipo === 65 || tipo === 66 || tipo === 68) {
-                    ctx.fillStyle = "#2c3e50";
-                    ctx.beginPath(); ctx.arc(x + 20, y + 30, 12, Math.PI, 0); ctx.fill();
-                    
-                    let carritoPos = 0;
-                    if (tipo === 61 || tipo === 62 || tipo === 63 || tipo === 65) {
-                        let tiempoPasado = Date.now() - tiemposMina[llave];
-                        carritoPos = Math.min(20, (tiempoPasado / 1000) * 10);
-                    } else {
-                        carritoPos = 0;
-                    }
-
-                    ctx.fillStyle = "#d35400";
-                    ctx.fillRect(x + 10 + carritoPos, y + 15, 15, 10);
-                    ctx.fillStyle = "#000";
-                    ctx.beginPath(); ctx.arc(x + 12 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(x + 23 + carritoPos, y + 27, 3, 0, Math.PI * 2); ctx.fill();
-                }
 
             }
             ctx.globalAlpha = 1.0;
