@@ -2008,9 +2008,9 @@ function valorHambre(receta) {
     return Math.round(20 + ((receta.nivelRequerido - 1) * 80) / 13);
 }
 
-// Elige un platillo al azar entre los que el jugador ya puede fabricar.
+// Elige un platillo al azar entre los que el jugador ya puede fabricar (mismas reglas que los pedidos de los NPC).
 function pedirPlatoAleatorio() {
-    const disponibles = RECETAS_COCINA.filter(receta => estado.nivel >= receta.nivelRequerido && recetaDisponible(receta));
+    const disponibles = RECETAS_COCINA.filter(receta => itemDisponible(receta.id));
     if (disponibles.length === 0) return null;
     const receta = disponibles[Math.floor(Math.random() * disponibles.length)];
     return { tipo: receta.id, producto: receta.nombre, icono: receta.icono };
