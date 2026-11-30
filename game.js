@@ -2260,6 +2260,7 @@ function asegurarPersonaje() {
 
 // Hambre y sed bajan poco a poco. La energía sube mientras al menos una de las dos esté por encima de 50.
 // Solo baja cuando hambre y sed están las dos en 50 o menos: 20 puntos por paso de 30 s, solo con el jugador online.
+const PUNTOS_POR_CICLO_ANIMAL = 20;  // comida y agua que gasta un animal en cada ciclo de producción
 const ENERGIA_BAJA_RAPIDA = 20;  // puntos por paso de 30 s con hambre y sed en 50 o menos (~25 min de 1000 a cero)
 // Se calcula por pasos de 30 segundos desde la última vez, mientras el juego está abierto.
 let ultimaLlamadaNecesidades = null;
@@ -2290,6 +2291,14 @@ function actualizarNecesidades() {
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
+        // Comida y agua de los animales: bajan con el tiempo (una comida de +20 dura un ciclo de producción).
+        animalesEnMapa.forEach(animal => {
+            const definicion = ANIMALES[animal.tipo];
+            if (!definicion) return;
+            const bajada = PUNTOS_POR_CICLO_ANIMAL * PASO_NECESIDADES / definicion.tiempoProduccion;
+            animal.comida = Math.max(0, animal.comida - bajada);
+            animal.agua = Math.max(0, animal.agua - bajada);
+        });
         // Pide comida con hambre en 50 o menos y sigue pidiendo hasta llegar a 100 (saciado).
         // Pide agua con sed en 50 o menos y sigue pidiendo hasta llegar a 100.
         if (estado.hambre >= 100) estado.pideComida = false;
@@ -2774,8 +2783,6 @@ function dibujarAnimalEnMapa(animal, x, y) {
     if (!definicion) return;
 
     if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0 && animal.agua > 0) {
-        animal.comida -= 1;
-        animal.agua -= 1;
         animal.productoListo = true;
     }
 
@@ -3948,8 +3955,6 @@ function manejarAccion(e) {
             if (animalEnCasilla) {
                 const definicion = ANIMALES[animalEnCasilla.tipo];
                 if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animalEnCasilla.comida > 0 && animalEnCasilla.agua > 0) {
-                    animalEnCasilla.comida -= 1;
-                    animalEnCasilla.agua -= 1;
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
