@@ -71,20 +71,10 @@ export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
     if (!cajaEnTierra(caja, terreno)) {
         return { ok: false, motivo: 'No se puede colocar en el agua.' };
     }
-    const bloqueos = lista.filter(otro => otro.id !== ignorarId && seTocan(caja, cajaDe(otro)));
-    if (bloqueos.length) {
-        // DIAGNÓSTICO TEMPORAL: último bloqueo, para mostrarlo en consola al aparecer el aviso.
-        ultimoBloqueo = {
-            candidato: { caja, ancho: objeto.ancho, alto: objeto.alto },
-            bloqueos: bloqueos.map(otro => ({ id: otro.id, tipo: otro.tipo, caja: cajaDe(otro) }))
-        };
-        return { ok: false, motivo: 'Ese lugar está ocupado.' };
-    }
+    const choca = lista.some(otro => otro.id !== ignorarId && seTocan(caja, cajaDe(otro)));
+    if (choca) return { ok: false, motivo: 'Ese lugar está ocupado.' };
     return { ok: true, motivo: '' };
 }
-
-// DIAGNÓSTICO TEMPORAL: se actualiza en cada comprobación fallida por ocupado.
-export let ultimoBloqueo = null;
 
 // Coloca un objeto nuevo en la lista si es válido. Devuelve { ok, motivo, objeto }.
 export function colocarObjeto(lista, datos, terreno) {

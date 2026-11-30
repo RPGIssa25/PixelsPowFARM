@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion, moverObjeto, cajaDe, seTocan, ultimoBloqueo, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
+import { revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -163,8 +163,6 @@ document.querySelectorAll('img.sprite-ui[data-fallback]').forEach(imagen => {
 
 // Notificación del juego: verde si es algo positivo (mensajes que empiezan con ¡), rojo si es una advertencia.
 function notificar(mensaje) {
-    // DIAGNÓSTICO TEMPORAL: muestra en consola qué elementos bloquean un movimiento.
-    if (mensaje.includes('ocupado')) console.warn('[diagnóstico colocación] Bloqueo:', ultimoBloqueo);
     const contenedor = document.getElementById('notificaciones');
     const aviso = document.createElement('div');
     aviso.className = mensaje.startsWith('¡') ? 'notificacion notificacion-positiva' : 'notificacion notificacion-negativa';
@@ -3713,35 +3711,6 @@ function moverLibre(id, px, py) {
     return true;
 }
 
-// DIAGNÓSTICO TEMPORAL: lista qué elementos tocan la caja candidata. No cambia la colocación.
-function registrarBloqueos(origen, candidato, obstaculos, idIgnorado) {
-    const cajaCandidata = cajaDe(candidato);
-    const bloqueos = obstaculos
-        .filter(otro => otro.id !== idIgnorado && seTocan(cajaCandidata, cajaDe(otro)))
-        .map(otro => ({ id: otro.id, caja: cajaDe(otro) }));
-    console.warn(`[diagnóstico ${origen}] Ocupado por ${bloqueos.length} elemento(s):`, {
-        candidato: { id: candidato.id, caja: cajaCandidata },
-        bloqueos
-    });
-    return bloqueos;
-}
-
-// DIAGNÓSTICO TEMPORAL: uso en consola -> window.diagnosticoColocacion()
-window.diagnosticoColocacion = () => {
-    const seleccion = entidadSeleccionadaParaMover();
-    if (!seleccion?.objeto || !posicionCursorLand) {
-        console.warn('Selecciona un objeto con la herramienta mover y mueve el cursor sobre la land.');
-        return null;
-    }
-    const objeto = seleccion.objeto;
-    const dimensiones = dimensionesColision(objeto.tipo);
-    const candidato = { ...objeto, ...dimensiones, x: posicionCursorLand.x, y: posicionCursorLand.y + 32 };
-    const obstaculos = [...parcelas, ...obstaculosParaParcela(objeto.id)];
-    const revision = revisarColocacion(candidato, obstaculos, terrenoLibre(), objeto.id);
-    console.log('Resultado:', revision);
-    return registrarBloqueos('consola', candidato, obstaculos, objeto.id);
-};
-
 // Lista de entidades posicionadas en coordenadas mundiales.
 function elementosDeMundo(offsetX = 0, offsetY = 0) {
     return libres.map(objeto => ({
@@ -4164,10 +4133,6 @@ function manejarAccion(e) {
     const px = mouseX - offsetX;
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
-    // DIAGNÓSTICO TEMPORAL: registra cada clic mientras se mueve un objeto libre.
-    if (objetoMoviendose?.libreId) {
-        console.info('[diagnóstico soltar]', { px: Math.round(px), py: Math.round(py), dentroDelMapa: px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO, boton: e.button, objeto: objetoMoviendose.libreId });
-    }
     if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
@@ -4194,11 +4159,7 @@ function manejarAccion(e) {
 
         if (herramientaSeleccionada === "mover" && objetoMoviendose?.libreId) {
             if (e.button === 0) {
-                // DIAGNÓSTICO TEMPORAL: un clic sobre el propio objeto lo deselecciona sin aviso.
-                if (libreAqui && libreAqui.id === objetoMoviendose.libreId) {
-                    console.info('[diagnóstico soltar] Clic sobre el mismo objeto: se cancela el movimiento sin aviso.');
-                    objetoMoviendose = null;
-                }
+                if (libreAqui && libreAqui.id === objetoMoviendose.libreId) objetoMoviendose = null;
                 else if (moverLibre(objetoMoviendose.libreId, px, py)) objetoMoviendose = null;
             }
             return;
