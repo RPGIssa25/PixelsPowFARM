@@ -599,18 +599,14 @@ function medirHuellaParcela(imagen) {
 
 function dimensionesColision(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
-    // Árboles frutales, normales y tocón: solo colisiona la base inferior.
-    // La copa y el resto del cuerpo son visuales y pueden sobresalir del borde de la land.
-    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 12, alto: 8, offsetX: 0, offsetY: -16 };
     if (sprite?.huella) return dimensionesSprite(sprite);
-    if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 15, offsetX: -5.5, offsetY: -34 };
-    if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
+    // Huella temporal durante la carga; se sustituye al medir el alfa del PNG.
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
 function dimensionesAnimal(tipo) {
     const sprite = SPRITES_ANIMALES[tipo];
     if (sprite?.huella) return dimensionesSprite(sprite);
-    return { ancho: 40, alto: 51, offsetY: -4 };
+    return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
  
 // Los árboles conservan su escala visual y punto de apoyo; la huella de colisión se mide aparte.
@@ -638,6 +634,60 @@ function medirLimitesVisibles(imagen) {
     return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
 }
 
+// Mide el alfa real de cada PNG movible y actualiza la huella de los objetos ya guardados.
+function asignarHuellaMedida(sprite, imagen, limites = null) {
+    const recorte = limites || medirLimitesVisibles(imagen);
+    if (!recorte) return false;
+    sprite.huella = {
+        anchoImagen: imagen.naturalWidth,
+        altoImagen: imagen.naturalHeight,
+        izq: recorte.izq,
+        arr: recorte.arr,
+        der: recorte.der,
+        aba: recorte.aba
+    };
+    return true;
+}
+
+function actualizarHuellaSprite(tipo, categoria = 'libre') {
+    const sprites = categoria === 'animal' ? SPRITES_ANIMALES : SPRITES_POR_TIPO;
+    const sprite = sprites[tipo];
+    if (!sprite) return;
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth) return;
+    try {
+        if (!asignarHuellaMedida(sprite, imagen)) return;
+        const dimensiones = categoria === 'animal' ? dimensionesAnimal(tipo) : dimensionesColision(Number(tipo));
+        const coleccion = categoria === 'animal' ? animalesEnMapa : [...libres, ...industrias];
+        coleccion.forEach(objeto => {
+            if (objeto.tipo === tipo) Object.assign(objeto, dimensiones);
+        });
+    } catch (error) {
+        console.error('No se pudo medir la huella de ' + sprite.src + '.', error);
+    }
+}
+
+function prepararHuellasSpritesGenerales() {
+    const tipos = Object.keys(SPRITES_POR_TIPO).map(Number).filter(tipo =>
+        !TIPOS_ARBOL.includes(tipo) && !TIPOS_MINA.includes(tipo) && tipo !== 54 &&
+        ![55, 56, 57, 91].includes(tipo)
+    );
+    tipos.forEach(tipo => {
+        const imagen = obtenerImagenSprite(SPRITES_POR_TIPO[tipo].src);
+        const actualizar = () => actualizarHuellaSprite(tipo);
+        if (imagen.complete && imagen.naturalWidth) actualizar();
+        else imagen.addEventListener('load', actualizar, { once: true });
+    });
+    Object.keys(SPRITES_ANIMALES).forEach(tipo => {
+        const imagen = obtenerImagenSprite(SPRITES_ANIMALES[tipo].src);
+        const actualizar = () => actualizarHuellaSprite(tipo, 'animal');
+        if (imagen.complete && imagen.naturalWidth) actualizar();
+        else imagen.addEventListener('load', actualizar, { once: true });
+    });
+}
+
+prepararHuellasSpritesGenerales();
+
 // Las nuevas estaciones se ajustan a la silueta alfa real de sus PNG.
 // La misma huella se reutiliza al colocar, seleccionar y mover cada objeto.
 function actualizarHuellaIndustria(tipo) {
@@ -645,16 +695,7 @@ function actualizarHuellaIndustria(tipo) {
     const imagen = obtenerImagenSprite(sprite.src);
     if (!imagen.complete || !imagen.naturalWidth) return;
     try {
-        const recorte = medirLimitesVisibles(imagen);
-        if (!recorte) return;
-        sprite.huella = {
-            anchoImagen: imagen.naturalWidth,
-            altoImagen: imagen.naturalHeight,
-            izq: recorte.izq,
-            arr: recorte.arr,
-            der: recorte.der,
-            aba: recorte.aba
-        };
+        if (!asignarHuellaMedida(sprite, imagen)) return;
         const dimensiones = dimensionesColision(tipo);
         libres.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
         industrias.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
@@ -776,13 +817,31 @@ function actualizarHuellasFamiliaArbol(familia, tipos) {
             // La huella conserva las dimensiones originales del PNG y su bbox alfa real,
             // tal como exige README.md. Cada variante se ajusta proporcionalmente a la misma caja.
             sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
+            const inicioBase = Math.floor(recorte.arr + recorte.alto * 0.82);
+            const lienzoBase = document.createElement('canvas');
+            lienzoBase.width = imagen.naturalWidth;
+            lienzoBase.height = imagen.naturalHeight;
+            const contextoBase = lienzoBase.getContext('2d', { willReadFrequently: true });
+            if (!contextoBase) return;
+            contextoBase.drawImage(imagen, 0, 0);
+            const datosBase = contextoBase.getImageData(0, inicioBase, lienzoBase.width, recorte.aba - inicioBase).data;
+            let izqBase = lienzoBase.width, derBase = -1, abaBase = -1;
+            for (let py = 0; py < recorte.aba - inicioBase; py++) {
+                for (let px = 0; px < lienzoBase.width; px++) {
+                    if (datosBase[(py * lienzoBase.width + px) * 4 + 3] === 0) continue;
+                    if (px < izqBase) izqBase = px;
+                    if (px > derBase) derBase = px;
+                    if (py + inicioBase > abaBase) abaBase = py + inicioBase;
+                }
+            }
+            if (derBase < izqBase || abaBase < inicioBase) return;
             sprite.huella = {
                 anchoImagen: imagen.naturalWidth,
                 altoImagen: imagen.naturalHeight,
-                izq: recorte.izq,
-                arr: recorte.arr,
-                der: recorte.der,
-                aba: recorte.aba
+                izq: izqBase,
+                arr: inicioBase,
+                der: derBase + 1,
+                aba: abaBase + 1
             };
             libres.forEach(objeto => {
                 if (objeto.tipo === tipo) Object.assign(objeto, dimensionesColision(tipo));
@@ -827,7 +886,25 @@ function actualizarHuellaTocon() {
         sprite.recorte = recorte;
         sprite.escalaTocon = escala;
         sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
-        sprite.huella = { anchoImagen: imagen.naturalWidth, altoImagen: imagen.naturalHeight, izq: recorte.izq, arr: recorte.arr, der: recorte.der, aba: recorte.aba };
+        const inicioBase = Math.floor(recorte.arr + recorte.alto * 0.55);
+        const lienzoBase = document.createElement('canvas');
+        lienzoBase.width = imagen.naturalWidth;
+        lienzoBase.height = imagen.naturalHeight;
+        const contextoBase = lienzoBase.getContext('2d', { willReadFrequently: true });
+        if (!contextoBase) return;
+        contextoBase.drawImage(imagen, 0, 0);
+        const datosBase = contextoBase.getImageData(0, inicioBase, lienzoBase.width, recorte.aba - inicioBase).data;
+        let izqBase = lienzoBase.width, derBase = -1, abaBase = -1;
+        for (let py = 0; py < recorte.aba - inicioBase; py++) {
+            for (let px = 0; px < lienzoBase.width; px++) {
+                if (datosBase[(py * lienzoBase.width + px) * 4 + 3] === 0) continue;
+                if (px < izqBase) izqBase = px;
+                if (px > derBase) derBase = px;
+                if (py + inicioBase > abaBase) abaBase = py + inicioBase;
+            }
+        }
+        if (derBase < izqBase || abaBase < inicioBase) return;
+        sprite.huella = { anchoImagen: imagen.naturalWidth, altoImagen: imagen.naturalHeight, izq: izqBase, arr: inicioBase, der: derBase + 1, aba: abaBase + 1 };
         libres.forEach(objeto => { if (objeto.tipo === 3) Object.assign(objeto, dimensionesColision(3)); });
     } catch (error) {
         console.error('No se pudo medir la transparencia de arbol_tocon.png.', error);
