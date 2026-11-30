@@ -63,7 +63,9 @@ function cajaEnTierra(caja, terreno) {
 // Devuelve { ok, motivo }.
 export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
     const caja = cajaDe(objeto);
-    if (caja.izq < 0 || caja.arr < 0 || caja.der > terreno.ancho || caja.aba > terreno.alto) {
+    const minX = terreno.minX ?? 0;
+    const minY = terreno.minY ?? 0;
+    if (caja.izq < minX || caja.arr < minY || caja.der > minX + terreno.ancho || caja.aba > minY + terreno.alto) {
         return { ok: false, motivo: 'Fuera de la land.' };
     }
     if (!cajaEnTierra(caja, terreno)) {

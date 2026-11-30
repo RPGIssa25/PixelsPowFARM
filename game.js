@@ -414,8 +414,18 @@ const comidaPorAnimal = {
     vaca: 'comidaVaca'
 };
 
-const MAPA_ANCHO = 1280;
-const MAPA_ALTO = 768;
+// Área del mundo: incluye el anillo de expansiones alrededor de la land inicial (puede tener coordenadas negativas).
+const MAPA_ORIGEN_X = -96;
+const MAPA_ORIGEN_Y = -288;
+const MAPA_ANCHO = 1824;
+const MAPA_ALTO = 1344;
+// Desplazamiento de dibujo: convierte coordenadas del mundo a píxeles de la pantalla.
+function desplazamientoMapa() {
+    return {
+        x: Math.round((anchoVista - MAPA_ANCHO) / 2) - MAPA_ORIGEN_X,
+        y: Math.round((altoVista - MAPA_ALTO) / 2) + 30 - MAPA_ORIGEN_Y
+    };
+}
 const FILAS_LEGADAS = 12;
 const COLUMNAS_LEGADAS = 20;
 
@@ -706,18 +716,21 @@ function dibujarArbolCanvas(sprite, x, y) {
 
 const ZONA_INICIAL = { x: 384, y: 192, ancho: 384, alto: 384 };
 
+// Cada expansión es una copia de la land (384 × 384) separada 96 px de la anterior; un puente la une.
+// El orden rodea la land inicial: derecha, debajo de la 1, debajo de la inicial, izquierda de la 3, etc.
+const GAP_LAND = 96;
 const zonasExpansion = [
-    { x: 768, y: 192, ancho: 192, alto: 192 },
-    { x: 960, y: 192, ancho: 192, alto: 192 },
-    { x: 960, y: 384, ancho: 192, alto: 192 },
-    { x: 768, y: 384, ancho: 192, alto: 192 },
-    { x: 768, y: 0, ancho: 192, alto: 192 },
-    { x: 960, y: 0, ancho: 192, alto: 192 },
-    { x: 768, y: 576, ancho: 192, alto: 192 },
-    { x: 960, y: 576, ancho: 192, alto: 192 },
-    { x: 192, y: 192, ancho: 192, alto: 192 },
-    { x: 192, y: 384, ancho: 192, alto: 192 }
-];
+    { x: 864, y: 192 },   // 1: derecha de la inicial
+    { x: 864, y: 672 },   // 2: debajo de la 1
+    { x: 384, y: 672 },   // 3: debajo de la inicial
+    { x: -96, y: 672 },   // 4: izquierda de la 3
+    { x: -96, y: 192 },   // 5: izquierda de la inicial
+    { x: -96, y: -288 },  // 6: arriba a la izquierda
+    { x: 384, y: -288 },  // 7: arriba de la inicial
+    { x: 864, y: -288 },  // 8: arriba a la derecha
+    { x: 1344, y: 192 },  // 9: derecha de la 1
+    { x: 1344, y: 672 }   // 10: debajo de la 9
+].map(p => ({ ...p, ancho: 384, alto: 384 }));
 
 function crearObjetoMundo(tipo, id, x, y) {
     return { id, tipo, x, y, ...dimensionesColision(tipo) };
@@ -1776,10 +1789,7 @@ function topeDeSprite(y, tipo) {
 
 // Muestra el tiempo de todo lo que está esperando: árboles, minas, panales, animales y estaciones.
 function dibujarTemporizadores() {
-    const anchoMapa = MAPA_ANCHO;
-    const altoMapa = MAPA_ALTO;
-    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
-    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
     const ahora = Date.now();
     ctx.globalAlpha = 1;
 
@@ -2607,14 +2617,14 @@ function landTemporadaLista(ruta) {
     return imagen.complete && imagen.naturalWidth > 0;
 }
 
-function dibujarLand(ruta, offsetX, offsetY) {
+// Dibuja el PNG de la land dentro de una zona (la inicial o una expansión).
+function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
     const imagen = obtenerImagenSprite(ruta);
     const { x, y, w, h } = RECORTE_LAND;
-    const area = ZONA_INICIAL.ancho;
-    const escalaX = area / w;
-    const escalaY = area / h;
-    const origenX = offsetX + ZONA_INICIAL.x;
-    const origenY = offsetY + ZONA_INICIAL.y;
+    const escalaX = zona.ancho / w;
+    const escalaY = zona.alto / h;
+    const origenX = offsetX + zona.x;
+    const origenY = offsetY + zona.y;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -2628,40 +2638,41 @@ function dibujarLand(ruta, offsetX, offsetY) {
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
-// Textura de pasto para expansiones: se toma el centro liso de la land de la temporada, a la misma escala que la land inicial.
-const TEXTURAS_CESPED = {};
-function texturaCesped(ruta) {
-    if (TEXTURAS_CESPED[ruta]) return TEXTURAS_CESPED[ruta];
-    const imagen = obtenerImagenSprite(ruta);
-    const escala = ZONA_INICIAL.ancho / RECORTE_LAND.w;
-    const lado = Math.round(360 * escala);
-    const muestra = document.createElement('canvas');
-    muestra.width = lado;
-    muestra.height = lado;
-    muestra.getContext('2d').drawImage(imagen, 330, 330, 360, 360, 0, 0, lado, lado);
-    TEXTURAS_CESPED[ruta] = ctx.createPattern(muestra, 'repeat');
-    return TEXTURAS_CESPED[ruta];
+// Puente de tablas sobre el agua entre dos lands vecinas (horizontal o vertical).
+function dibujarPuente(x, y, ancho, alto) {
+    const grosorRiel = 6;
+    ctx.fillStyle = '#8d6e4a';
+    ctx.fillRect(x, y, ancho, alto);
+    ctx.fillStyle = '#6d5234';
+    if (ancho > alto) {
+        for (let px = x + 12; px < x + ancho; px += 14) ctx.fillRect(px, y, 2, alto);
+    } else {
+        for (let py = y + 12; py < y + alto; py += 14) ctx.fillRect(x, py, ancho, 2);
+    }
+    ctx.fillStyle = '#5a4128';
+    if (ancho > alto) {
+        ctx.fillRect(x, y, ancho, grosorRiel);
+        ctx.fillRect(x, y + alto - grosorRiel, ancho, grosorRiel);
+    } else {
+        ctx.fillRect(x, y, grosorRiel, alto);
+        ctx.fillRect(x + ancho - grosorRiel, y, grosorRiel, alto);
+    }
 }
 
-// Borde de tierra en los lados de la expansión que quedan al aire; los lados que tocan otra zona no tienen borde.
-const COLOR_TIERRA_BORDE = '#6b4a33';
-const COLOR_CONTORNO_CESPED = '#3f6b2a';
-function dibujarBordeExpansion(zona, zonas, offsetX, offsetY) {
-    const x = offsetX + zona.x;
-    const y = offsetY + zona.y;
-    const ancho = zona.ancho;
-    const alto = zona.alto;
-    const tieneVecino = (px, py) => zonas.some(otra => otra !== zona && px >= otra.x && px < otra.x + otra.ancho && py >= otra.y && py < otra.y + otra.alto);
-    const grosorTierra = 8;
-    const grosorContorno = 4;
-    if (!tieneVecino(zona.x + ancho / 2, zona.y + alto + 1)) {
-        ctx.fillStyle = COLOR_TIERRA_BORDE;
-        ctx.fillRect(x, y + alto - grosorTierra, ancho, grosorTierra);
-    }
-    ctx.fillStyle = COLOR_CONTORNO_CESPED;
-    if (!tieneVecino(zona.x + ancho / 2, zona.y - 1)) ctx.fillRect(x, y, ancho, grosorContorno);
-    if (!tieneVecino(zona.x - 1, zona.y + alto / 2)) ctx.fillRect(x, y, grosorContorno, alto);
-    if (!tieneVecino(zona.x + ancho + 1, zona.y + alto / 2)) ctx.fillRect(x + ancho - grosorContorno, y, grosorContorno, alto);
+// Une con puentes cada par de lands que quedan una al lado de la otra.
+function dibujarPuentes(zonas, offsetX, offsetY) {
+    zonas.forEach(a => zonas.forEach(b => {
+        if (a === b) return;
+        const mismoY = a.y === b.y;
+        const mismoX = a.x === b.x;
+        if (mismoY && b.x === a.x + a.ancho + GAP_LAND) {
+            const centroY = a.y + a.alto / 2;
+            dibujarPuente(offsetX + a.x + a.ancho, offsetY + centroY - 28, GAP_LAND, 56);
+        } else if (mismoX && b.y === a.y + a.alto + GAP_LAND) {
+            const centroX = a.x + a.ancho / 2;
+            dibujarPuente(offsetX + centroX - 28, offsetY + a.y + a.alto, 56, GAP_LAND);
+        }
+    }));
 }
 
 function dibujar() {
@@ -2671,10 +2682,7 @@ function dibujar() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     aplicarTransformacion();
 
-    const anchoMapa = MAPA_ANCHO;
-    const altoMapa = MAPA_ALTO;
-    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
-    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
     const temporadaDeVista = temporadaVistaPrevia || temporadaActual();
     const coloresCesped = temporadaDeVista.cesped;
     if (objetoMoviendose && posicionCursorCliente) {
@@ -2682,18 +2690,17 @@ function dibujar() {
         posicionCursorLand = { x: cursor.x - offsetX, y: cursor.y - offsetY };
     }
 
-    // Cada región desbloqueada se pinta como una superficie continua, sin divisiones ni casillas.
+    // Cada land desbloqueada usa el mismo PNG de la temporada; los puentes unen las lands vecinas.
+    const zonasTierra = zonasDeTierra();
     const rutaLand = LAND_POR_TEMPORADA[temporadaDeVista.nombre];
     const usarLand = rutaLand && landTemporadaLista(rutaLand);
-    // Las expansiones usan la misma textura de pasto de la land de la temporada y el mismo borde de tierra.
-    const zonasTierra = zonasDeTierra();
-    const textura = usarLand ? texturaCesped(rutaLand) : null;
-    zonasTierra.filter(zona => !usarLand || zona !== ZONA_INICIAL).forEach(zona => {
-        ctx.fillStyle = textura || coloresCesped[0];
-        ctx.fillRect(offsetX + zona.x, offsetY + zona.y, zona.ancho, zona.alto);
-        if (usarLand) dibujarBordeExpansion(zona, zonasTierra, offsetX, offsetY);
-    });
-    if (usarLand) dibujarLand(rutaLand, offsetX, offsetY);
+    if (usarLand) {
+        zonasTierra.forEach(zona => dibujarLand(rutaLand, offsetX, offsetY, zona));
+    } else {
+        ctx.fillStyle = coloresCesped[0];
+        zonasTierra.forEach(zona => ctx.fillRect(offsetX + zona.x, offsetY + zona.y, zona.ancho, zona.alto));
+    }
+    dibujarPuentes(zonasTierra, offsetX, offsetY);
     dibujarParcelas(offsetX, offsetY);
 
     for (const el of elementosDeMundo()) {
@@ -2836,7 +2843,7 @@ function calcularProgreso(llave, tipo) {
 // ---- Parcelas libres ----
 // Las regiones desbloqueadas son rectángulos continuos; los huecos entre ellas son agua.
 function terrenoLibre() {
-    return { ancho: MAPA_ANCHO, alto: MAPA_ALTO, zonas: zonasDeTierra() };
+    return { ancho: MAPA_ANCHO, alto: MAPA_ALTO, minX: MAPA_ORIGEN_X, minY: MAPA_ORIGEN_Y, zonas: zonasDeTierra() };
 }
 
 // Todos los objetos del mundo ocupan su huella real, sin reservas por celdas vacías.
@@ -3398,15 +3405,12 @@ function textoBeneficio(id) {
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
-    const anchoMapa = MAPA_ANCHO;
-    const altoMapa = MAPA_ALTO;
-    const offsetX = Math.round((anchoVista - anchoMapa) / 2);
-    const offsetY = Math.round((altoVista - altoMapa) / 2) + 30;
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
 
     const px = mouseX - offsetX;
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
-    if (px >= 0 && px <= MAPA_ANCHO && py >= 0 && py <= MAPA_ALTO) {
+    if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
@@ -3752,8 +3756,7 @@ function encuadrarGranja() {
         altoVista * 0.7 / altoZona
     ));
 
-    const origenX = (anchoVista - MAPA_ANCHO) / 2;
-    const origenY = (altoVista - MAPA_ALTO) / 2 + 30;
+    const { x: origenX, y: origenY } = desplazamientoMapa();
     const centroX = origenX + izquierda + anchoZona / 2;
     const centroY = origenY + arriba + altoZona / 2;
     camara.x = anchoVista / 2 - centroX * camara.zoom;
