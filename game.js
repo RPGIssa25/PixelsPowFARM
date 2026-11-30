@@ -1540,7 +1540,10 @@ function abrirModalFab(tipo, fila, col, llave = `${fila}-${col}`) {
 
 function renderizarEstacion() {
     if (!fabricacionSeleccionada) return;
-    const { tipo, receta: idReceta } = fabricacionSeleccionada;
+    const { tipo, llave, receta: idReceta } = fabricacionSeleccionada;
+    const botonEncender = document.getElementById('btn-encender-fab');
+    botonEncender.style.display = tipo === 'parrilla' && !parrillaEncendida(llave) ? 'inline-block' : 'none';
+    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo] + (tipo === 'parrilla' ? (parrillaEncendida(llave) ? ' 🔥 encendida' : ' 🧊 apagada') : '');
     const contenedor = document.getElementById('modal-fab-recipe');
     contenedor.replaceChildren();
     contenedor.style.maxHeight = '50vh';
@@ -1609,6 +1612,25 @@ function parrillaEncendida(llave) {
     return (combustibleEstaciones[llave] ?? 0) > Date.now();
 }
 
+// Enciende la parrilla (consume 1 Carbón). Cocinar después es una acción aparte.
+function encenderParrilla() {
+    if (!fabricacionSeleccionada || fabricacionSeleccionada.tipo !== 'parrilla') return;
+    const { llave } = fabricacionSeleccionada;
+    if (parrillaEncendida(llave)) {
+        notificar('La parrilla ya está encendida.');
+        return;
+    }
+    if (estado.carbon < 1) {
+        notificar('Necesitas 1 Carbón para encender la parrilla.');
+        return;
+    }
+    estado.carbon -= 1;
+    combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE * (1 + sumaEfectoNFT('combustible'));
+    notificar('¡Encendiste la parrilla por 30 minutos!');
+    actualizarUI();
+    renderizarEstacion();
+}
+
 function fabricar() {
     if (!fabricacionSeleccionada) return;
     const { tipo, llave, receta: idReceta } = fabricacionSeleccionada;
@@ -1637,13 +1659,8 @@ function fabricar() {
     }
 
     if (tipo === 'parrilla' && !parrillaEncendida(llave)) {
-        if (estado.carbon < 1) {
-            notificar('La parrilla está apagada. Necesitas 1 Carbón para encenderla.');
-            return;
-        }
-        estado.carbon -= 1;
-        combustibleEstaciones[llave] = Date.now() + DURACION_COMBUSTIBLE * (1 + sumaEfectoNFT('combustible'));
-        notificar('¡Encendiste la parrilla por 30 minutos!');
+        notificar('La parrilla está apagada. Primero enciéndela con el botón Encender (1 Carbón).');
+        return;
     }
 
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
@@ -1683,6 +1700,7 @@ function recogerDesdeFab() {
     recogerProducto(llaveEstacion());
 }
 window.recogerDesdeFab = recogerDesdeFab;
+window.encenderParrilla = encenderParrilla;
 
 // Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
 function registrarRecetaCocinada(idReceta) {
