@@ -1016,27 +1016,36 @@ const ESTACION_DE_INGREDIENTE = { pan: 'hornos', masa: 'hornos', mantequilla: 'l
 // Cuántos NPC pueden estar pidiendo al mismo tiempo.
 const PEDIDOS_SIMULTANEOS = 4;
 
+// Expansión mínima para desbloquear cada industria usada por las recetas de fabricación.
+// Las estaciones iniciales no necesitan expansión.
+const EXPANSION_POR_ESTACION = {
+    lecheria: 1,
+    prensa: 2,
+    conserva: 3,
+    licuadora: 5
+};
+
 // Expansión que hay que completar para que un producto pueda salir de la granja (árbol frutal o mina).
 // Los cultivos, animales, madera, trigo y lo que se fabrica con eso siempre están disponibles.
 const EXPANSION_PARA_PRODUCTO = {
     manzana: 2,
-    banano: 5,
-    arandano: 6,
-    coco: 8,
-    aceituna: 10,
-    aceiteOliva: 10,
+    banano: 3,
+    arandano: 5,
+    coco: 6,
+    aceituna: 8,
+    aceiteOliva: 8,
     avena: 10,
     cafe: 10,
     mango: 10,
-    miel: 7,
+    miel: 4,
     metal: 1,
     ingoteMetal: 1,
-    hierro: 4,
-    ingoteHierro: 4,
-    cobre: 6,
-    ingoteCobre: 6,
-    oro: 9,
-    ingoteOro: 9
+    hierro: 3,
+    ingoteHierro: 3,
+    cobre: 5,
+    ingoteCobre: 5,
+    oro: 8,
+    ingoteOro: 8
 };
 
 function productoDisponible(id) {
@@ -1055,16 +1064,22 @@ function recetaDisponible(receta) {
 // Un pedido solo es válido si el jugador ya puede producir lo que pide.
 // Todas las recetas que fabrican algo: estaciones y platillos.
 function recetasDeFabricacion() {
-    return [...Object.values(RECETAS_ESTACION).flat(), ...RECETAS_COCINA];
+    return [
+        ...Object.entries(RECETAS_ESTACION).flatMap(([estacion, recetas]) =>
+            recetas.map(receta => ({ ...receta, estacion }))
+        ),
+        ...RECETAS_COCINA.map(receta => ({ ...receta, estacion: receta.estacion ?? 'parrilla' }))
+    ];
 }
 
-// Expansión mínima para conseguir los ingredientes crudos de un producto (recorre sus recetas).
-// No depende de tener la estación: el pedido empuja al jugador a construirla.
+// Expansión necesaria para conseguir un producto, incluyendo su industria y toda la cadena de ingredientes.
+// No exige poseer ni haber colocado la industria: el pedido puede impulsar al jugador a desbloquearla y comprarla.
 function expansionNecesariaPara(id, profundidad = 0) {
     if (profundidad > 8) return Infinity;
     let requerida = EXPANSION_PARA_PRODUCTO[id] ?? 0;
     const receta = recetasDeFabricacion().find(r => (r.salida ? Object.prototype.hasOwnProperty.call(r.salida, id) : r.id === id));
     if (receta) {
+        requerida = Math.max(requerida, EXPANSION_POR_ESTACION[receta.estacion] ?? 0);
         Object.keys(receta.ingredientes).forEach(ingrediente => {
             requerida = Math.max(requerida, expansionNecesariaPara(ingrediente, profundidad + 1));
         });
