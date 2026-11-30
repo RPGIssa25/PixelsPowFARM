@@ -1180,7 +1180,7 @@ const CATEGORIA_PEDIDO = {
     harina: 'molino',
     tablas: 'carpinteria',
     carbon: 'fundicion', ingoteMetal: 'fundicion', ingoteHierro: 'fundicion', ingoteCobre: 'fundicion', ingoteOro: 'fundicion',
-    aceiteMaiz: 'prensa', aceiteOliva: 'prensa', aderezo: 'prensa'
+    aceiteMaiz: 'prensa', aceiteOliva: 'prensa', aderezo: 'prensa', salsa: 'prensa'
 };
 const CATEGORIA_COCINA = 'cocina';
 const TAMANO_TANDA_PEDIDOS = 4;
@@ -1202,17 +1202,30 @@ function categoriasDesbloqueadas() {
     return [...categorias];
 }
 
-// Tanda de 4 pedidos: cada NPC de la tanda pide una categoría distinta. Al agotarse se arma otra tanda.
+// Asigna una categoría por NPC y evita repetirla entre pedidos activos mientras haya alternativas.
 function siguienteCategoriaDeTanda() {
-    if (colaCategoriasPedido.length === 0) {
-        const mezcladas = categoriasDesbloqueadas();
+    const disponibles = categoriasDesbloqueadas();
+    if (disponibles.length === 0) return null;
+
+    const categoriasActivas = new Set(pedidosActivos
+        .map(pedido => pedido.categoria ?? categoriaDeItemPedido(pedido.items?.[0]?.tipo))
+        .filter(Boolean));
+    const candidatas = disponibles.filter(categoria => !categoriasActivas.has(categoria));
+
+    colaCategoriasPedido = colaCategoriasPedido.filter(categoria => disponibles.includes(categoria));
+    let indice = colaCategoriasPedido.findIndex(categoria => !categoriasActivas.has(categoria));
+
+    if (indice < 0) {
+        const mezcladas = candidatas.length > 0 ? candidatas : disponibles;
         for (let i = mezcladas.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [mezcladas[i], mezcladas[j]] = [mezcladas[j], mezcladas[i]];
         }
         colaCategoriasPedido = mezcladas.slice(0, TAMANO_TANDA_PEDIDOS);
+        indice = 0;
     }
-    return colaCategoriasPedido.shift() ?? null;
+
+    return colaCategoriasPedido.splice(indice, 1)[0] ?? null;
 }
 
 // Crea un ítem del pedido de la categoría indicada (o de cualquiera si no hay), sin repetir los que ya están en el pedido.
@@ -1231,24 +1244,15 @@ function generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria 
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad: item.cantidad + extraCantidad, recompensa: Math.round(item.recompensa * multiplicador) };
     };
     const hacerBasico = (fuente = basicosDisponibles) => {
-        const alternativas = fuente.filter(opcion => !basicosRecientes.includes(opcion.id));
-        const item = elegir(alternativas.length > 0 ? alternativas : fuente);
-        basicosRecientes.push(item.id);
-        if (basicosRecientes.length > 3) basicosRecientes.shift();
+        const item = elegir(fuente);
         const cantidad = item.cantidad + extraCantidad;
         return { tipo: item.id, producto: item.nombre, icono: item.icono, cantidad, recompensa: Math.round(item.recompensa * multiplicador * (cantidad / item.cantidad)) };
     };
     const hacerPlato = (fuente = platosDisponibles) => {
-        // Pide platillos de los niveles cercanos al del jugador y evita repetir los recientes o los que ya están pidiendo.
+        // Prioriza platillos de niveles cercanos, permitiendo que varios NPCs pidan el mismo producto.
         const recientes = fuente.filter(receta => receta.nivelRequerido >= estado.nivel - 3);
         const lista = recientes.length > 0 ? recientes : fuente;
-        const pedidosVigentes = new Set(pedidosActivos.flatMap(p => p.items.map(i => i.tipo)));
-        const sinRepetir = lista.filter(r => !pedidosVigentes.has(r.id) && !platillosRecientes.includes(r.id));
-        const sinActivos = lista.filter(r => !pedidosVigentes.has(r.id));
-        const opciones = sinRepetir.length > 0 ? sinRepetir : (sinActivos.length > 0 ? sinActivos : lista);
-        const receta = elegir(opciones);
-        platillosRecientes.push(receta.id);
-        if (platillosRecientes.length > 6) platillosRecientes.shift();
+        const receta = elegir(lista);
         const cantidad = cantidadPedidoPlato(receta) + extraCantidad;
         return { tipo: receta.id, producto: receta.nombre, icono: receta.icono, cantidad, recompensa: Math.round(receta.precio * 1.3 * cantidad * multiplicador) };
     };
@@ -1278,10 +1282,11 @@ function generarPedido() {
     if (entregados >= 5 && Math.random() < 0.35) numeroItems = 2;
     if (entregados >= 15 && Math.random() < 0.3) numeroItems = 3;
 
+    const categoria = siguienteCategoriaDeTanda();
     const tiposUsados = new Set();
     const items = [];
     for (let i = 0; i < numeroItems; i++) {
-        const item = generarItemPedido(multiplicador, extraCantidad, tiposUsados, siguienteCategoriaDeTanda());
+        const item = generarItemPedido(multiplicador, extraCantidad, tiposUsados, categoria);
         if (!item) break;
         tiposUsados.add(item.tipo);
         items.push(item);
@@ -1295,6 +1300,7 @@ function generarPedido() {
         id: Date.now() + contadorPedidos++,
         nombre: nombreAleatorio,
         cara: SPRITES_NPC[nombreAleatorio].fallback,
+        categoria,
         items,
         recompensa: items.reduce((total, item) => total + item.recompensa, 0)
     };
@@ -1359,7 +1365,8 @@ function guardarProgresoLocal() {
             misionesProgreso,
             personajePedido,
             expansionActual,
-            pedidosActivos
+            pedidosActivos,
+            colaCategoriasPedido
         }));
     } catch (error) {
         almacenamientoLocalDisponible = false;
@@ -1519,14 +1526,24 @@ function cargarProgresoLocal() {
             ...PEDIDOS_ESPECIALES.map(pedido => pedido.id),
             ...RECETAS_COCINA.map(receta => receta.id)
         ]);
+        const categoriasValidas = new Set([...Object.values(CATEGORIA_PEDIDO), CATEGORIA_COCINA]);
         pedidosActivos = progreso.pedidosActivos.filter(pedido =>
             pedido && typeof pedido === 'object' &&
             Array.isArray(pedido.items) && pedido.items.length > 0 &&
             pedido.items.every(item => tiposPedido.has(item.tipo) && Number.isFinite(item.cantidad)) &&
             Number.isFinite(pedido.id) && typeof pedido.nombre === 'string' && typeof pedido.cara === 'string' &&
             Number.isFinite(pedido.recompensa)
-        );
+        ).map(pedido => ({
+            ...pedido,
+            categoria: categoriasValidas.has(pedido.categoria)
+                ? pedido.categoria
+                : categoriaDeItemPedido(pedido.items[0].tipo)
+        }));
     }
+    const categoriasGuardadas = new Set([...Object.values(CATEGORIA_PEDIDO), CATEGORIA_COCINA]);
+    colaCategoriasPedido = Array.isArray(progreso.colaCategoriasPedido)
+        ? progreso.colaCategoriasPedido.filter(categoria => categoriasGuardadas.has(categoria))
+        : [];
 
     return true;
 }
