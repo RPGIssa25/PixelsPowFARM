@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion, moverObjeto, cajaDe, seTocan, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
+import { revisarColocacion, moverObjeto, cajaDe, seTocan, ultimoBloqueo, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -163,6 +163,8 @@ document.querySelectorAll('img.sprite-ui[data-fallback]').forEach(imagen => {
 
 // Notificación del juego: verde si es algo positivo (mensajes que empiezan con ¡), rojo si es una advertencia.
 function notificar(mensaje) {
+    // DIAGNÓSTICO TEMPORAL: muestra en consola qué elementos bloquean un movimiento.
+    if (mensaje.includes('ocupado')) console.warn('[diagnóstico colocación] Bloqueo:', ultimoBloqueo);
     const contenedor = document.getElementById('notificaciones');
     const aviso = document.createElement('div');
     aviso.className = mensaje.startsWith('¡') ? 'notificacion notificacion-positiva' : 'notificacion notificacion-negativa';
@@ -3703,11 +3705,7 @@ function moverLibre(id, px, py) {
         terrenoLibre(),
         id
     );
-    if (!revision.ok) {
-        if (revision.motivo.includes('ocupado')) registrarBloqueos('moverLibre', candidato, obstaculos, id);
-        notificar(revision.motivo);
-        return false;
-    }
+    if (!revision.ok) { notificar(revision.motivo); return false; }
 
     objeto.x = candidato.x;
     objeto.y = candidato.y;
