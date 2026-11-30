@@ -976,6 +976,23 @@ async function intentarExpandirGranja() {
     notificar(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
 }
 
+// Posición fija dentro de la land: el molino en el centro y el personaje a su derecha.
+// Se aplica en cada carga, así también corrige partidas guardadas. Si la casilla está ocupada, no se mueve.
+const POSICION_FIJA = { 54: [5, 8], 90: [5, 9] };
+
+function fijarMolinoYPersonaje() {
+    Object.entries(POSICION_FIJA).forEach(([tipo, [filaFija, colFija]]) => {
+        const numero = Number(tipo);
+        if (mapa[filaFija][colFija] !== numero && mapa[filaFija][colFija] !== 0) return;
+        for (let f = 0; f < FILAS; f++) {
+            for (let c = 0; c < COLUMNAS; c++) {
+                if (mapa[f][c] === numero && !(f === filaFija && c === colFija)) mapa[f][c] = 0;
+            }
+        }
+        mapa[filaFija][colFija] = numero;
+    });
+}
+
 sincronizarTerrenoExpandido();
 asegurarPersonaje();
 fijarMolinoYPersonaje();
@@ -1582,23 +1599,6 @@ function pedirPlatoAleatorio() {
 }
 
 // Pone al personaje en la zona de inicio si todavía no está en el mapa (por ejemplo, en partidas viejas).
-// Posición fija dentro de la land: el molino en el centro y el personaje a su derecha.
-// Se aplica en cada carga, así también corrige partidas guardadas. Si la casilla está ocupada, no se mueve.
-const POSICION_FIJA = { 54: [5, 8], 90: [5, 9] };
-
-function fijarMolinoYPersonaje() {
-    Object.entries(POSICION_FIJA).forEach(([tipo, [filaFija, colFija]]) => {
-        const numero = Number(tipo);
-        if (mapa[filaFija][colFija] !== numero && mapa[filaFija][colFija] !== 0) return;
-        for (let f = 0; f < FILAS; f++) {
-            for (let c = 0; c < COLUMNAS; c++) {
-                if (mapa[f][c] === numero && !(f === filaFija && c === colFija)) mapa[f][c] = 0;
-            }
-        }
-        mapa[filaFija][colFija] = numero;
-    });
-}
-
 function asegurarPersonaje() {
     if (mapa.some(fila => fila.includes(90))) return;
     for (let fila = zonaInicioFila; fila < zonaInicioFila + 6; fila++) {

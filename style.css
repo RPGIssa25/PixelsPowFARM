@@ -844,3 +844,32 @@
 /* NPC de la barra izquierda centrados en su tarjeta */
 .npc-card > img.sprite-ui { display: block; margin: auto; }
 .npc-card > .sprite-ui-fallback { display: flex; align-items: center; justify-content: center; }
+
+/* Pantalla de carga: se muestra hasta que se cargan los PNG del juego */
+#pantalla-carga {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #1d2b38;
+    color: #f1c40f;
+    font-family: Arial, sans-serif;
+    transition: opacity 0.4s;
+}
+#pantalla-carga.oculta { opacity: 0; pointer-events: none; }
+#pantalla-carga h1 { margin: 0; font-size: 26px; }
+#carga-barra-fondo {
+    width: 320px;
+    max-width: 80vw;
+    height: 14px;
+    background: #000;
+    border: 2px solid #f1c40f;
+    border-radius: 8px;
+    overflow: hidden;
+}
+#carga-barra { width: 0%; height: 100%; background: #2ecc71; transition: width 0.15s; }
+#carga-texto { margin: 0; font-size: 14px; color: #fff; }
