@@ -25,3 +25,12 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - Todas se dibujan con una caja visual común de 128 px de alto y la misma proporción, para que el cambio de estado no altere su tamaño.
 - La colisión se calcula desde los píxeles visibles del PNG vacío y se comparte con el estado lleno de esa misma mina. La huella se actualiza al cargar el PNG y se reutiliza al colocar, mover y seleccionar.
 - No se debe animar desplazando la imagen completa de la mina. Para mover el carrito de forma independiente sin deformar la estructura, se necesita una capa PNG del carrito con transparencia o una secuencia de fotogramas del carrito.
+
+
+## Nuevas industrias PNG
+
+- La lechería, la prensa, la licuadora y el pozo usan los archivos de `assets/industrias/`.
+- Sus huellas de colisión se calculan al cargar cada PNG usando únicamente los píxeles visibles con alfa mayor que cero. La escala y el punto de apoyo se convierten mediante `dimensionesDesdeSprite`.
+- La huella medida se aplica a los objetos libres y a las industrias ya guardadas, y se comparte al colocar, seleccionar y mover.
+- El pozo conserva el tipo libre `91` y su interacción original: llenar el vaso con la herramienta «Vaso».
+- Los diseños anteriores de lechería, prensa y licuadora dejan de utilizarse.

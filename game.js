@@ -20,9 +20,9 @@ const SPRITES_POR_TIPO = {
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
-    55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 16, arr: 8, der: 247, aba: 251 } },
-    56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
-    57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
+    55: { src: 'assets/industrias/lecheria_nueva.png', fallback: '🧀', altura: 1.55, huella: null },
+    56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.55, huella: null },
+    57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
     60: { src: 'assets/minas/mina_metal_llena.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
     61: { src: 'assets/minas/mina_metal.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
@@ -49,7 +49,8 @@ const SPRITES_POR_TIPO = {
     77: { src: 'assets/cartel_expansion.png', fallback: '+', altura: 0.80, huella: { anchoImagen: 512, altoImagen: 384, izq: 31, arr: 22, der: 332, aba: 348 } },
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
-    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } }
+    90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
+    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 1.55, huella: null }
 };
 const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 0.875, huella: null };
 const SPRITES_ANIMALES = {
@@ -355,11 +356,11 @@ const objetosEquipables = [
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', sprite: 'assets/fundicion.png', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
-    { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
+    { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
-    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/lecheria.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
-    { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/prensa.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
-    { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/licuadora.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
+    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_nueva.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
+    { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
+    { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
@@ -587,6 +588,42 @@ function medirLimitesVisibles(imagen) {
     }
     return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
 }
+
+// Las nuevas estaciones se ajustan a la silueta alfa real de sus PNG.
+// La misma huella se reutiliza al colocar, seleccionar y mover cada objeto.
+function actualizarHuellaIndustria(tipo) {
+    const sprite = SPRITES_POR_TIPO[tipo];
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth) return;
+    try {
+        const recorte = medirLimitesVisibles(imagen);
+        if (!recorte) return;
+        sprite.huella = {
+            anchoImagen: imagen.naturalWidth,
+            altoImagen: imagen.naturalHeight,
+            izq: recorte.izq,
+            arr: recorte.arr,
+            der: recorte.der,
+            aba: recorte.aba
+        };
+        const dimensiones = dimensionesColision(tipo);
+        libres.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
+        industrias.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
+    } catch (error) {
+        console.error('No se pudo medir la transparencia de ' + sprite.src + '.', error);
+    }
+}
+
+function prepararHuellasIndustrias() {
+    [55, 56, 57, 91].forEach(tipo => {
+        const imagen = obtenerImagenSprite(SPRITES_POR_TIPO[tipo].src);
+        const actualizar = () => actualizarHuellaIndustria(tipo);
+        if (imagen.complete && imagen.naturalWidth) actualizar();
+        else imagen.addEventListener('load', actualizar, { once: true });
+    });
+}
+
+prepararHuellasIndustrias();
 
 // Cada par comparte la huella alfa de su PNG vacío. Así la colisión no cambia
 // cuando la mina alterna entre el carrito vacío y el carrito cargado.
@@ -3015,7 +3052,6 @@ function dibujar() {
                     ctx.fillStyle = "#5d4037";
                     ctx.fillRect(x + 15, y + 25, 10, 10);
                 }
-                else if (tipo === 91) { ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪣", x + 20, y + 20); }
 
             }
             ctx.globalAlpha = 1.0;
