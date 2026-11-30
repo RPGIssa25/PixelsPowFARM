@@ -40,4 +40,12 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 
 - Los árboles normales y frutales (con y sin fruta), así como el tocón, usan una caja de colisión reducida en la parte inferior, alineada con la base/tronco.
 - La copa y el cuerpo superior son visuales: pueden sobresalir por los bordes de la land, incluso hasta la mitad superior del sprite. Los límites del terreno y los obstáculos se comprueban usando únicamente la caja inferior.
-- La misma caja se aplica al colocar, mover, seleccionar y restaurar objetos guardados. No se modifican el tamaño ni el punto de dibujo de los PNG.
+- La huella inferior se mide desde los píxeles alfa reales de la zona de base/tronco; no se usan cajas fijas arbitrarias.
+- La misma huella se aplica al colocar, mover, seleccionar, comprobar obstáculos y restaurar objetos guardados. La selección no usa el cuerpo visual completo como una colisión alternativa.
+- No se modifican el tamaño ni el punto de dibujo de los PNG.
+
+## Regla común para todos los objetos movibles
+- Se mide el rectángulo alfa real de cada PNG movible (objetos libres, industrias, minas, animales, personaje y cartel), conservando las dimensiones originales del lienzo y convirtiendo la huella a la escala de render y punto de apoyo existentes.
+- Las parcelas también usan el rectángulo alfa de parcela_seca.png; se colocan y mueven en coordenadas continuas, sin cuadrícula, ajuste automático ni separación mínima.
+- Las huellas calculadas se aplican a colocación, selección, movimiento, obstáculos, migración y restauración de partidas. Los estados vacío/lleno de cada mina comparten la huella del PNG vacío.
+- Las pruebas verifican que los márgenes transparentes no bloquean, que una intersección real sí bloquea, que los bordes en contacto se permiten y que mover un objeto no deja una huella en la posición anterior.
