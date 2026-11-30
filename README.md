@@ -17,3 +17,11 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - El molino usa un PNG único con las aspas integradas y se escala conservando su proporción original.
 - Para este sprite alto, la colisión se calcula únicamente con los píxeles visibles de su base (el 32 % inferior de la silueta). La torre puede sobresalir por el borde superior de la land; la base sí debe permanecer dentro y respetar obstáculos.
 - El molino y el personaje son objetos libres: se pueden seleccionar y mover con la herramienta «Mover». Sus posiciones guardadas no se fuerzan al iniciar la partida.
+
+
+## Minas con carrito
+
+- Las cuatro minas usan los PNG de `assets/minas/`: metal, hierro, cobre y oro, cada una con estado de carrito vacío y lleno.
+- Todas se dibujan con una caja visual común de 128 px de alto y la misma proporción, para que el cambio de estado no altere su tamaño.
+- La colisión se calcula desde los píxeles visibles del PNG vacío y se comparte con el estado lleno de esa misma mina. La huella se actualiza al cargar el PNG y se reutiliza al colocar, mover y seleccionar.
+- No se debe animar desplazando la imagen completa de la mina. Para mover el carrito de forma independiente sin deformar la estructura, se necesita una capa PNG del carrito con transparencia o una secuencia de fotogramas del carrito.
