@@ -2682,12 +2682,110 @@ function dibujarPuentes(zonas, offsetX, offsetY) {
     }));
 }
 
+// ---- Mar animado: olas suaves y peces que nadan por debajo de las lands ----
+const PECES = [];
+let proximaManadaMs = 0;
+let proximoPezGrandeMs = 0;
+
+// Olas: líneas claras muy suaves que se desplazan lentamente en pantalla.
+function dibujarOlas(ahora) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 16; i++) {
+        const velocidad = 0.012 + (i % 3) * 0.006;
+        const x = ((i * 157 + ahora * velocidad) % (anchoVista + 160)) - 80;
+        const y = (i * 91) % altoVista;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 14, y - 5, x + 28, y);
+        ctx.quadraticCurveTo(x + 42, y + 5, x + 56, y);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+// Crea una manada de 3 peces pequeños que cruza el mar en línea (sin salirse del camino).
+function crearManada(ahora) {
+    const haciaDerecha = Math.random() < 0.5;
+    const x0 = haciaDerecha ? MAPA_ORIGEN_X - 120 : MAPA_ORIGEN_X + MAPA_ANCHO + 120;
+    return {
+        grande: false,
+        x0, y0: MAPA_ORIGEN_Y - 40 + Math.random() * (MAPA_ALTO + 80),
+        dir: haciaDerecha ? 1 : -1,
+        velocidad: 14 + Math.random() * 8,
+        t0: ahora,
+        peces: [
+            { ox: 0, oy: 0, tam: 16 },
+            { ox: -22, oy: 9, tam: 14 },
+            { ox: -40, oy: -6, tam: 15 }
+        ]
+    };
+}
+
+// Pez grande: se mueve despacio por los alrededores y pasa por debajo de las lands.
+function crearPezGrande(ahora) {
+    const haciaDerecha = Math.random() < 0.5;
+    return {
+        grande: true,
+        x0: haciaDerecha ? MAPA_ORIGEN_X - 160 : MAPA_ORIGEN_X + MAPA_ANCHO + 160,
+        y0: MAPA_ORIGEN_Y - 60 + Math.random() * (MAPA_ALTO + 120),
+        dir: haciaDerecha ? 1 : -1,
+        velocidad: 9 + Math.random() * 5,
+        t0: ahora,
+        peces: [{ ox: 0, oy: 0, tam: 64 }]
+    };
+}
+
+function dibujarPez(x, y, tam, dir, grande) {
+    ctx.fillStyle = grande ? 'rgba(8, 40, 70, 0.15)' : 'rgba(8, 40, 70, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(x, y, tam / 2, tam / 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - dir * tam / 2, y);
+    ctx.lineTo(x - dir * tam * 0.85, y - tam / 4);
+    ctx.lineTo(x - dir * tam * 0.85, y + tam / 4);
+    ctx.closePath();
+    ctx.fill();
+}
+
+// Aparecen peces cada cierto tiempo y se quitan al salir del área del mapa.
+function dibujarPeces(ahora) {
+    if (ahora >= proximaManadaMs) {
+        PECES.push(crearManada(ahora));
+        proximaManadaMs = ahora + 7000 + Math.random() * 6000;
+    }
+    if (ahora >= proximoPezGrandeMs) {
+        PECES.push(crearPezGrande(ahora));
+        proximoPezGrandeMs = ahora + 20000 + Math.random() * 15000;
+    }
+    for (let i = PECES.length - 1; i >= 0; i--) {
+        const grupo = PECES[i];
+        const segundos = (ahora - grupo.t0) / 1000;
+        const avance = grupo.velocidad * segundos;
+        if (Math.abs(avance) > MAPA_ANCHO + 400) {
+            PECES.splice(i, 1);
+            continue;
+        }
+        const x = grupo.x0 + grupo.dir * avance;
+        grupo.peces.forEach((pez, indice) => {
+            const oleaje = Math.sin(segundos * 1.6 + indice) * 3;
+            dibujarPez(x + pez.ox, grupo.y0 + pez.oy + oleaje, pez.tam, grupo.dir, grupo.grande);
+        });
+    }
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    const ahoraMar = performance.now();
     ctx.fillStyle = AGUA;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    dibujarOlas(ahoraMar);
     aplicarTransformacion();
+    // Los peces van antes que las lands: pasan por debajo de ellas.
+    dibujarPeces(ahoraMar);
 
     const { x: offsetX, y: offsetY } = desplazamientoMapa();
     const temporadaDeVista = temporadaVistaPrevia || temporadaActual();
