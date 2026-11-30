@@ -35,3 +35,9 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - El pozo conserva el tipo libre `91` y su interacción original: llenar el vaso con la herramienta «Vaso». Su altura de render se ajusta a 2 veces el tamaño de cuadro para compensar el margen transparente y darle presencia equivalente a los árboles normales.
 - La prensa usa una altura de render de 1.35 veces el tamaño de cuadro para reducir ligeramente su tamaño sin cambiar su proporción ni sus interacciones.
 - Los diseños anteriores de lechería, prensa y licuadora dejan de utilizarse.
+
+## Árboles y tocones con voladizo
+
+- Los árboles normales y frutales (con y sin fruta), así como el tocón, usan una caja de colisión reducida en la parte inferior, alineada con la base/tronco.
+- La copa y el cuerpo superior son visuales: pueden sobresalir por los bordes de la land, incluso hasta la mitad superior del sprite. Los límites del terreno y los obstáculos se comprueban usando únicamente la caja inferior.
+- La misma caja se aplica al colocar, mover, seleccionar y restaurar objetos guardados. No se modifican el tamaño ni el punto de dibujo de los PNG.
