@@ -3,10 +3,10 @@
 // Cada objeto tiene (x, y) = punto de apoyo en el suelo (centro inferior del sprite),
 // y un tamaño (ancho, alto) que es la caja del sprite.
 
-export const REJILLA_FINA = 16;
+export const REJILLA_FINA = 1;
 export const TAMANO_CASILLA = 64;
 
-// Lleva un valor a la rejilla fina para que todo quede alineado.
+// Mantiene una única alineación común sin limitar la colocación a una cuadrícula visible.
 export function alinear(valor) {
     return Math.round(valor / REJILLA_FINA) * REJILLA_FINA;
 }
@@ -22,18 +22,9 @@ export function cajaDe(objeto) {
     };
 }
 
-// Dos cajas se bloquean si se tocan o se encimen (los bordes iguales cuentan como choque).
+// Dos cajas se bloquean solo si se enciman; los bordes pueden quedar juntos.
 export function seTocan(a, b) {
-    return a.izq <= b.der && a.der >= b.izq && a.arr <= b.aba && a.aba >= b.arr;
-}
-
-// terreno = { filas, columnas, esAgua(fila, col) }
-// Un punto es válido si cae dentro de la land y no en el agua.
-function puntoEnTierra(x, y, terreno) {
-    const col = Math.floor(x / TAMANO_CASILLA);
-    const fila = Math.floor(y / TAMANO_CASILLA);
-    if (fila < 0 || col < 0 || fila >= terreno.filas || col >= terreno.columnas) return false;
-    return !terreno.esAgua(fila, col);
+    return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
 }
 
 // Revisa si el objeto cabe en la tierra y no choca con otro objeto de la lista.
@@ -44,10 +35,17 @@ export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
     if (caja.izq < 0 || caja.arr < 0 || caja.der > terreno.columnas * TAMANO_CASILLA || caja.aba > terreno.filas * TAMANO_CASILLA) {
         return { ok: false, motivo: 'Fuera de la land.' };
     }
-    // El apoyo del sprite (las tres esquinas de abajo) no puede caer en agua.
-    const puntos = [[caja.izq, caja.aba], [objeto.x, caja.aba], [caja.der, caja.aba]];
-    if (!puntos.every(([px, py]) => puntoEnTierra(px, py - 1, terreno))) {
-        return { ok: false, motivo: 'No se puede colocar en el agua.' };
+    // Toda la huella debe quedar sobre tierra, no solo el punto de apoyo del sprite.
+    const primeraColumna = Math.floor(caja.izq / TAMANO_CASILLA);
+    const ultimaColumna = Math.ceil(caja.der / TAMANO_CASILLA) - 1;
+    const primeraFila = Math.floor(caja.arr / TAMANO_CASILLA);
+    const ultimaFila = Math.ceil(caja.aba / TAMANO_CASILLA) - 1;
+    for (let fila = primeraFila; fila <= ultimaFila; fila++) {
+        for (let columna = primeraColumna; columna <= ultimaColumna; columna++) {
+            if (terreno.esAgua(fila, columna)) {
+                return { ok: false, motivo: 'No se puede colocar en el agua.' };
+            }
+        }
     }
     const choca = lista.some(otro => otro.id !== ignorarId && seTocan(caja, cajaDe(otro)));
     if (choca) return { ok: false, motivo: 'Ese lugar está ocupado.' };

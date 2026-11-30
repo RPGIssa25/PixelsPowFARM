@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { alinear, revisarColocacion, cajaDe, ordenarParaDibujar } from './colocacion.js';
+import { alinear, revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -2545,11 +2545,14 @@ function colocarIndustria(herramienta, px, py) {
 function moverIndustria(id, px, py) {
     const industria = industrias.find(i => i.id === id);
     if (!industria) return false;
-    const candidato = { ...industria, x: alinear(px), y: alinear(py + 32) };
-    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(id)], terrenoLibre());
+    const revision = moverObjeto(
+        [...parcelas, ...obstaculosParaParcela(id), industria],
+        id,
+        px,
+        py + 32,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
-    industria.x = candidato.x;
-    industria.y = candidato.y;
     return true;
 }
 
@@ -2560,11 +2563,14 @@ function libreEnPunto(px, py) {
 function moverLibre(id, px, py) {
     const objeto = libres.find(o => o.id === id);
     if (!objeto) return false;
-    const candidato = { ...objeto, x: alinear(px), y: alinear(py + 32) };
-    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(id)], terrenoLibre());
+    const revision = moverObjeto(
+        [...parcelas, ...obstaculosParaParcela(id), objeto],
+        id,
+        px,
+        py + 32,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
-    objeto.x = candidato.x;
-    objeto.y = candidato.y;
     return true;
 }
 
@@ -2626,11 +2632,14 @@ function animalEnPunto(px, py) {
 }
 
 function moverAnimal(animal, px, py) {
-    const candidato = { x: alinear(px), y: alinear(py + 24), ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL };
-    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(animal.id)], terrenoLibre());
+    const revision = moverObjeto(
+        [...parcelas, ...obstaculosParaParcela(animal.id), animal],
+        animal.id,
+        px,
+        py + 24,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
-    animal.x = candidato.x;
-    animal.y = candidato.y;
     return true;
 }
 
@@ -2652,11 +2661,14 @@ function colocarParcelaEn(px, py) {
 function moverParcela(id, px, py) {
     const parcela = parcelas.find(p => p.id === id);
     if (!parcela) return false;
-    const candidato = { ...parcela, x: alinear(px), y: alinear(py + 32) };
-    const revision = revisarColocacion(candidato, [...parcelas.filter(p => p.id !== id), ...obstaculosParaParcela()], terrenoLibre());
+    const revision = moverObjeto(
+        [...parcelas.filter(p => p.id !== id), ...obstaculosParaParcela(), parcela],
+        id,
+        px,
+        py + 32,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
-    parcela.x = candidato.x;
-    parcela.y = candidato.y;
     return true;
 }
 
@@ -3048,6 +3060,8 @@ function manejarAccion(e) {
                 if (!objetoMoviendose) {
                     if (animalAqui) {
                         objetoMoviendose = { fila: fila, col: col, animalId: animalAqui.id };
+                    } else if (tipoActual === 54 || tipoActual === 90) {
+                        notificar("El molino y el personaje no se pueden mover.");
                     } else if ([1, 2, 3, 10, 11, 20, 21, 50, 51, 52, 53, 55, 56, 57, 58, 91, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89].includes(tipoActual)) {
                         objetoMoviendose = { fila: fila, col: col };
                     } else { notificar("Ese objeto no se puede mover."); }
