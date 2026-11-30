@@ -397,6 +397,12 @@ let mapa = [];
 // Parcelas libres: id, x (centro), y (base), tamaño 64x64. El cultivo se guarda por id de parcela.
 let parcelas = [];
 let cultivoEnParcela = {};
+// Industrias (horno, parrilla, mesa, fundición, lechería, prensa, licuadora, conserva) en posición libre.
+let industrias = [];
+const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
+const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
+const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58 };
+const CONTEO_ESTACION = { horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
 for (let f = 0; f < FILAS; f++) {
     let fila = [];
     for (let c = 0; c < COLUMNAS; c++) {
@@ -721,6 +727,7 @@ function guardarProgresoLocal() {
             mapa,
             parcelas,
             cultivoEnParcela,
+            industrias,
             hotbar,
             animalesEnMapa,
             tiemposPlantado,
@@ -869,6 +876,12 @@ function cargarProgresoLocal() {
 
     if (progreso.combustibleEstaciones && typeof progreso.combustibleEstaciones === 'object') {
         combustibleEstaciones = Object.fromEntries(Object.entries(progreso.combustibleEstaciones).filter(([, fin]) => Number.isFinite(fin)));
+    }
+
+    if (Array.isArray(progreso.industrias)) {
+        industrias = progreso.industrias.filter(i => i && typeof i.id === 'string' && TIPOS_INDUSTRIA.includes(i.tipo) && Number.isFinite(i.x) && Number.isFinite(i.y));
+    } else {
+        migrarIndustriasAntiguas();
     }
 
     if (Number.isInteger(progreso.expansionActual)) {
@@ -1153,14 +1166,14 @@ function estaDesbloqueada(receta) {
 }
 
 function llaveEstacion() {
-    return `${fabricacionSeleccionada.fila}-${fabricacionSeleccionada.col}`;
+    return fabricacionSeleccionada.llave;
 }
 
-function abrirModalFab(tipo, fila, col) {
-    fabricacionSeleccionada = { tipo, fila, col, receta: null };
+function abrirModalFab(tipo, fila, col, llave = `${fila}-${col}`) {
+    fabricacionSeleccionada = { tipo, llave, receta: null };
     const primera = RECETAS_ESTACION[tipo].find(estaDesbloqueada);
     fabricacionSeleccionada.receta = primera?.id ?? null;
-    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo] + (tipo === 'parrilla' ? (parrillaEncendida(`${fila}-${col}`) ? ' 🔥 encendida' : ' 🧊 apagada') : '');
+    document.getElementById('modal-fab-titulo').innerText = TITULOS_ESTACION[tipo] + (tipo === 'parrilla' ? (parrillaEncendida(llave) ? ' 🔥 encendida' : ' 🧊 apagada') : '');
     renderizarEstacion();
     document.getElementById('modal-fabricacion').style.display = 'block';
 }
@@ -1238,8 +1251,7 @@ function parrillaEncendida(llave) {
 
 function fabricar() {
     if (!fabricacionSeleccionada) return;
-    const { tipo, fila, col, receta: idReceta } = fabricacionSeleccionada;
-    const llave = `${fila}-${col}`;
+    const { tipo, llave, receta: idReceta } = fabricacionSeleccionada;
     const receta = RECETAS_ESTACION[tipo].find(item => item.id === idReceta);
     if (!receta) return;
 
@@ -1453,15 +1465,13 @@ function dibujarTemporizadores() {
     });
 
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
-        const [fila, col] = llave.split('-').map(Number);
-        const x = offsetX + col * TAMANO_CUADRO;
-        const y = offsetY + fila * TAMANO_CUADRO;
+        const { x, y } = origenDeLlave(llave, offsetX, offsetY);
         dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion);
     });
 
     Object.keys(productosListosEstaciones).forEach(llave => {
-        const [fila, col] = llave.split('-').map(Number);
-        dibujarEtiquetaTexto(offsetX + col * TAMANO_CUADRO, offsetY + fila * TAMANO_CUADRO, '✔ Listo', '#2e7d32');
+        const { x, y } = origenDeLlave(llave, offsetX, offsetY);
+        dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32');
     });
 }
 
@@ -2445,6 +2455,11 @@ function dibujar() {
             ctx.globalAlpha = 1.0;
         }
     }
+    // Industrias libres, de arriba hacia abajo.
+    ordenarParaDibujar(industrias).forEach(industria => {
+        const sprite = SPRITES_POR_TIPO[industria.tipo];
+        dibujarSpriteCanvas(sprite.src, offsetX + industria.x - TAMANO_CUADRO / 2, offsetY + industria.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
+    });
     // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
     ordenarParaDibujar(animalesEnMapa).forEach(animal => {
         dibujarAnimalEnMapa(animal, offsetX + animal.x - TAMANO_CUADRO / 2, offsetY + animal.y - TAMANO_CUADRO);
@@ -2476,6 +2491,10 @@ function obstaculosParaParcela(ignorarAnimalId = null) {
         if (animal.id === ignorarAnimalId) return;
         lista.push({ id: `a${animal.id}`, x: animal.x, y: animal.y, ancho: TAMANO_ANIMAL, alto: TAMANO_ANIMAL });
     });
+    industrias.forEach(industria => {
+        if (industria.id === ignorarAnimalId) return;
+        lista.push({ id: industria.id, x: industria.x, y: industria.y, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+    });
     return lista;
 }
 
@@ -2489,6 +2508,47 @@ function celdaTocaParcela(fila, col) {
 }
 
 const TAMANO_ANIMAL = 51;
+
+// ---- Industrias libres ----
+function industriaEnPunto(px, py) {
+    return industrias.find(i => px >= i.x - 32 && px <= i.x + 32 && py >= i.y - 64 && py <= i.y) || null;
+}
+
+function colocarIndustria(herramienta, px, py) {
+    const tipo = HERRAMIENTA_A_TIPO[herramienta];
+    const conteo = CONTEO_ESTACION[herramienta];
+    if (estado[conteo] < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
+    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: alinear(px), y: alinear(py + 32), ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
+    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return; }
+    industrias.push(candidato);
+    estado[conteo] -= 1;
+    retirarDeHotbar(herramienta);
+    actualizarUI();
+}
+
+function moverIndustria(id, px, py) {
+    const industria = industrias.find(i => i.id === id);
+    if (!industria) return false;
+    const candidato = { ...industria, x: alinear(px), y: alinear(py + 32) };
+    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela(id)], terrenoLibre());
+    if (!revision.ok) { notificar(revision.motivo); return false; }
+    industria.x = candidato.x;
+    industria.y = candidato.y;
+    return true;
+}
+
+function abrirIndustria(industria) {
+    abrirModalFab(NOMBRE_ESTACION_POR_TIPO[industria.tipo], null, null, industria.id);
+}
+
+// Origen (esquina superior de la casilla equivalente) de una llave de estación: industria libre o casilla del molino.
+function origenDeLlave(llave, offsetX, offsetY) {
+    const industria = industrias.find(i => i.id === llave);
+    if (industria) return { x: offsetX + industria.x - 32, y: offsetY + industria.y - 64 };
+    const [fila, col] = llave.split('-').map(Number);
+    return { x: offsetX + col * TAMANO_CUADRO, y: offsetY + fila * TAMANO_CUADRO };
+}
 
 // Animal bajo el punto (px, py): su sprite está centrado en x y apoyado en y.
 function animalEnPunto(px, py) {
@@ -2631,6 +2691,24 @@ function dibujarParcelas(offsetX, offsetY) {
             ctx.fillText("¡Listo!", x + 20, y + 5);
         }
     });
+}
+
+// Pasa las industrias de las partidas viejas (casillas) a industrias libres, con sus trabajos y combustible.
+function migrarIndustriasAntiguas() {
+    industrias = [];
+    for (let f = 0; f < FILAS; f++) {
+        for (let c = 0; c < COLUMNAS; c++) {
+            const tipo = mapa[f][c];
+            if (!TIPOS_INDUSTRIA.includes(tipo)) continue;
+            const id = `i${f}-${c}`;
+            const llaveVieja = `${f}-${c}`;
+            industrias.push({ id, tipo, x: c * TAMANO_CUADRO + 32, y: f * TAMANO_CUADRO + 64, ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO });
+            [trabajosEstaciones, productosListosEstaciones, combustibleEstaciones].forEach(registro => {
+                if (registro[llaveVieja] !== undefined) { registro[id] = registro[llaveVieja]; delete registro[llaveVieja]; }
+            });
+            mapa[f][c] = 0;
+        }
+    }
 }
 
 // Pasa las parcelas de las partidas viejas (casillas de cuadrícula) a parcelas libres.
@@ -2834,13 +2912,16 @@ function manejarAccion(e) {
         const px = mouseX - offsetX;
         const py = mouseY - offsetY;
         const parcelaClic = parcelaEnPunto(px, py);
+        const industriaClic = parcelaClic ? null : industriaEnPunto(px, py);
 
-        if (herramientaSeleccionada === "mover" && objetoMoviendose && objetoMoviendose.parcelaId) {
+        if (herramientaSeleccionada === "mover" && objetoMoviendose && (objetoMoviendose.parcelaId || objetoMoviendose.industriaId)) {
             if (e.button === 0) {
-                if (parcelaClic && parcelaClic.id === objetoMoviendose.parcelaId) {
-                    objetoMoviendose = null;
-                } else if (moverParcela(objetoMoviendose.parcelaId, px, py)) {
-                    objetoMoviendose = null;
+                if (objetoMoviendose.parcelaId) {
+                    if (parcelaClic && parcelaClic.id === objetoMoviendose.parcelaId) objetoMoviendose = null;
+                    else if (moverParcela(objetoMoviendose.parcelaId, px, py)) objetoMoviendose = null;
+                } else {
+                    if (industriaClic && industriaClic.id === objetoMoviendose.industriaId) objetoMoviendose = null;
+                    else if (moverIndustria(objetoMoviendose.industriaId, px, py)) objetoMoviendose = null;
                 }
             }
             return;
@@ -2851,12 +2932,28 @@ function manejarAccion(e) {
             return;
         }
 
+        if (herramientaSeleccionada && HERRAMIENTA_A_TIPO[herramientaSeleccionada] !== undefined) {
+            if (e.button === 0) {
+                if (industriaClic) abrirIndustria(industriaClic);
+                else if (!parcelaClic) colocarIndustria(herramientaSeleccionada, px, py);
+            }
+            return;
+        }
+
         if (parcelaClic) {
             if (herramientaSeleccionada === "mover") {
                 if (e.button === 0) objetoMoviendose = { parcelaId: parcelaClic.id };
                 return;
             }
             if (manejarParcela(parcelaClic, e)) return;
+        }
+
+        if (industriaClic) {
+            if (herramientaSeleccionada === "mover") {
+                if (e.button === 0) objetoMoviendose = { industriaId: industriaClic.id };
+                return;
+            }
+            if (e.button === 0) { abrirIndustria(industriaClic); return; }
         }
 
         if (herramientaSeleccionada === "mover") {
@@ -3069,20 +3166,8 @@ function manejarAccion(e) {
             else notificar('Selecciona el vaso para llenarlo en el pozo.');
             return;
         }
-        if (e.button === 0 && (tipoActual >= 50 && tipoActual <= 53)) {
-            if (tipoActual === 50) abrirModalFab('horno', fila, col);
-            else if (tipoActual === 51) abrirModalFab('parrilla', fila, col);
-            else if (tipoActual === 52) abrirModalFab('mesa', fila, col);
-            else if (tipoActual === 53) abrirModalFab('fundicion', fila, col);
-            return;
-        }
         if (e.button === 0 && tipoActual === 54) {
             abrirModalFab('molino', fila, col);
-            return;
-        }
-        const estacionDeCasilla = { 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' }[tipoActual];
-        if (e.button === 0 && estacionDeCasilla) {
-            abrirModalFab(estacionDeCasilla, fila, col);
             return;
         }
 
@@ -3122,12 +3207,6 @@ function manejarAccion(e) {
                 return;
             }
 
-            const colocaEnCasilla = herramientaSeleccionada && (['horno', 'pozo', 'parrilla', 'mesa', 'fundicion', 'lecheria', 'prensa', 'licuadora', 'conserva'].includes(herramientaSeleccionada));
-            if (colocaEnCasilla && tipoActual === 0 && celdaTocaParcela(fila, col)) {
-                notificar('Ese lugar está ocupado por una parcela.');
-                return;
-            }
-
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
                 const x = alinear(px);
@@ -3151,15 +3230,7 @@ function manejarAccion(e) {
                 return;
             }
 
-            if (herramientaSeleccionada === "horno" && estado.hornos > 0 && tipoActual === 0) { mapa[fila][col] = 50; estado.hornos--; retirarDeHotbar('horno'); actualizarUI(); }
-            else if (herramientaSeleccionada === "pozo" && estado.pozos > 0 && tipoActual === 0) { mapa[fila][col] = 91; estado.pozos--; retirarDeHotbar('pozo'); actualizarUI(); }
-            else if (herramientaSeleccionada === "parrilla" && estado.parrillas > 0 && tipoActual === 0) { mapa[fila][col] = 51; estado.parrillas--; retirarDeHotbar('parrilla'); actualizarUI(); }
-            else if (herramientaSeleccionada === "mesa" && estado.mesas > 0 && tipoActual === 0) { mapa[fila][col] = 52; estado.mesas--; retirarDeHotbar('mesa'); actualizarUI(); }
-            else if (herramientaSeleccionada === "fundicion" && estado.fundiciones > 0 && tipoActual === 0) { mapa[fila][col] = 53; estado.fundiciones--; retirarDeHotbar('fundicion'); actualizarUI(); }
-            else if (herramientaSeleccionada === "lecheria" && estado.lecherias > 0 && tipoActual === 0) { mapa[fila][col] = 55; estado.lecherias--; retirarDeHotbar('lecheria'); actualizarUI(); }
-            else if (herramientaSeleccionada === "prensa" && estado.prensas > 0 && tipoActual === 0) { mapa[fila][col] = 56; estado.prensas--; retirarDeHotbar('prensa'); actualizarUI(); }
-            else if (herramientaSeleccionada === "licuadora" && estado.licuadoras > 0 && tipoActual === 0) { mapa[fila][col] = 57; estado.licuadoras--; retirarDeHotbar('licuadora'); actualizarUI(); }
-            else if (herramientaSeleccionada === "conserva" && estado.conservas > 0 && tipoActual === 0) { mapa[fila][col] = 58; estado.conservas--; retirarDeHotbar('conserva'); actualizarUI(); }
+            if (herramientaSeleccionada === "pozo" && estado.pozos > 0 && tipoActual === 0) { mapa[fila][col] = 91; estado.pozos--; retirarDeHotbar('pozo'); actualizarUI(); }
         } 
     }
 }
