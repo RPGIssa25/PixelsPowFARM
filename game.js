@@ -3155,4 +3155,67 @@ Object.assign(window, {
 });
 
 actualizarUI();
+// Pantalla de carga: avanza de 0 a 100 según se cargan los PNG del juego.
+function iniciarCarga() {
+    const pantalla = document.getElementById('pantalla-carga');
+    const barra = document.getElementById('carga-barra');
+    const texto = document.getElementById('carga-texto');
+    if (!pantalla) return;
+
+    const rutas = new Set([
+        ...Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src),
+        ...Object.values(SPRITES_ANIMALES).map(sprite => sprite.src),
+        ...Object.values(SPRITES_NPC).map(sprite => sprite.src),
+        LAND_INVIERNO.ruta
+    ]);
+    document.querySelectorAll('img[src]').forEach(imagen => rutas.add(imagen.getAttribute('src')));
+    const lista = [...rutas];
+    const inicio = Date.now();
+    let listos = 0;
+    let terminado = false;
+
+    const actualizar = () => {
+        const porcentaje = Math.round((listos / lista.length) * 100);
+        barra.style.width = `${porcentaje}%`;
+        texto.textContent = `Cargando ${porcentaje}%`;
+    };
+
+    const ocultar = () => {
+        if (terminado) return;
+        terminado = true;
+        listos = lista.length;
+        actualizar();
+        // Mínimo de tiempo para que se vea la carga; luego se oculta con fundido.
+        setTimeout(() => {
+            pantalla.classList.add('oculta');
+            setTimeout(() => { pantalla.style.display = 'none'; }, 450);
+        }, Math.max(0, 600 - (Date.now() - inicio)));
+    };
+
+    if (lista.length === 0) { ocultar(); return; }
+    // Si alguna imagen tarda demasiado, no se queda bloqueado: se oculta a los 15 s.
+    const limite = setTimeout(ocultar, 15000);
+    const marcar = () => {
+        if (terminado) return;
+        listos += 1;
+        actualizar();
+        if (listos >= lista.length) {
+            clearTimeout(limite);
+            ocultar();
+        }
+    };
+
+    lista.forEach(src => {
+        const imagen = obtenerImagenSprite(src);
+        if (imagen.complete) {
+            marcar();
+        } else {
+            imagen.addEventListener('load', marcar, { once: true });
+            imagen.addEventListener('error', marcar, { once: true });
+        }
+    });
+    actualizar();
+}
+
+iniciarCarga();
 gameLoop();
