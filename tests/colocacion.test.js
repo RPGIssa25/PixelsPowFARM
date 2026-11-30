@@ -146,3 +146,24 @@ test('la huella inferior del molino permite que la parte alta sobresalga de la l
         terrenoSeco
     ).ok, false);
 });
+
+
+test('permite bordes en contacto y rechaza cualquier solapamiento, sin separación mínima', () => {
+    const a = { id: 'a', x: 40, y: 80, ancho: 20, alto: 20 };
+    const tocando = { id: 'b', x: 60, y: 80, ancho: 20, alto: 20 };
+    const solapado = { ...tocando, x: 59.99 };
+    assert.equal(revisarColocacion(tocando, [a], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion(solapado, [a], terrenoSeco).ok, false);
+});
+
+test('mover conserva la misma huella calculada y no deja una huella fantasma', () => {
+    const huella = dimensionesDesdeSprite(200, 300, 60, {
+        izq: 40, arr: 90, der: 160, aba: 270
+    });
+    const objeto = { id: 'sprite', x: 80, y: 100, ...huella };
+    const lista = [objeto];
+    assert.equal(moverObjeto(lista, 'sprite', 140, 150, terrenoSeco).ok, true);
+    assert.deepEqual(cajaDe(lista[0]), cajaDe({ x: 140, y: 150, ...huella }));
+    const lugarAnterior = { x: 80, y: 100, ancho: 1, alto: 1 };
+    assert.equal(revisarColocacion(lugarAnterior, lista, terrenoSeco).ok, true);
+});
