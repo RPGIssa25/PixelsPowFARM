@@ -543,20 +543,18 @@ function actualizarHuellasFamiliaArbol(familia, tipos) {
         const mayorAlto = Math.max(...miembros.map(miembro => miembro.recorte.alto));
         const escala = Math.min(ARBOL_ANCHO_RENDER / mayorAncho, ARBOL_ALTO_RENDER / mayorAlto);
         miembros.forEach(({ tipo, sprite, imagen, recorte }) => {
-            const ancho = recorte.ancho * escala;
-            const alto = recorte.alto * escala;
-            const izq = (ARBOL_ANCHO_RENDER - ancho) / 2;
-            const arr = ARBOL_ALTO_RENDER - alto;
             sprite.recorte = recorte;
-            sprite.render = { izq, arr, ancho, alto };
-            // Huella en el lienzo virtual normalizado, no en los márgenes transparentes originales.
+            sprite.escalaArbol = escala;
+            // La huella conserva las dimensiones originales del PNG y su bbox alfa real,
+            // tal como exige README.md. La escala común mantiene iguales los estados lleno/vacío.
+            sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
             sprite.huella = {
-                anchoImagen: ARBOL_ANCHO_RENDER,
-                altoImagen: ARBOL_ALTO_RENDER,
-                izq,
-                arr,
-                der: izq + ancho,
-                aba: ARBOL_ALTO_RENDER
+                anchoImagen: imagen.naturalWidth,
+                altoImagen: imagen.naturalHeight,
+                izq: recorte.izq,
+                arr: recorte.arr,
+                der: recorte.der,
+                aba: recorte.aba
             };
             libres.forEach(objeto => {
                 if (objeto.tipo === tipo) Object.assign(objeto, dimensionesColision(tipo));
@@ -589,25 +587,26 @@ prepararHuellasArboles();
 
 function dibujarArbolCanvas(sprite, x, y) {
     const imagen = obtenerImagenSprite(sprite.src);
-    if (!imagen.complete || !imagen.naturalWidth || !sprite.recorte || !sprite.render) {
+    if (!imagen.complete || !imagen.naturalWidth || !sprite.huella || !sprite.escalaArbol) {
         ctx.font = '24px Arial';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(sprite.fallback || '🌳', x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
         return;
     }
-    const { recorte, render } = sprite;
     const alphaAnterior = ctx.globalAlpha;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    const ancho = imagen.naturalWidth * sprite.escalaArbol;
+    const alto = imagen.naturalHeight * sprite.escalaArbol;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    // Se conserva el lienzo original; su escala es compartida por los estados de cada árbol.
     ctx.drawImage(
         imagen,
-        recorte.izq, recorte.arr, recorte.ancho, recorte.alto,
-        x + (TAMANO_CUADRO - ARBOL_ANCHO_RENDER) / 2 + render.izq,
-        y + TAMANO_CUADRO - ARBOL_ALTO_RENDER - 4 + render.arr,
-        render.ancho,
-        render.alto
+        x + (TAMANO_CUADRO - ancho) / 2,
+        y + TAMANO_CUADRO - alto - 4,
+        ancho,
+        alto
     );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.globalAlpha = alphaAnterior;
