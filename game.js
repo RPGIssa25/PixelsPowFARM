@@ -1011,12 +1011,28 @@ function generarPedido() {
         recompensa: items.reduce((total, item) => total + item.recompensa, 0)
     };
 }
+// Un pedido está listo cuando tienes en la mochila todo lo que pide.
+function pedidoListo(pedido) {
+    return pedido.items.every(item => (estado[item.tipo] || 0) >= item.cantidad);
+}
+
+// Marca verde (!) cuando el pedido ya se puede entregar; roja si todavía faltan cosas.
+function refrescarMarcasNPC() {
+    document.querySelectorAll('#npc-panel .npc-card').forEach(card => {
+        const pedido = pedidosActivos.find(p => String(p.id) === card.dataset.pedidoId);
+        const marca = card.querySelector('.exclamation');
+        if (!pedido || !marca) return;
+        marca.classList.toggle('listo', pedidoListo(pedido));
+    });
+}
+
 function actualizarNPCs() {
     const panel = document.getElementById('npc-panel');
     panel.innerHTML = '';
     pedidosActivos.forEach(pedido => {
         const card = document.createElement('div');
         card.className = 'npc-card';
+        card.dataset.pedidoId = String(pedido.id);
         card.onclick = () => abrirModal(pedido);
         const sprite = SPRITES_NPC[pedido.nombre] ?? SPRITES_NPC.Granjero;
         card.appendChild(crearImagenSprite(sprite.src, sprite.fallback, pedido.nombre));
@@ -1026,6 +1042,7 @@ function actualizarNPCs() {
         card.appendChild(exclamacion);
         panel.appendChild(card);
     });
+    refrescarMarcasNPC();
 }
 
 function guardarProgresoLocal() {
@@ -3749,6 +3766,7 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function actualizarUI() {
+    refrescarMarcasNPC();
     renderizarRecursosMochila();
     renderizarHotbar();
     renderizarMochila();

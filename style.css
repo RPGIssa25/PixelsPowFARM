@@ -240,14 +240,31 @@
  }
  .npc-card > .sprite-ui-fallback { font-size: 60px; line-height: 78px; height: 78px; }
 
+ /* Marca del pedido: globo redondo y grueso. Roja = faltan cosas; verde = ya puedes entregar. */
  .npc-card .exclamation {
      position: absolute;
-     top: -5px;
-     right: -5px;
-     color: red;
+     top: -8px;
+     right: -8px;
+     width: 26px;
+     height: 26px;
+     box-sizing: border-box;
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     border-radius: 50%;
+     border: 3px solid #fff;
+     background: #e53935;
+     color: #fff;
+     font-family: 'Arial Rounded MT Bold', 'Arial Black', Arial, sans-serif;
      font-size: 20px;
-     font-weight: bold;
-     text-shadow: 1px 1px 2px black;
+     font-weight: 900;
+     line-height: 1;
+     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+     pointer-events: none;
+ }
+
+ .npc-card .exclamation.listo {
+     background: #2ecc71;
  }
 
  #modal-backpack,
