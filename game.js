@@ -841,14 +841,14 @@ const PEDIDOS_ESPECIALES = [
 
 const nombresNPC = ["Granjero", "Comerciante", "Vecino", "Chef", "Carpintero", "Minero", "Frutero", "Apicultor"];
 const SPRITES_NPC = {
-    Granjero: { src: 'assets/granjero.png', fallback: '👨‍🌾' },
-    Comerciante: { src: 'assets/comerciante.png', fallback: '🧑‍🍳' },
-    Vecino: { src: 'assets/vecina.png', fallback: '👩‍🌾' },
-    Chef: { src: 'assets/chef.png', fallback: '🧑‍🦱' },
-    Carpintero: { src: 'assets/carpintero.png', fallback: '👴' },
-    Minero: { src: 'assets/minero.png', fallback: '🧑‍🚒' },
-    Frutero: { src: 'assets/frutero.png', fallback: '🧑‍🍼' },
-    Apicultor: { src: 'assets/apicultor.png', fallback: '🧑‍🌾' }
+    Granjero: { src: 'assets/npc_centrados/granjero.png', fallback: '👨‍🌾' },
+    Comerciante: { src: 'assets/npc_centrados/comerciante.png', fallback: '🧑‍🍳' },
+    Vecino: { src: 'assets/npc_centrados/vecina.png', fallback: '👩‍🌾' },
+    Chef: { src: 'assets/npc_centrados/chef.png', fallback: '🧑‍🦱' },
+    Carpintero: { src: 'assets/npc_centrados/carpintero.png', fallback: '👴' },
+    Minero: { src: 'assets/npc_centrados/minero.png', fallback: '🧑‍🚒' },
+    Frutero: { src: 'assets/npc_centrados/frutero.png', fallback: '🧑‍🍼' },
+    Apicultor: { src: 'assets/npc_centrados/apicultor.png', fallback: '🧑‍🌾' }
 };
 
 let contadorPedidos = 0;
