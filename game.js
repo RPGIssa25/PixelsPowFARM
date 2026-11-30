@@ -2494,9 +2494,16 @@ function abrirTienda() {
         if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre));
         const detalle = document.createElement('span');
         detalle.textContent = `${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
+        const expansionRequerida = EXPANSION_POR_INDUSTRIA[objetosEquipables.find(estacion => estacion.id === objeto.id)?.tipo];
+        const expansionIndustria = objeto.id === 'lecheria' ? 1 :
+            objeto.id === 'prensa' ? 2 :
+            objeto.id === 'conserva' ? 3 :
+            objeto.id === 'licuadora' ? 5 : null;
+        const bloqueada = expansionIndustria !== null && expansionActual < expansionIndustria;
         const boton = document.createElement('button');
         boton.className = 'btn-comprar';
-        boton.textContent = 'Comprar';
+        boton.textContent = bloqueada ? `Requiere expansión ${expansionIndustria}` : 'Comprar';
+        boton.disabled = bloqueada;
         boton.addEventListener('click', () => comprarEstacion(objeto.id));
         item.append(detalle, boton);
         contenedorItems.appendChild(item);
@@ -2546,6 +2553,14 @@ const PRECIO_ESTACION_PRUEBA = 50;
 function comprarEstacion(id) {
     const objeto = objetosEquipables.find(item => item.id === id);
     if (!objeto || !ESTACIONES_EN_TIENDA.includes(id)) return;
+    const expansionIndustria = id === 'lecheria' ? 1 :
+        id === 'prensa' ? 2 :
+        id === 'conserva' ? 3 :
+        id === 'licuadora' ? 5 : null;
+    if (expansionIndustria !== null && expansionActual < expansionIndustria) {
+        notificar(`Necesitas completar la expansión ${expansionIndustria} para comprar ${objeto.nombre}.`);
+        return;
+    }
     if (estado.dinero < PRECIO_ESTACION_PRUEBA) { notificar(`Necesitas ${PRECIO_ESTACION_PRUEBA} monedas para comprar ${objeto.nombre}.`); return; }
     estado.dinero -= PRECIO_ESTACION_PRUEBA;
     estado[objeto.estado] += 1;
