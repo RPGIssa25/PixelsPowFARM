@@ -11,7 +11,7 @@
         nombre: "Lechuga", 
         tiempo: 300000, 
         precio: 18, 
-        costo: 1.5,
+        costo: 2,
         icono: "🥬", 
         semilla: "lechuga" 
     },
@@ -19,7 +19,7 @@
         nombre: "Zanahoria", 
         tiempo: 360000, 
         precio: 25, 
-        costo: 1.5,
+        costo: 2,
         icono: "🥕", 
         semilla: "zanahoria" 
     },
@@ -27,7 +27,7 @@
         nombre: "Tomate", 
         tiempo: 480000, 
         precio: 35, 
-        costo: 2.5,
+        costo: 3,
         icono: "🍅", 
         semilla: "tomate" 
     },
@@ -35,7 +35,7 @@
         nombre: "Pepino", 
         tiempo: 600000, 
         precio: 38, 
-        costo: 2.5,
+        costo: 3,
         icono: "🥒", 
         semilla: "pepino" 
     },
@@ -51,7 +51,7 @@
         nombre: "Arroz", 
         tiempo: 840000, 
         precio: 55, 
-        costo: 3.5,
+        costo: 4,
         icono: "🍚", 
         semilla: "arroz" 
     },
@@ -75,7 +75,7 @@
         nombre: "Caña de Azúcar", 
         tiempo: 1200000, 
         precio: 100, 
-        costo: 6.5,
+        costo: 7,
         icono: "🎋", 
         semilla: "canaAzucar" 
     },
@@ -83,7 +83,7 @@
         nombre: "Calabaza", 
         tiempo: 1320000, 
         precio: 150, 
-        costo: 9.5,
+        costo: 10,
         icono: "🎃", 
         semilla: "calabaza" 
     },
@@ -91,7 +91,7 @@
         nombre: "Cebolla", 
         tiempo: 1500000, 
         precio: 180, 
-        costo: 11.5,
+        costo: 12,
         icono: "🧅", 
         semilla: "cebolla" 
     },
@@ -99,7 +99,7 @@
         nombre: "Avena",
         tiempo: 1380000,
         precio: 120,
-        costo: 7.5,
+        costo: 8,
         icono: "🌾",
         semilla: "avena"
     },
