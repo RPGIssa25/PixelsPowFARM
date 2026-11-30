@@ -1720,8 +1720,8 @@ function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
     const restante = Math.max(0, restanteMs);
     const texto = formatoRestante(restante);
     const centroX = x + TAMANO_CUADRO / 2;
-    const yCaja = typeof arriba === 'number' ? arriba - 26 : (arriba ? y - 26 : y + 5);
-    const yBarra = typeof arriba === 'number' ? arriba - 13 : (arriba ? y - 8 : y + 33);
+    const yCaja = typeof arriba === 'number' ? arriba - 24 : (arriba ? y - 26 : y + 5);
+    const yBarra = typeof arriba === 'number' ? arriba - 12 : (arriba ? y - 8 : y + 33);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1744,7 +1744,7 @@ function dibujarEtiquetaTiempo(x, y, restanteMs, duracionMs, arriba = false) {
 // arriba = true: la etiqueta va sobre la casilla, encima de la cabeza del animal.
 function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
     const centroX = x + TAMANO_CUADRO / 2;
-    const yCaja = typeof arriba === 'number' ? arriba - 26 : (arriba ? y - 26 : y + 5);
+    const yCaja = typeof arriba === 'number' ? arriba - 24 : (arriba ? y - 26 : y + 5);
     ctx.font = 'bold 10px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -1812,7 +1812,7 @@ function dibujarTemporizadores() {
         if (!definicion) return;
         const tope = topeSpriteAnimal(y, animal.tipo);
         if (animal.productoListo) {
-            dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', tope);
+            // El producto listo se dibuja como icono arriba de las barras (ver dibujarAnimalEnMapa).
         } else if (animal.comida <= 0 || animal.agua <= 0) {
             dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828', tope);
         } else {
@@ -2528,8 +2528,8 @@ function dibujarAnimalEnMapa(animal, x, y) {
     const tope = topeSpriteAnimal(y, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
-    const yComida = tope - 9;
-    const yAgua = tope - 5;
+    const yComida = tope - 8;
+    const yAgua = tope - 4;
     ctx.fillStyle = "#222";
     ctx.fillRect(barraX, yComida, anchoBarra, 3);
     ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
@@ -2541,7 +2541,8 @@ function dibujarAnimalEnMapa(animal, x, y) {
     if (animal.productoListo) {
         ctx.font = "16px Arial";
         ctx.textAlign = "center";
-        ctx.fillText(definicion.iconoProducto, x + TAMANO_CUADRO - 6, y + 7);
+        ctx.textBaseline = "middle";
+        ctx.fillText(definicion.iconoProducto, x + TAMANO_CUADRO / 2, tope - 18);
     }
 }
 
