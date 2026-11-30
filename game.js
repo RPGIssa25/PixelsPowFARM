@@ -2981,8 +2981,7 @@ function dibujarParcelas(offsetX, offsetY) {
             const tipoCultivo = cultivoCreciendoPorId[tipo];
             const cultivo = CULTIVOS[tipoCultivo];
             if (!cultivosRegados[id]) {
-                ctx.fillStyle = "#9e9e9e";
-                ctx.fillRect(cx - 10, cy - 10, 20, 20);
+                // La semilla se dibuja directamente sobre la parcela, sin fondo gris.
                 ctx.font = "18px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
