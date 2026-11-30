@@ -19,7 +19,7 @@ const SPRITES_POR_TIPO = {
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 15, arr: 99, der: 272, aba: 324 } },
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
-    54: { src: 'assets/molino.png', fallback: '🌾', altura: 2.4, huella: { anchoImagen: 307, altoImagen: 432, izq: 41, arr: 36, der: 268, aba: 329 } },
+    54: { src: 'assets/molino_v2.png', fallback: '🌾', altura: 1.9, huella: null, esMolino: true },
     55: { src: 'assets/lecheria.png', fallback: '🧀', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 16, arr: 8, der: 247, aba: 251 } },
     56: { src: 'assets/prensa.png', fallback: '🫒', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 8, arr: 0, der: 252, aba: 252 } },
     57: { src: 'assets/licuadora.png', fallback: '🥤', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 12, arr: 0, der: 242, aba: 254 } },
@@ -58,6 +58,36 @@ function obtenerImagenSprite(src) {
         IMAGENES_SPRITES.set(src, imagen);
     }
     return IMAGENES_SPRITES.get(src);
+}
+
+function dibujarMolinoCanvas(x, y, llave = '5-8') {
+    const edificio = obtenerImagenSprite(SPRITES_POR_TIPO[54].src);
+    const aspas = obtenerImagenSprite('assets/molino_aspas.png');
+    const altoEdificio = TAMANO_CUADRO * 1.9;
+    const anchoEdificio = edificio.naturalWidth ? edificio.naturalWidth * altoEdificio / edificio.naturalHeight : 0;
+    const trabajoActivo = Boolean(trabajosEstaciones[llave] && Date.now() < trabajosEstaciones[llave].fin);
+    const centroX = x + TAMANO_CUADRO / 2;
+    const centroY = y - altoEdificio + 40;
+    if (edificio.complete && edificio.naturalWidth) {
+        const suavizado = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(edificio, x + (TAMANO_CUADRO - anchoEdificio) / 2, y + TAMANO_CUADRO - altoEdificio - 4, anchoEdificio, altoEdificio);
+        ctx.imageSmoothingEnabled = suavizado;
+    }
+    if (aspas.complete && aspas.naturalWidth) {
+        const lado = 58;
+        const angulo = trabajoActivo ? (Date.now() / 180) % (Math.PI * 2) : 0;
+        ctx.save();
+        ctx.translate(centroX, centroY);
+        ctx.rotate(angulo);
+        const suavizado = ctx.imageSmoothingEnabled;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(aspas, -lado / 2, -lado / 2, lado, lado);
+        ctx.imageSmoothingEnabled = suavizado;
+        ctx.restore();
+    }
 }
 
 function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, filtro = 'none') {
@@ -2648,7 +2678,8 @@ function dibujar() {
                 dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback);
             } else {
                 if (spriteMapa) {
-                    if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
+                    if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
+                    else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (tipo === 90 && (estado.hambre <= 50 || estado.sed <= 50)) {
