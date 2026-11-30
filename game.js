@@ -256,6 +256,12 @@ let estado = {
     cebolla: 0,
     pan: 0,
     tablas: 0,
+    vigaMetal: 0, tornillosMetal: 0,
+    vigaHierro: 0, tornillosHierro: 0,
+    vigaCobre: 0, tornillosCobre: 0,
+    vigaOro: 0, tornillosOro: 0,
+    puenteExpansion1: 0, puenteExpansion2: 0, puenteExpansion3: 0, puenteExpansion4: 0, puenteExpansion5: 0,
+    puenteExpansion6: 0, puenteExpansion7: 0, puenteExpansion8: 0, puenteExpansion9: 0, puenteExpansion10: 0,
     comidaGallina: 0,
     comidaCerdo: 0,
     comidaVaca: 0,
@@ -415,7 +421,16 @@ const recursosMochila = [
     { nombre: 'Mango', icono: '🥭', id: 'txt-mango', estado: 'mango' },
     { nombre: 'Pollo', icono: '🍗', id: 'txt-pollo', estado: 'pollo' },
     { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
-    { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' }
+    { nombre: 'Tablas', icono: '🪵', id: 'txt-planks', estado: 'tablas' },
+    { nombre: 'Viga de Metal', icono: '🔩', id: 'txt-viga-metal', estado: 'vigaMetal' },
+    { nombre: 'Tornillos de Metal', icono: '⚙️', id: 'txt-tornillos-metal', estado: 'tornillosMetal' },
+    { nombre: 'Viga de Hierro', icono: '🔩', id: 'txt-viga-hierro', estado: 'vigaHierro' },
+    { nombre: 'Tornillos de Hierro', icono: '⚙️', id: 'txt-tornillos-hierro', estado: 'tornillosHierro' },
+    { nombre: 'Viga de Cobre', icono: '🔩', id: 'txt-viga-cobre', estado: 'vigaCobre' },
+    { nombre: 'Tornillos de Cobre', icono: '⚙️', id: 'txt-tornillos-cobre', estado: 'tornillosCobre' },
+    { nombre: 'Viga de Oro', icono: '🔩', id: 'txt-viga-oro', estado: 'vigaOro' },
+    { nombre: 'Tornillos de Oro', icono: '⚙️', id: 'txt-tornillos-oro', estado: 'tornillosOro' },
+    ...Array.from({ length: 10 }, (_, i) => ({ nombre: `Puente de madera ${i + 1}`, icono: '🪵', id: `txt-puente-${i + 1}`, estado: `puenteExpansion${i + 1}` }))
 ];
 Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
     if (recursosMochila.some(recurso => recurso.estado === tipo)) return;
@@ -1522,12 +1537,13 @@ async function intentarExpandirGranja() {
     if (estado.nivel < exp.nivel) { notificar("Necesitas Nivel " + exp.nivel + "."); return; }
     if (estado.madera < exp.madera) { notificar("Necesitas " + exp.madera + " Madera."); return; }
     if (estado.dinero < exp.monedas) { notificar("Necesitas " + exp.monedas + " Monedas."); return; }
+    if ((estado[exp.puente] || 0) < 1) { notificar(`Necesitas fabricar el Puente ${expansionActual + 1}.`); return; }
 
-    const aceptada = await preguntar(`¿Gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`);
+    const aceptada = await preguntar(`¿Usar el Puente ${expansionActual + 1} y gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`);
     if (!aceptada) return;
 
     // Revisa de nuevo: mientras se decidía, pudo cambiar el inventario.
-    if (estado.nivel < exp.nivel || estado.madera < exp.madera || estado.dinero < exp.monedas) {
+    if (estado.nivel < exp.nivel || estado.madera < exp.madera || estado.dinero < exp.monedas || (estado[exp.puente] || 0) < 1) {
         notificar("Ya no tienes los recursos necesarios para expandir.");
         return;
     }
@@ -1536,6 +1552,7 @@ async function intentarExpandirGranja() {
         return;
     }
 
+    estado[exp.puente] -= 1;
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
     expansionActual++; registrarMision('expandir');
@@ -1600,7 +1617,7 @@ const TITULOS_ESTACION = {
     licuadora: 'Licuadora',
     conserva: 'Conserva'
 };
-const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceiteMaiz: 'Aceite de maíz', aceiteOliva: 'Aceite de oliva', aderezo: 'Aderezo', salsa: 'Salsa de tomate', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
+const NOMBRES_EXTRA = { madera: 'Madera', metal: 'Metal', hierro: 'Hierro', cobre: 'Cobre', oro: 'Oro', vigaMetal: 'Viga de Metal', tornillosMetal: 'Tornillos de Metal', vigaHierro: 'Viga de Hierro', tornillosHierro: 'Tornillos de Hierro', vigaCobre: 'Viga de Cobre', tornillosCobre: 'Tornillos de Cobre', vigaOro: 'Viga de Oro', tornillosOro: 'Tornillos de Oro', harina: 'Harina', azucar: 'Azúcar', carbon: 'Carbón', aceiteMaiz: 'Aceite de maíz', aceiteOliva: 'Aceite de oliva', aderezo: 'Aderezo', salsa: 'Salsa de tomate', aceituna: 'Aceituna', mango: 'Mango', pollo: 'Pollo', avena: 'Avena', cafe: 'Café' };
 
 // Recetas de cada estación. Cada estación puede preparar una cosa a la vez, pero hay varias estaciones en paralelo.
 // Recetas de cocina que van en una estación (por defecto, la parrilla).
@@ -1632,14 +1649,32 @@ const RECETAS_ESTACION = {
         ...recetasDeEstacion('lecheria')
     ],
     mesa: [
-        { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO }
+        { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion1', nombre: 'Puente de madera 1', icono: '🪵', ingredientes: { tablas: 8 }, salida: { puenteExpansion1: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion2', nombre: 'Puente de madera 2', icono: '🪵', ingredientes: { tablas: 8, vigaMetal: 4, tornillosMetal: 6 }, salida: { puenteExpansion2: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion3', nombre: 'Puente de madera 3', icono: '🪵', ingredientes: { tablas: 10, vigaMetal: 5, tornillosMetal: 8 }, salida: { puenteExpansion3: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion4', nombre: 'Puente de madera 4', icono: '🪵', ingredientes: { tablas: 12, vigaHierro: 6, tornillosHierro: 8 }, salida: { puenteExpansion4: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion5', nombre: 'Puente de madera 5', icono: '🪵', ingredientes: { tablas: 14, vigaHierro: 8, tornillosHierro: 10 }, salida: { puenteExpansion5: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion6', nombre: 'Puente de madera 6', icono: '🪵', ingredientes: { tablas: 16, vigaCobre: 8, tornillosCobre: 10 }, salida: { puenteExpansion6: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion7', nombre: 'Puente de madera 7', icono: '🪵', ingredientes: { tablas: 18, vigaCobre: 10, tornillosCobre: 12 }, salida: { puenteExpansion7: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion8', nombre: 'Puente de madera 8', icono: '🪵', ingredientes: { tablas: 20, vigaHierro: 12, tornillosHierro: 14 }, salida: { puenteExpansion8: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion9', nombre: 'Puente de madera 9', icono: '🪵', ingredientes: { tablas: 24, vigaOro: 14, tornillosOro: 16 }, salida: { puenteExpansion9: 1 }, duracion: 5 * MINUTO },
+        { id: 'puenteExpansion10', nombre: 'Puente de madera 10', icono: '🪵', ingredientes: { tablas: 28, vigaOro: 16, tornillosOro: 18 }, salida: { puenteExpansion10: 1 }, duracion: 5 * MINUTO }
     ],
     fundicion: [
         { id: 'carbon', nombre: 'Carbón', icono: '🪨', ingredientes: { madera: 3 }, salida: { carbon: 1 }, duracion: 20 * MINUTO },
         { id: 'ingoteMetal', nombre: 'Lingote de Metal', icono: '🔩', ingredientes: { metal: 3 }, salida: { ingoteMetal: 1 }, duracion: 30 * MINUTO },
         { id: 'ingoteHierro', nombre: 'Lingote de Hierro', icono: '⚙️', ingredientes: { hierro: 3 }, salida: { ingoteHierro: 1 }, duracion: 30 * MINUTO },
         { id: 'ingoteCobre', nombre: 'Lingote de Cobre', icono: '🔔', ingredientes: { cobre: 3 }, salida: { ingoteCobre: 1 }, duracion: 30 * MINUTO },
-        { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', ingredientes: { oro: 3 }, salida: { ingoteOro: 1 }, duracion: 30 * MINUTO }
+        { id: 'ingoteOro', nombre: 'Lingote de Oro', icono: '🏆', ingredientes: { oro: 3 }, salida: { ingoteOro: 1 }, duracion: 30 * MINUTO },
+        { id: 'vigaMetal', nombre: 'Viga de Metal', icono: '🔩', ingredientes: { ingoteMetal: 2 }, salida: { vigaMetal: 1 }, duracion: 5 * MINUTO },
+        { id: 'tornillosMetal', nombre: 'Tornillos de Metal', icono: '⚙️', ingredientes: { ingoteMetal: 1 }, salida: { tornillosMetal: 6 }, duracion: 5 * MINUTO },
+        { id: 'vigaHierro', nombre: 'Viga de Hierro', icono: '🔩', ingredientes: { ingoteHierro: 2 }, salida: { vigaHierro: 1 }, duracion: 5 * MINUTO },
+        { id: 'tornillosHierro', nombre: 'Tornillos de Hierro', icono: '⚙️', ingredientes: { ingoteHierro: 1 }, salida: { tornillosHierro: 6 }, duracion: 5 * MINUTO },
+        { id: 'vigaCobre', nombre: 'Viga de Cobre', icono: '🔩', ingredientes: { ingoteCobre: 2 }, salida: { vigaCobre: 1 }, duracion: 5 * MINUTO },
+        { id: 'tornillosCobre', nombre: 'Tornillos de Cobre', icono: '⚙️', ingredientes: { ingoteCobre: 1 }, salida: { tornillosCobre: 6 }, duracion: 5 * MINUTO },
+        { id: 'vigaOro', nombre: 'Viga de Oro', icono: '🔩', ingredientes: { ingoteOro: 2 }, salida: { vigaOro: 1 }, duracion: 5 * MINUTO },
+        { id: 'tornillosOro', nombre: 'Tornillos de Oro', icono: '⚙️', ingredientes: { ingoteOro: 1 }, salida: { tornillosOro: 6 }, duracion: 5 * MINUTO }
     ],
     molino: ESTACIONES.molino.recetas.map(receta => ({
         id: receta.id,
