@@ -601,7 +601,7 @@ function dimensionesColision(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
     // Árboles frutales, normales y tocón: solo colisiona la base inferior.
     // La copa y el resto del cuerpo son visuales y pueden sobresalir del borde de la land.
-    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 20, alto: 12, offsetX: 0, offsetY: -4 };
+    if (TIPOS_ARBOL.includes(tipo)) return { ancho: 20, alto: 12, offsetX: 0, offsetY: -20 };
     if (sprite?.huella) return dimensionesSprite(sprite);
     if (TIPOS_MINA.includes(tipo)) return { ancho: 37, alto: 15, offsetX: -5.5, offsetY: -34 };
     if (tipo === 91) return { ancho: 24, alto: 24, offsetX: -12, offsetY: -32 };
@@ -3632,14 +3632,31 @@ function libreEnPunto(px, py) {
 function moverLibre(id, px, py) {
     const objeto = libres.find(o => o.id === id);
     if (!objeto) return false;
-    const revision = moverObjeto(
-        [...parcelas, ...obstaculosParaParcela(id), objeto],
-        id,
-        px,
-        py + 32,
-        terrenoLibre()
+
+    // Validar la nueva posición sin incluir la huella antigua del mismo objeto.
+    // Solo se actualizan sus coordenadas después de aprobar la colocación.
+    const dimensiones = dimensionesColision(objeto.tipo);
+    const candidato = {
+        ...objeto,
+        ...dimensiones,
+        x: px,
+        y: py + 32
+    };
+    const obstaculos = [
+        ...parcelas,
+        ...obstaculosParaParcela(id)
+    ];
+    const revision = revisarColocacion(
+        candidato,
+        obstaculos,
+        terrenoLibre(),
+        id
     );
     if (!revision.ok) { notificar(revision.motivo); return false; }
+
+    objeto.x = candidato.x;
+    objeto.y = candidato.y;
+    Object.assign(objeto, dimensiones);
     return true;
 }
 
