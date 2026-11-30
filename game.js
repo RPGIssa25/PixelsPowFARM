@@ -420,6 +420,20 @@ function dimensionesSprite(sprite) {
     return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
 }
 
+function centroVisualParcela(x, y) {
+    const huella = SPRITE_PARCELA.huella;
+    if (!huella) return { x: x + TAMANO_CUADRO / 2, y: y + TAMANO_CUADRO / 2 };
+    const altoSprite = TAMANO_CUADRO * SPRITE_PARCELA.altura;
+    const escala = altoSprite / huella.altoImagen;
+    const anchoSprite = huella.anchoImagen * escala;
+    const drawX = x + (TAMANO_CUADRO - anchoSprite) / 2;
+    const drawY = y + TAMANO_CUADRO - altoSprite - 4;
+    return {
+        x: drawX + ((huella.izq + huella.der) / 2) * escala,
+        y: drawY + ((huella.arr + huella.aba) / 2) * escala
+    };
+}
+
 function dimensionesParcela() {
     if (!SPRITE_PARCELA.huella) return { ancho: 64, alto: 64 };
     return dimensionesSprite(SPRITE_PARCELA);
@@ -2893,39 +2907,42 @@ function dibujarParcelas(offsetX, offsetY) {
         const id = parcela.id;
         const filtroHumedad = cultivosRegados[id] ? 'brightness(0.78) saturate(0.85) contrast(1.05)' : 'none';
         dibujarSpriteCanvas(SPRITE_PARCELA.src, x, y, SPRITE_PARCELA.altura, null, 1, filtroHumedad);
+        const centro = centroVisualParcela(x, y);
+        const cx = centro.x;
+        const cy = centro.y;
         const tipo = cultivoEnParcela[id];
         if (cultivoCreciendoPorId[tipo]) {
             const tipoCultivo = cultivoCreciendoPorId[tipo];
             const cultivo = CULTIVOS[tipoCultivo];
             if (!cultivosRegados[id]) {
                 ctx.fillStyle = "#9e9e9e";
-                ctx.fillRect(x + 10, y + 10, 20, 20);
+                ctx.fillRect(cx - 10, cy - 10, 20, 20);
                 ctx.font = "18px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, x + 20, y + 20);
+                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.font = "bold 10px Arial";
-                ctx.fillText("💧", x + 32, y + 8);
+                ctx.fillText("💧", cx + 12, cy - 12);
             } else {
                 const progreso = calcularProgreso(id, tipoCultivo);
                 ctx.font = "20px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, x + 20, y + 19);
+                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.fillStyle = "#222";
-                ctx.fillRect(x + 5, y + 33, 30, 4);
+                ctx.fillRect(cx - 15, cy + 15, 30, 4);
                 ctx.fillStyle = "#2ecc71";
-                ctx.fillRect(x + 5, y + 33, 30 * progreso, 4);
+                ctx.fillRect(cx - 15, cy + 15, 30 * progreso, 4);
 
                 const restante = cultivo.tiempo * factorCrecimiento() - (Date.now() - tiemposPlantado[id]);
                 if (restante <= 0) {
                     cultivoEnParcela[id] = cultivosMapa[tipoCultivo].listo;
                 } else {
                     ctx.fillStyle = "rgba(0,0,0,0.7)";
-                    ctx.fillRect(x + 5, y + 5, 30, 12);
+                    ctx.fillRect(cx - 15, cy - 25, 30, 12);
                     ctx.fillStyle = "#fff";
                     ctx.font = "bold 10px Arial";
-                    ctx.fillText(formatoRestante(restante), x + 20, y + 11);
+                    ctx.fillText(formatoRestante(restante), cx, cy - 19);
                 }
             }
         } else if (cultivoListoPorId[tipo]) {
@@ -2933,10 +2950,10 @@ function dibujarParcelas(offsetX, offsetY) {
             ctx.font = "24px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(cultivo.icono, x + 20, y + 22);
+            ctx.fillText(cultivo.icono, cx, cy);
             ctx.fillStyle = "#2ecc71";
             ctx.font = "bold 12px Arial";
-            ctx.fillText("¡Listo!", x + 20, y + 5);
+            ctx.fillText("¡Listo!", cx, cy - 18);
         }
     });
 }
