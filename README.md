@@ -17,3 +17,10 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - El molino usa un PNG único con las aspas integradas y se escala conservando su proporción original.
 - Para este sprite alto, la colisión se calcula únicamente con los píxeles visibles de su base (el 32 % inferior de la silueta). La torre puede sobresalir por el borde superior de la land; la base sí debe permanecer dentro y respetar obstáculos.
 - El molino y el personaje son objetos libres: se pueden seleccionar y mover con la herramienta «Mover». Sus posiciones guardadas no se fuerzan al iniciar la partida.
+
+## Efectos visuales de estaciones
+
+- El horno de pan y la fundición muestran fuego únicamente mientras tienen un trabajo en curso.
+- La parrilla muestra fuego y humo únicamente mientras conserva combustible.
+- Los efectos se dibujan de forma procedural en Canvas, sin modificar los PNG ni crear partículas persistentes.
+- El fuego y el humo son decorativos: no modifican la posición, la huella ni las colisiones de las estaciones.
