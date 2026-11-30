@@ -3667,35 +3667,11 @@ function moverIndustria(id, px, py) {
 
 // La selección, colocación, movimiento y obstáculos comparten exactamente la misma huella.
 function puntoDentroDeSeleccionVisual(objeto, px, py) {
-    if (!TIPOS_ARBOL.includes(objeto.tipo)) {
-        return puntoDentroDeObjeto(
-            { ...objeto, ...dimensionesColision(objeto.tipo) },
-            px,
-            py
-        );
-    }
-
-    const sprite = SPRITES_POR_TIPO[objeto.tipo];
-    const imagen = sprite ? obtenerImagenSprite(sprite.src) : null;
-    const recorte = sprite?.recorte;
-    const escala = sprite?.escalaArbol || sprite?.escalaTocon;
-    if (!imagen?.complete || !imagen.naturalWidth || !recorte || !escala) {
-        return puntoDentroDeObjeto(
-            { ...objeto, ...dimensionesColision(objeto.tipo) },
-            px,
-            py
-        );
-    }
-
-    const ancho = imagen.naturalWidth * escala;
-    const alto = imagen.naturalHeight * escala;
-    const izquierdaLienzo = objeto.x - TAMANO_CUADRO / 2 + (TAMANO_CUADRO - ancho) / 2;
-    const arribaLienzo = objeto.y - TAMANO_CUADRO - alto - 4 + TAMANO_CUADRO;
-    const izquierda = izquierdaLienzo + recorte.izq * escala;
-    const derecha = izquierdaLienzo + recorte.der * escala;
-    const arriba = arribaLienzo + recorte.arr * escala;
-    const abajo = arribaLienzo + recorte.aba * escala;
-    return px >= izquierda && px <= derecha && py >= arriba && py <= abajo;
+    return puntoDentroDeObjeto(
+        { ...objeto, ...dimensionesColision(objeto.tipo) },
+        px,
+        py
+    );
 }
 
 function libreEnPunto(px, py) {
