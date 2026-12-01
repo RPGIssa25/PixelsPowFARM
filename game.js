@@ -5401,25 +5401,48 @@ function iniciarCarga() {
 
     if (lista.length === 0) { ocultar(); return; }
     // Si alguna imagen tarda demasiado, no se queda bloqueado: se oculta a los 15 s.
-    const limite = setTimeout(ocultar, 15000);
-    const marcar = () => {
-        if (terminado) return;
-        listos += 1;
-        actualizar();
-        if (listos >= lista.length) {
-            clearTimeout(limite);
-            ocultar();
+    // Sin límite de tiempo: el juego no se muestra hasta que TODOS los PNG estén cargados y decodificados.
+    // Una imagen que falla se vuelve a pedir; si nunca carga, la pantalla de carga muestra el error y no se oculta.
+    const decodificar = imagen => (imagen.decode ? imagen.decode().catch(() => {}) : Promise.resolve());
+    const cargarPng = async src => {
+        for (let intento = 1; intento <= 4; intento++) {
+            const imagen = obtenerImagenSprite(src);
+            if (imagen.complete && imagen.naturalWidth > 0) {
+                await decodificar(imagen);
+                return true;
+            }
+            if (!imagen.complete) {
+                const ok = await new Promise(resolve => {
+                    imagen.addEventListener('load', () => resolve(true), { once: true });
+                    imagen.addEventListener('error', () => resolve(false), { once: true });
+                });
+                if (ok) {
+                    await decodificar(imagen);
+                    return true;
+                }
+            }
+            // Falló: se descarta de la caché y se pide de nuevo tras una pausa.
+            IMAGENES_SPRITES.delete(src);
+            await new Promise(resolve => setTimeout(resolve, 500 * intento));
         }
+        return false;
     };
 
-    lista.forEach(src => {
-        const imagen = obtenerImagenSprite(src);
-        if (imagen.complete) {
-            marcar();
+    const fallidos = [];
+    Promise.all(lista.map(async src => {
+        if (await cargarPng(src)) {
+            listos += 1;
+            actualizar();
         } else {
-            imagen.addEventListener('load', marcar, { once: true });
-            imagen.addEventListener('error', marcar, { once: true });
+            fallidos.push(src);
         }
+    })).then(() => {
+        if (fallidos.length === 0) {
+            ocultar();
+            return;
+        }
+        texto.textContent = `No se pudieron cargar ${fallidos.length} imágenes. Recarga la página (F5).`;
+        console.error('Imágenes sin cargar:', fallidos);
     });
     actualizar();
 }
