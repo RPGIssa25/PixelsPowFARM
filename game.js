@@ -4403,13 +4403,15 @@ function dibujarIconoCultivo(tipoCultivo, fase, x, y) {
     const nombre = ARCHIVO_CULTIVO[tipoCultivo] || tipoCultivo;
     const imagen = obtenerImagenSprite(`assets/cultivos/cultivo_${nombre}_${fase}.png`);
     if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
-    const escala = TAMANO_CUADRO / LIENZO_CULTIVO;
+    const escalaVisual = tipoCultivo === 'lechuga' && fase === 'creciendo' ? 0.5 : 1;
+    const escala = TAMANO_CUADRO / LIENZO_CULTIVO * escalaVisual;
     const DESPLAZAMIENTO_BASE = 5; // bajar la base dentro de la parcela (px del juego)
     const origenY = y + TAMANO_CUADRO / 2 - BASE_CULTIVO * escala + DESPLAZAMIENTO_BASE;
+    const tamano = TAMANO_CUADRO * escalaVisual;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagen, Math.round(x), Math.round(origenY), TAMANO_CUADRO, TAMANO_CUADRO);
+    ctx.drawImage(imagen, Math.round(x + (TAMANO_CUADRO - tamano) / 2), Math.round(origenY), tamano, tamano);
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
