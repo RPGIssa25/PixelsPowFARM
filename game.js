@@ -2926,6 +2926,19 @@ function obtenerCantidadObjeto(objeto) {
     return estado[objeto.estado];
 }
 
+// Tamaño del PNG en el hotbar para cada industria: el dibujo visible mide ~58 px y queda dentro del cuadro.
+const TAMANO_HOTBAR_INDUSTRIA = {
+    horno: 80,
+    parrilla: 98,
+    mesa: 91,
+    fundicion: 94,
+    pozo: 77,
+    lecheria: 59,
+    prensa: 65,
+    licuadora: 60,
+    conserva: 77
+};
+
 function renderizarHotbar() {
     document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
@@ -2945,10 +2958,14 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande`)
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui hotbar-slot-grande')
                 : document.createElement('span');
+        if (TAMANO_HOTBAR_INDUSTRIA[objeto.id]) {
+            icono.style.width = `${TAMANO_HOTBAR_INDUSTRIA[objeto.id]}px`;
+            icono.style.height = `${TAMANO_HOTBAR_INDUSTRIA[objeto.id]}px`;
+        }
         if (!objeto.sprite && !spriteAnimal) {
             icono.className = 'hotbar-slot-icon';
             icono.textContent = objeto.icono;

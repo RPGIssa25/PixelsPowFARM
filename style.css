@@ -340,7 +340,12 @@
      font-size: 28px;
  }
 
- /* Saquitos de semillas: ocupan casi todo el cuadro y van centrados; sin nombre debajo. */
+ /* Industrias en el hotbar: el tamaño del PNG se fija en game.js; el área transparente no recibe clics. */
+.hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-industria {
+    pointer-events: none;
+}
+
+/* Saquitos de semillas: ocupan casi todo el cuadro y van centrados; sin nombre debajo. */
  .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-grande {
      width: 66px;
      height: 66px;
