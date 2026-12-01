@@ -2469,8 +2469,14 @@ function renderizarEstacion() {
     contenedor.style.maxHeight = '50vh';
     contenedor.style.overflowY = 'auto';
     const seleccionada = RECETAS_ESTACION[tipo].find(receta => receta.id === idReceta);
+    const recetaCofre = tipo === 'mesa'
+        ? RECETAS_ESTACION[tipo].find(receta => receta.id === 'cofreMadera')
+        : null;
+    const recetasVisibles = recetaCofre
+        ? [recetaCofre, ...RECETAS_ESTACION[tipo].filter(receta => receta !== recetaCofre)]
+        : RECETAS_ESTACION[tipo];
 
-    RECETAS_ESTACION[tipo].forEach(receta => {
+    recetasVisibles.forEach(receta => {
         const desbloqueada = estaDesbloqueada(receta);
         const opcion = document.createElement('div');
         opcion.className = `recipe-option${receta.id === seleccionada?.id ? ' selected' : ''}`;
