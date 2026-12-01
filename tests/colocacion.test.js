@@ -56,14 +56,15 @@ test('autoalinea parcelas hasta 2 px por cualquiera de sus cuatro lados', () => 
     assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
 });
 
-test('autoalinea aunque haya hasta 1 px de error en ambos ejes', () => {
+test('autoalinea por proximidad real de la caja aunque haya desplazamiento lateral', () => {
     const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
     const dimensiones = { ancho: 20, alto: 20 };
 
-    assert.deepEqual(encontrarAlineacionParcela(102, 81, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58, 81, [parcela], dimensiones), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(81, 102, [parcela], dimensiones), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(81, 58, [parcela], dimensiones), { x: 80, y: 59 });
+    assert.deepEqual(encontrarAlineacionParcela(102, 90, [parcela], dimensiones), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58, 90, [parcela], dimensiones), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(90, 102, [parcela], dimensiones), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(90, 58, [parcela], dimensiones), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(102, 110, [parcela], dimensiones), null);
 });
 
 test('alinea por cajas de PNG con hasta 2 px de distancia y deja un píxel', () => {
@@ -71,7 +72,7 @@ test('alinea por cajas de PNG con hasta 2 px de distancia y deja un píxel', () 
     const dimensiones = { ancho: 20, alto: 20, offsetX: -10, offsetY: -20, tipo: 1 };
 
     assert.deepEqual(encontrarAlineacionParcela(102, 82, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(61, 82, [parcela], dimensiones), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58, 82, [parcela], dimensiones), { x: 59, y: 80 });
     assert.deepEqual(encontrarAlineacionParcela(101, 82, [parcela], dimensiones), { x: 101, y: 80 });
     assert.deepEqual(encontrarAlineacionParcela(82, 102, [parcela], dimensiones), { x: 80, y: 101 });
     assert.deepEqual(encontrarAlineacionParcela(82, 58, [parcela], dimensiones), { x: 80, y: 59 });
