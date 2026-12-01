@@ -17,7 +17,7 @@ ctx.imageSmoothingEnabled = false;
 const SPRITES_POR_TIPO = {
     50: { src: 'assets/horno_pan.png', fallback: '🍞', altura: 1.55, topeVisible: true, huella: { anchoImagen: 307, altoImagen: 432, izq: 34, arr: 58, der: 281, aba: 373 } },
     51: { src: 'assets/parrilla.png', fallback: '🍖', altura: 1.55, topeVisible: true, huella: { anchoImagen: 307, altoImagen: 432, izq: 15, arr: 99, der: 272, aba: 324 } },
-    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, huella: { anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
+    52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, topeVisible: true, huella:{ anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
     55: { src: 'assets/industrias/lecheria_nueva.png', fallback: '🧀', altura: 1.55, huella: null },
@@ -2309,8 +2309,12 @@ function dibujarEtiquetaTexto(x, y, texto, colorFondo, arriba = false) {
 
 // Altura (píxeles) donde empieza el sprite de un animal: aquí van sus barras y etiquetas.
 function topeSpriteAnimal(y, tipo) {
-    const altura = SPRITES_ANIMALES[tipo] ? SPRITES_ANIMALES[tipo].altura : 0.8;
-    return Math.round(y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4);
+    const sprite = SPRITES_ANIMALES[tipo];
+    const altura = sprite ? sprite.altura : 0.8;
+    let tope = y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4;
+    // El PNG del animal tiene aire transparente arriba: las barras se pegan a la cabeza visible.
+    if (sprite?.huella) tope += sprite.huella.arr * (TAMANO_CUADRO * altura / sprite.huella.altoImagen);
+    return Math.round(tope);
 }
 
 // Altura (píxeles) donde empieza el PNG de un objeto según su tipo: sus barras de tiempo van justo encima.
