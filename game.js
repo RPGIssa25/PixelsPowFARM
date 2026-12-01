@@ -1775,25 +1775,68 @@ function desbloquearZonaExpansion(zona, recompensas) {
     return true;
 }
 
-async function intentarExpandirGranja() {
+// Ventana de expansión: muestra requisitos, lo que tienes y lo que falta. El botón Expandir solo aparece si cumples todo.
+function cumpleRequisitosExpansion(exp) {
+    return estado.nivel >= exp.nivel && estado.madera >= exp.madera && estado.dinero >= exp.monedas && (estado[exp.puente] || 0) >= 1;
+}
+
+function abrirExpansion() {
+    renderizarExpansion();
+    document.getElementById('modal-expansion').style.display = 'block';
+}
+
+function cerrarExpansion() {
+    document.getElementById('modal-expansion').style.display = 'none';
+}
+
+function renderizarExpansion() {
+    const exp = EXPANSIONES[expansionActual];
+    const titulo = document.getElementById('modal-expansion-titulo');
+    const lista = document.getElementById('expansion-requisitos');
+    const boton = document.getElementById('btn-expandir');
+    lista.replaceChildren();
+    if (!exp) {
+        titulo.textContent = 'Granja completa';
+        boton.style.display = 'none';
+        const mensaje = document.createElement('p');
+        mensaje.textContent = 'Has completado las 10 expansiones.';
+        lista.appendChild(mensaje);
+        return;
+    }
+    titulo.textContent = `Expansión ${expansionActual + 1} de 10`;
+    const requisitos = [
+        { nombre: 'Nivel', tengo: estado.nivel, necesito: exp.nivel },
+        { nombre: 'Madera', tengo: estado.madera, necesito: exp.madera },
+        { nombre: 'Monedas', tengo: estado.dinero, necesito: exp.monedas },
+        { nombre: `Puente ${expansionActual + 1}`, tengo: estado[exp.puente] || 0, necesito: 1 }
+    ];
+    requisitos.forEach(({ nombre, tengo, necesito }) => {
+        const cumple = tengo >= necesito;
+        const fila = document.createElement('div');
+        fila.className = `expansion-fila${cumple ? ' cumple' : ''}`;
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = nombre;
+        const valor = document.createElement('span');
+        valor.textContent = `${tengo} / ${necesito}`;
+        const estadoTexto = document.createElement('span');
+        estadoTexto.className = 'expansion-estado';
+        estadoTexto.textContent = cumple ? 'Cumplido' : `Te faltan ${necesito - tengo}`;
+        fila.append(etiqueta, valor, estadoTexto);
+        lista.appendChild(fila);
+    });
+    boton.style.display = cumpleRequisitosExpansion(exp) ? 'inline-block' : 'none';
+}
+
+function expandirGranja() {
     const exp = EXPANSIONES[expansionActual];
     const zona = zonasExpansion[expansionActual];
     if (!exp || !zona) {
         notificar("¡Felicidades! Has completado las 10 expansiones.");
+        cerrarExpansion();
         return;
     }
-
-    if (estado.nivel < exp.nivel) { notificar("Necesitas Nivel " + exp.nivel + "."); return; }
-    if (estado.madera < exp.madera) { notificar("Necesitas " + exp.madera + " Madera."); return; }
-    if (estado.dinero < exp.monedas) { notificar("Necesitas " + exp.monedas + " Monedas."); return; }
-    if ((estado[exp.puente] || 0) < 1) { notificar(`Necesitas fabricar el Puente ${expansionActual + 1}.`); return; }
-
-    const aceptada = await preguntar(`¿Usar el Puente ${expansionActual + 1} y gastar ${exp.madera} de Madera y ${exp.monedas} Monedas para expandir?`);
-    if (!aceptada) return;
-
-    // Revisa de nuevo: mientras se decidía, pudo cambiar el inventario.
-    if (estado.nivel < exp.nivel || estado.madera < exp.madera || estado.dinero < exp.monedas || (estado[exp.puente] || 0) < 1) {
-        notificar("Ya no tienes los recursos necesarios para expandir.");
+    if (!cumpleRequisitosExpansion(exp)) {
+        renderizarExpansion();
         return;
     }
     if (!desbloquearZonaExpansion(zona, exp.recompensas)) {
@@ -1815,6 +1858,7 @@ async function intentarExpandirGranja() {
 
     actualizarUI();
     notificar(`¡Expansión ${expansionActual} de 10 completada! Se desbloquearon nuevos terrenos.`);
+    cerrarExpansion();
 }
 
 const POSICION_FIJA = {
@@ -4404,7 +4448,7 @@ function manejarAccion(e) {
         const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
 
         if (e.button === 0 && tipoActual === 77 && !objetoMoviendose) {
-            intentarExpandirGranja();
+            abrirExpansion();
             return;
         }
 
@@ -4820,6 +4864,7 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function actualizarUI() {
+    if (document.getElementById('modal-expansion').style.display === 'block') renderizarExpansion();
     refrescarMarcasNPC();
     renderizarRecursosMochila();
     renderizarHotbar();
@@ -4895,6 +4940,8 @@ function revisarCultivosPodridos() {
 window.setInterval(revisarCultivosPodridos, 5000);
 
 Object.assign(window, {
+    expandirGranja,
+    cerrarExpansion,
     cambiarPestanaTienda,
     cambiarPestanaMochila,
     activarNFT,
