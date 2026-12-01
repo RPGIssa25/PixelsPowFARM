@@ -1,46 +1,69 @@
 # PixelsPowFARM
 
-## Colocación libre y colisiones con PNG
+> **REGLA DE ORO PARA AGENTES DE IA:** CUALQUIER AGENTE DE IA (Copilot, Claude, Cursor, etc.) que trabaje en este repositorio DEBE respetar las reglas documentadas en este README. No se permite modificar la lógica de colisiones, el sistema Snap to Grid ni las dimensiones de los sprites sin autorización explícita del dueño del proyecto.
 
-- La posición guardada de cada objeto se interpreta con el desplazamiento de dibujo de su sprite. Colocación, movimiento, selección y validación usan el mismo punto y los píxeles visibles del PNG.
-- Las colisiones se calculan con los píxeles visibles (alfa) del PNG a su escala real de dibujo; las zonas transparentes no ocupan espacio. Se rechaza solo un solapamiento visible entre objetos o píxeles visibles sobre agua.
-- La colocación es continua: sin cuadrícula ni límites de mapa adicionales. Al confirmar la colocación o el movimiento, las parcelas se autoalinean en sus cuatro lados si quedan a 5 px o menos, dejando 1 px de separación.
-- Los árboles, el molino y el pozo pueden extender su cuerpo fuera del borde de la land. Para ellos se comprueba que la zona visible de apoyo permanezca sobre tierra; la imagen completa sigue contando para evitar solapamientos con otros objetos.
-- Los cambios de posición se validan y guardan al confirmar el movimiento.
+PixelsPowFARM es un juego de granja en navegador. La escena se dibuja en un canvas 2D; la interfaz HTML y CSS contiene el HUD, los paneles y los modales.
 
+## Arquitectura actual
 
-## Molino alto y objetos con voladizo
+- `index.html`: estructura de la interfaz y carga `game.js` como módulo ES.
+- `game.js`: estado del juego, ciclo de renderizado, controles, interacción con el canvas, validación de objetos y guardado local.
+- `colocacion.js`: geometría sin dependencias del DOM para máscaras, comprobación de terreno y solapamientos, movimiento, selección y snap de parcelas.
+- `data/`: definiciones de cultivos, árboles, animales, recetas, estaciones, expansiones, habilidades, minas, misiones y NFT.
+- `assets/`: sprites PNG del juego.
+- `style.css`: presentación de la interfaz.
+- `tests/colocacion.test.js`: pruebas unitarias para geometría, colocación, movimiento, colisiones y snap.
 
-- El molino usa un PNG único con las aspas integradas y se escala conservando su proporción original.
-- El PNG completo evita solapamientos; solo el área visible de apoyo del 32 % inferior debe quedar en tierra. El cuerpo puede sobresalir de la land.
-- El molino y el personaje son objetos libres: se pueden seleccionar y mover con la herramienta «Mover». Sus posiciones guardadas no se fuerzan al iniciar la partida.
+El progreso se guarda localmente en el navegador. No hay un paso de compilación configurado: sirve la raíz del repositorio por HTTP para que el navegador pueda cargar los módulos y recursos.
 
+```sh
+python3 -m http.server 8000
+```
 
-## Minas con carrito
+Abre `http://localhost:8000`. Para ejecutar las pruebas:
 
-- Las cuatro minas usan los PNG de `assets/minas/`: metal, hierro, cobre y oro, cada una con estado de carrito vacío y lleno.
-- Todas se dibujan con una caja visual común de 128 px de alto y la misma proporción, para que el cambio de estado no altere su tamaño.
-- La colisión se calcula desde los píxeles visibles del PNG de cada estado.
-- No se debe animar desplazando la imagen completa de la mina. Para mover el carrito de forma independiente sin deformar la estructura, se necesita una capa PNG del carrito con transparencia o una secuencia de fotogramas del carrito.
+```sh
+node --test
+```
 
+## A) Reglas de colisión — INMUTABLES
 
-## Nuevas industrias PNG
+Las colisiones y la validez del terreno se resuelven mediante `revisarColocacion` y las máscaras de `colocacion.js`. Las máscaras representan los píxeles opacos de los PNG; las zonas transparentes no producen colisión. Una posición se rechaza si invade agua, se solapa con una entidad o no se dispone de una máscara necesaria para validarla.
 
-- La lechería, la prensa, la licuadora y el pozo usan los archivos de `assets/industrias/`.
-- Sus máscaras de colisión se calculan al cargar cada PNG usando únicamente los píxeles visibles con alfa mayor que cero. La escala y el punto de apoyo corresponden al dibujo existente.
-- El pozo conserva el tipo libre `91` y su interacción original: llenar el vaso con la herramienta «Vaso». Su altura de render se ajusta a 2 veces el tamaño de cuadro para compensar el margen transparente y darle presencia equivalente a los árboles normales.
-- La prensa usa una altura de render de 1.35 veces el tamaño de cuadro para reducir ligeramente su tamaño sin cambiar su proporción ni sus interacciones.
-- Los diseños anteriores de lechería, prensa y licuadora dejan de utilizarse.
+- Las parcelas se validan contra otras parcelas mediante sus cajas de colisión. En las interacciones con otros tipos de entidad se usan las máscaras PNG.
+- El granjero es una entidad libre. Al moverlo con la herramienta «Mover», su posición se valida contra parcelas, edificios, objetos y animales; no se puede dejar superpuesto o atravesando esas entidades. El juego no implementa un sistema independiente de caminar o pathfinding.
+- Cada animal usa sus dimensiones y máscara PNG propias. Tanto su colocación como su movimiento se validan contra el terreno, las parcelas, los objetos y los demás animales.
+- Si una entidad define una máscara de apoyo separada, esa máscara determina qué parte debe quedar sobre tierra; la máscara visual completa continúa participando en los solapamientos.
+- El terreno válido son las zonas de tierra desbloqueadas. Los huecos entre ellas son agua.
+- El movimiento solo actualiza la posición cuando la validación del destino es satisfactoria.
 
-## Árboles y tocones con voladizo
+**No cambies estas reglas ni sus dimensiones sin autorización explícita. Cualquier cambio futuro relacionado con colisiones debe pasar todas las pruebas unitarias existentes ejecutando `node --test`.**
 
-- Los árboles normales y frutales (con y sin fruta) usan los píxeles visibles del PNG completo para evitar solapamientos y para seleccionarlos.
-- La zona de apoyo del árbol debe permanecer en tierra; la copa puede sobresalir del borde de la land.
-- El tocón usa sus píxeles visibles completos al comprobar el terreno y los solapamientos.
-- Con la herramienta «Mover», un objeto seleccionado se puede mover con arrastre o con clic en origen y destino; la nueva posición se valida y guarda al soltarlo.
-- No se modifican el tamaño ni el punto de dibujo de los PNG.
+## B) Colocación de parcelas — Snap to Grid magnético
 
-## Regla común para todos los objetos movibles
-- Los objetos libres, industrias, minas, animales, personaje, cartel y parcelas usan las máscaras alfa de sus PNG para validar terreno, solapamiento y selección.
-- Las parcelas pueden quedar con 1 px de separación y se alinean en sus cuatro lados al confirmar la colocación o el movimiento, con una tolerancia de hasta 5 px; en cualquier otra posición la colocación sigue siendo libre.
-- Las pruebas verifican agua, píxeles transparentes, solapamientos reales, voladizos, alineamiento de parcelas y movimiento sin dejar ocupada la posición anterior.
+`snapParcelaToGrid` compara los centros de la parcela que se coloca y sus vecinas, selecciona como referencia la parcela más cercana y elige el destino cardinal más próximo. Ajusta la parcela a uno de sus cuatro lados —arriba, abajo, izquierda o derecha— con **1 px exacto de separación**.
+
+La tolerancia configurada es de **8 px**. En la implementación, el snap se habilita cuando la diferencia entre centros en cada eje es estrictamente menor que la media de las dimensiones de ambas parcelas más esos 8 px. Por tanto, esos 8 px son el margen magnético añadido a la distancia entre centros correspondiente al tamaño de las parcelas; no son la distancia centro-a-centro total.
+
+El ajuste se aplica al colocar o soltar la parcela (`mouseup/drop`), nunca mientras sigue la posición del cursor durante el arrastre.
+
+## C) Feedback visual de validación
+
+Mientras una parcela está seleccionada para mover, el renderizado muestra sobre ella un rectángulo punteado de validación:
+
+- Verde (`rgba(0, 255, 0, 0.8)`) si `revisarColocacion` acepta la posición.
+- Rojo (`rgba(255, 0, 0, 0.8)`) si la rechaza.
+- El borde usa `ctx.setLineDash([4, 4])` y `ctx.lineWidth = 2`.
+- Inmediatamente después de `ctx.strokeRect(...)` se ejecuta `ctx.setLineDash([])` para no dejar el patrón punteado activo para otros dibujos.
+
+El borde solo se dibuja mientras la parcela está en estado de movimiento; al dejar ese estado, desaparece. No requiere animaciones ni efectos de brillo.
+
+## D) ADN visual del juego
+
+Dirección artística aprobada: **Adorable Chibi Kawaii 16-bit Pixel Art RPG aesthetic** (referencias de sensibilidad: Harvest Moon / Stardew Valley / Sprout Lands). Los sprites se preparan sobre **fondo blanco puro (`#FFFFFF`) para recorte**, con **contorno marrón oscuro (`#3b2314`)** y **vista frontal 2.5D**.
+
+Las parcelas son planas, sin marcos 3D, y llevan textura de dithering. No cambies las dimensiones ni la escala de los sprites existentes sin autorización explícita.
+
+## Regla de cambios
+
+Antes de cambiar una regla protegida, solicita autorización explícita al dueño del proyecto. Mantén sincronizados el código, las pruebas y esta documentación; las colisiones solo se consideran válidas si pasan `node --test`.
