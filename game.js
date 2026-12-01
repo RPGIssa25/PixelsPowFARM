@@ -466,6 +466,7 @@ Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
     recursosMochila.push({
         nombre: cultivo.nombre,
         icono: cultivo.icono,
+        sprite: `assets/cultivos/cultivo_${ARCHIVO_CULTIVO[tipo] || tipo}_listo.png`,
         id: `txt-${tipoId}`,
         estado: tipo
     });
