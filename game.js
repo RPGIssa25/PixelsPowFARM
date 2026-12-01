@@ -3561,7 +3561,9 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
 
 // Puentes: cada expansión tiene su PNG (assets/estructuras/puente_nivel_1.png a _9.png), sin modificar el archivo.
 // Sus extremos se apoyan APOYO_PUENTE px sobre la tierra de cada land, a ambos lados del hueco.
-const APOYO_PUENTE = 16;
+const APOYO_PUENTE = 40;
+// Margen extra a cada lado de la franja caminable, para que el granjero cruce aunque no esté exactamente centrado.
+const TOLERANCIA_PUENTE = 16;
 // Medidas del PNG (1536 × 1152): columna izquierda y derecha de los extremos, fila de cada extremo y alto de los pilares.
 const PUENTE_MEDIDAS = {
     1: { izq: 22, der: 1514, yIzq: 641, yDer: 641, pilar: 424 },
@@ -3637,13 +3639,13 @@ function dibujarPuentes(zonas, offsetX, offsetY) {
 }
 
 // Franja caminable sobre cada puente: el granjero puede cruzar el hueco como si fuera tierra firme.
-// Su grosor es el alto del granjero más APOYO_PUENTE a cada lado, para que su huella quepa aunque no esté exactamente centrado.
+// Su grosor es el alto del granjero más TOLERANCIA_PUENTE a cada lado.
 function rectangulosPuentes() {
     return paresPuentes(zonasDeTierra()).map(par => {
         const [[x0, y0], [x1, y1]] = extremosPuente(par);
         const medida = PUENTE_MEDIDAS[par.nivel];
         const escala = Math.hypot(x1 - x0, y1 - y0) / Math.hypot(medida.der - medida.izq, medida.yDer - medida.yIzq);
-        const grosor = Math.max(medida.pilar * escala, dimensionesColision(90).alto + 2 * APOYO_PUENTE);
+        const grosor = Math.max(medida.pilar * escala, dimensionesColision(90).alto + 2 * TOLERANCIA_PUENTE);
         return par.horizontal
             ? { x: x0, y: y0 - grosor / 2, ancho: x1 - x0, alto: grosor }
             : { x: x0 - grosor / 2, y: y0, ancho: grosor, alto: y1 - y0 };
