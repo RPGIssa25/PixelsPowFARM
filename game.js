@@ -3864,6 +3864,21 @@ function manejarParcela(parcela, e) {
 }
 
 // Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
+// Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
+const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
+
+// Dibuja el PNG del cultivo (fase 'creciendo' o 'listo') ocupando la casilla de la parcela.
+function dibujarIconoCultivo(tipoCultivo, fase, x, y) {
+    const nombre = ARCHIVO_CULTIVO[tipoCultivo] || tipoCultivo;
+    const imagen = obtenerImagenSprite(`assets/cultivos/cultivo_${nombre}_${fase}.png`);
+    if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imagen, Math.round(x), Math.round(y), TAMANO_CUADRO, TAMANO_CUADRO);
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+}
+
 function dibujarParcelas(offsetX, offsetY) {
     const imagenParcela = obtenerImagenSprite(SPRITE_PARCELA.src);
     medirHuellaParcela(imagenParcela);
@@ -3885,18 +3900,18 @@ function dibujarParcelas(offsetX, offsetY) {
             const cultivo = CULTIVOS[tipoCultivo];
             if (!cultivosRegados[id]) {
                 // La semilla se dibuja directamente sobre la parcela, sin fondo gris.
+                dibujarIconoCultivo(tipoCultivo, 'creciendo', x, y);
                 ctx.font = "18px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.font = "bold 10px Arial";
                 ctx.fillText("💧", cx + 12, cy - 12);
             } else {
                 const progreso = calcularProgreso(id, tipoCultivo);
+                dibujarIconoCultivo(tipoCultivo, 'creciendo', x, y);
                 ctx.font = "20px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.fillStyle = "#222";
                 ctx.fillRect(cx - 15, cy + 15, 30, 4);
                 ctx.fillStyle = "#2ecc71";
@@ -3914,11 +3929,12 @@ function dibujarParcelas(offsetX, offsetY) {
                 }
             }
         } else if (cultivoListoPorId[tipo]) {
-            const cultivo = CULTIVOS[cultivoListoPorId[tipo]];
+            const tipoCultivo = cultivoListoPorId[tipo];
+            const cultivo = CULTIVOS[tipoCultivo];
+            dibujarIconoCultivo(tipoCultivo, 'listo', x, y);
             ctx.font = "24px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(cultivo.icono, cx, cy);
             ctx.fillStyle = "#2ecc71";
             ctx.font = "bold 12px Arial";
             ctx.fillText("¡Listo!", cx, cy - 18);
