@@ -16,6 +16,19 @@ export function cajaDe(objeto) {
     };
 }
 
+export function cajaVisibleDeSprite(objeto, tamanoCuadro, sprite) {
+    const escala = sprite.escala;
+    const ancho = sprite.anchoImagen * escala;
+    const drawX = objeto.x - tamanoCuadro / 2 + (tamanoCuadro - ancho) / 2;
+    const drawY = objeto.y - sprite.altoImagen * escala - 4;
+    return {
+        izq: drawX + sprite.recorte.izq * escala,
+        der: drawX + sprite.recorte.der * escala,
+        arr: drawY + sprite.recorte.arr * escala,
+        aba: drawY + sprite.recorte.aba * escala
+    };
+}
+
 export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limites) {
     const escala = altoSprite / altoImagen;
     const anchoSprite = anchoImagen * escala;

@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion, moverObjeto, cajaDe, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
+import { revisarColocacion, moverObjeto, cajaDe, cajaVisibleDeSprite, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -3879,9 +3879,25 @@ function puntoDentroDeSeleccionVisual(objeto, px, py) {
     );
 }
 
-function libreEnPunto(px, py) {
+function puntoDentroDeArbolVisible(objeto, px, py) {
+    const sprite = SPRITES_POR_TIPO[objeto.tipo];
+    if (!sprite?.recorte || !sprite.escalaArbol || !sprite.huella) {
+        return puntoDentroDeSeleccionVisual(objeto, px, py);
+    }
+
+    const caja = cajaVisibleDeSprite(objeto, TAMANO_CUADRO, {
+        ...sprite.huella,
+        escala: sprite.escalaArbol,
+        recorte: sprite.recorte
+    });
+    return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
+}
+
+function libreEnPunto(px, py, incluirArbolesCompletos = false) {
     return ordenarParaDibujar(libres).reverse().find(objeto =>
-        puntoDentroDeSeleccionVisual(objeto, px, py)
+        incluirArbolesCompletos && SPRITES_POR_TIPO[objeto.tipo]?.esArbol
+            ? puntoDentroDeArbolVisible(objeto, px, py)
+            : puntoDentroDeSeleccionVisual(objeto, px, py)
     ) || null;
 }
 
@@ -4442,7 +4458,11 @@ function manejarAccion(e) {
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
     if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
-        const libreAqui = libreEnPunto(px, py);
+        const libreAqui = libreEnPunto(
+            px,
+            py,
+            herramientaSeleccionada === 'hacha' || herramientaSeleccionada === 'cesta'
+        );
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
         const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
@@ -4460,7 +4480,10 @@ function manejarAccion(e) {
                 const animal = animalesEnMapa.find(a => a.id === objetoMoviendose.animalId);
                 const animalAqui = animalEnPunto(px, py);
                 if (animalAqui?.id === objetoMoviendose.animalId) objetoMoviendose = null;
-                else if (animal && moverAnimal(animal, px, py)) objetoMoviendose = null;
+                else if (animal && moverAnimal(animal, px, py)) {
+                    objetoMoviendose = null;
+                    guardarProgresoLocal();
+                }
             }
             return;
         }
@@ -4468,7 +4491,10 @@ function manejarAccion(e) {
         if (herramientaSeleccionada === "mover" && objetoMoviendose?.libreId) {
             if (e.button === 0) {
                 if (libreAqui && libreAqui.id === objetoMoviendose.libreId) objetoMoviendose = null;
-                else if (moverLibre(objetoMoviendose.libreId, px, py)) objetoMoviendose = null;
+                else if (moverLibre(objetoMoviendose.libreId, px, py)) {
+                    objetoMoviendose = null;
+                    guardarProgresoLocal();
+                }
             }
             return;
         }
@@ -4476,10 +4502,16 @@ function manejarAccion(e) {
             if (e.button === 0) {
                 if (objetoMoviendose.parcelaId) {
                     if (parcelaClic && parcelaClic.id === objetoMoviendose.parcelaId) objetoMoviendose = null;
-                    else if (moverParcela(objetoMoviendose.parcelaId, px, py)) objetoMoviendose = null;
+                    else if (moverParcela(objetoMoviendose.parcelaId, px, py)) {
+                        objetoMoviendose = null;
+                        guardarProgresoLocal();
+                    }
                 } else {
                     if (industriaClic && industriaClic.id === objetoMoviendose.industriaId) objetoMoviendose = null;
-                    else if (moverIndustria(objetoMoviendose.industriaId, px, py)) objetoMoviendose = null;
+                    else if (moverIndustria(objetoMoviendose.industriaId, px, py)) {
+                        objetoMoviendose = null;
+                        guardarProgresoLocal();
+                    }
                 }
             }
             return;

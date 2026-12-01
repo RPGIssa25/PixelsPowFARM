@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cajaDe, dimensionesDesdeSprite, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
+import { cajaDe, cajaVisibleDeSprite, dimensionesDesdeSprite, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
 
 const terrenoSeco = {
     ancho: 256,
@@ -39,6 +39,22 @@ test('calcula las huellas desplazadas desde el punto de apoyo del sprite', () =>
         cajaDe({ x: 100, y: 120, ancho: 32, alto: 40, offsetX: -12, offsetY: -24 }),
         { izq: 72, der: 104, arr: 56, aba: 96 }
     );
+});
+
+test('el área interactiva del árbol cubre el sprite visible y no solo su huella inferior', () => {
+    const caja = cajaVisibleDeSprite(
+        { x: 128, y: 100 },
+        64,
+        {
+            anchoImagen: 100,
+            altoImagen: 200,
+            escala: 0.5,
+            recorte: { izq: 10, arr: 20, der: 90, aba: 190 }
+        }
+    );
+
+    assert.deepEqual(caja, { izq: 108, der: 148, arr: 6, aba: 91 });
+    assert.ok(124 >= caja.izq && 124 <= caja.der && 30 >= caja.arr && 30 <= caja.aba);
 });
 
 test('limita la colisión del sprite a sus píxeles visibles', () => {
@@ -133,7 +149,7 @@ test('la huella inferior del molino permite que la parte alta sobresalga de la l
     const huellaBaseMolino = dimensionesDesdeSprite(512, 1024, 205, {
         izq: 180, arr: 696, der: 332, aba: 980
     });
-    const molino = { id: 'molino', x: 128, y: 24, ...huellaBaseMolino };
+    const molino = { id: 'molino', x: 128, y: 80, ...huellaBaseMolino };
     const caja = cajaDe(molino);
 
     // La torre puede extenderse por encima del mapa; solo se valida la base.
