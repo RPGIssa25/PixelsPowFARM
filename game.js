@@ -3127,12 +3127,21 @@ function seleccionarHerramienta(indiceEspacio) {
 
     espacioHotbarSeleccionado = indiceEspacio;
     herramientaSeleccionada = objeto.id;
-    
+
     canvas.style.cursor = cursorDeHerramienta(objeto);
 
     if (objetoMoviendose) {
         objetoMoviendose = null;
     }
+    renderizarHotbar();
+}
+
+// Quita la selección del hotbar (el cuadro deja de brillar) al soltar un objeto en la land.
+function soltarSeleccionHotbar() {
+    espacioHotbarSeleccionado = null;
+    herramientaSeleccionada = null;
+    objetoMoviendose = null;
+    canvas.style.cursor = 'crosshair';
 }
 
 function dibujarAnimalEnMapa(animal, x, y) {
@@ -3833,6 +3842,7 @@ function colocarParcelaEn(px, py) {
     parcelas.push(candidato);
     estado.parcelas -= 1;
     retirarSiAgotado('parcela');
+    soltarSeleccionHotbar();
     actualizarUI();
 }
 
