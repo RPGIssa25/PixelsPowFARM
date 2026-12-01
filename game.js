@@ -3847,6 +3847,37 @@ function dibujar() {
         const posicion = posicionVisualDeObjeto('animal', animal);
         dibujarAnimalEnMapa(animal, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO);
     });
+
+    if (objetoMoviendose?.parcelaId) {
+        const parcela = parcelas.find(objeto => objeto.id === objetoMoviendose.parcelaId);
+        if (parcela) {
+            const posicion = posicionVisualDeObjeto('parcela', parcela);
+            const dimensiones = dimensionesParcela();
+            const candidato = { ...parcela, ...dimensiones, ...posicion };
+            const revision = revisarColocacion(
+                candidato,
+                [
+                    ...parcelas.filter(objeto => objeto.id !== parcela.id),
+                    ...obstaculosParaParcela(parcela.id)
+                ],
+                terrenoLibre(),
+                parcela.id
+            );
+
+            ctx.save();
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = revision.ok ? 'rgba(0, 255, 0, 0.8)' : 'rgba(255, 0, 0, 0.8)';
+            ctx.strokeRect(
+                offsetX + posicion.x + (dimensiones.offsetX || 0) - dimensiones.ancho / 2,
+                offsetY + posicion.y + (dimensiones.offsetY || 0) - dimensiones.alto,
+                dimensiones.ancho,
+                dimensiones.alto
+            );
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+    }
 }
 
 function calcularProgreso(llave, tipo) {
