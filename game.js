@@ -7,6 +7,7 @@ import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
+import { ASSETS_PNG } from './data/assets.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 import { revisarColocacion as revisarGeometriaColocacion, snapParcelaToGrid, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
@@ -3166,6 +3167,34 @@ function aplicarPestanaMochila() {
     });
 }
 
+// Pie de una tarjeta equipable: indica si el objeto está en la hotbar y ofrece EQUIPAR o DESEQUIPAR.
+function crearPieEquipo(idObjeto) {
+    const pie = document.createElement('div');
+    pie.className = 'backpack-equipment-footer';
+    pie.dataset.equipo = idObjeto;
+    const estadoEquipo = document.createElement('span');
+    estadoEquipo.className = 'backpack-equipped';
+    const boton = document.createElement('button');
+    boton.className = 'backpack-equip-button';
+    boton.type = 'button';
+    boton.addEventListener('click', () => {
+        if (hotbar.includes(idObjeto)) devolverAMochila(idObjeto);
+        else equiparEnHotbar(idObjeto);
+    });
+    pie.append(estadoEquipo, boton);
+    return pie;
+}
+
+function actualizarPieEquipo(pie) {
+    const indice = hotbar.indexOf(pie.dataset.equipo);
+    const enHotbar = indice !== -1;
+    pie.querySelector('.backpack-equipped').textContent = enHotbar ? `En Hotbar ${indice + 1}` : '';
+    const boton = pie.querySelector('.backpack-equip-button');
+    boton.textContent = enHotbar ? 'DESEQUIPAR' : 'EQUIPAR';
+    boton.classList.toggle('backpack-equip-button-quitar', enHotbar);
+    boton.classList.toggle('backpack-equip-button-equipar', !enHotbar);
+}
+
 function renderizarRecursosMochila() {
     const lista = document.getElementById('backpack-resources-list');
 
@@ -3189,9 +3218,14 @@ function renderizarRecursosMochila() {
             visual.className = 'backpack-equipment-visual';
             visual.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
             item.append(cabecera, visual);
+            const objetoEquipable = objetosEquipables.find(objeto => objeto.id === recurso.estado && objeto.tipo === 'inventario');
+            if (objetoEquipable) item.appendChild(crearPieEquipo(objetoEquipable.id));
+            marcarComidaArrastrable(item, recurso.estado);
             lista.appendChild(item);
         }
         item.hidden = cantidad <= 0;
+        const pie = item.querySelector('.backpack-equipment-footer');
+        if (pie) actualizarPieEquipo(pie);
         const contador = document.getElementById(recurso.id);
         if (contador) contador.textContent = cantidad;
     });
@@ -3252,6 +3286,8 @@ function renderizarHotbar() {
     document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
         slot.replaceChildren();
+        delete slot.dataset.comida;
+        slot.draggable = false;
         slot.classList.toggle('selected', indice === espacioHotbarSeleccionado);
         slot.classList.toggle('hotbar-slot-con-saquito', !!objeto?.esSemilla);
 
@@ -3265,6 +3301,7 @@ function renderizarHotbar() {
         }
 
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
+        marcarComidaArrastrable(slot, objeto.id);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
             ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
@@ -3315,6 +3352,7 @@ function renderizarMochila() {
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const tarjeta = document.createElement('div');
         tarjeta.className = 'backpack-equipment';
+        marcarComidaArrastrable(tarjeta, objeto.id);
 
         const cabecera = document.createElement('div');
         cabecera.className = 'backpack-equipment-header';
@@ -3559,51 +3597,100 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
-// Puente de madera en forma de arco que une dos lands vecinas: sus extremos se apoyan sobre el borde de cada land.
-const APOYO_PUENTE = 16;
-const ALTURA_ARCO = 22;
-function dibujarPuenteArco(x0, y0, x1, y1, horizontal) {
-    const trazar = desplazamiento => {
-        ctx.beginPath();
-        if (horizontal) {
-            ctx.moveTo(x0, y0 + desplazamiento);
-            ctx.quadraticCurveTo((x0 + x1) / 2, y0 - ALTURA_ARCO + desplazamiento, x1, y1 + desplazamiento);
-        } else {
-            ctx.moveTo(x0 + desplazamiento, y0);
-            ctx.quadraticCurveTo(x0 - ALTURA_ARCO + desplazamiento, (y0 + y1) / 2, x0 + desplazamiento, y1);
-        }
-        ctx.stroke();
-    };
-    ctx.lineCap = 'butt';
-    // Barandas a los dos lados.
-    ctx.strokeStyle = '#5a4128';
-    ctx.lineWidth = 3;
-    trazar(-8);
-    trazar(8);
-    // Tablones.
-    ctx.strokeStyle = '#8d6e4a';
-    ctx.lineWidth = 14;
-    ctx.setLineDash([]);
-    trazar(0);
-    // Juntas entre tablones.
-    ctx.strokeStyle = '#6d5234';
-    ctx.setLineDash([2, 10]);
-    trazar(0);
-    ctx.setLineDash([]);
+// Puentes: cada expansión tiene su PNG (assets/estructuras/puente_nivel_1.png a _9.png), sin modificar el archivo.
+// Sus extremos se apoyan APOYO_PUENTE px sobre la tierra de cada land, a ambos lados del hueco.
+const APOYO_PUENTE = 54;
+// Margen extra a cada lado de la franja caminable, para que el granjero cruce aunque no esté exactamente centrado.
+const TOLERANCIA_PUENTE = 16;
+// Medidas del PNG (1536 × 1152): columna izquierda y derecha de los extremos, fila de cada extremo y alto de los pilares.
+const PUENTE_MEDIDAS = {
+    1: { izq: 22, der: 1514, yIzq: 641, yDer: 641, pilar: 424 },
+    2: { izq: 26, der: 1510, yIzq: 764, yDer: 764, pilar: 281 },
+    3: { izq: 19, der: 1514, yIzq: 688, yDer: 688, pilar: 278 },
+    4: { izq: 52, der: 1483, yIzq: 702, yDer: 700, pilar: 349 },
+    5: { izq: 29, der: 1506, yIzq: 700, yDer: 701, pilar: 297 },
+    6: { izq: 42, der: 1493, yIzq: 780, yDer: 781, pilar: 386 },
+    7: { izq: 22, der: 1513, yIzq: 762, yDer: 762, pilar: 400 },
+    8: { izq: 28, der: 1507, yIzq: 728, yDer: 728, pilar: 418 },
+    9: { izq: 17, der: 1518, yIzq: 779, yDer: 779, pilar: 274 }
+};
+
+// Nivel del puente que une dos lands: la expansión más avanzada del par (la inicial cuenta como 0).
+function nivelPuenteEntre(a, b) {
+    const indice = zona => (zona === ZONA_INICIAL ? 0 : zonasExpansion.indexOf(zona) + 1);
+    return Math.max(indice(a), indice(b));
 }
 
-// Une con un puente de madera cada par de lands que quedan una al lado de la otra.
-function dibujarPuentes(zonas, offsetX, offsetY) {
+// Pares de lands que quedan una al lado de la otra y tienen su puente (horizontal o vertical).
+function paresPuentes(zonas) {
+    const pares = [];
     zonas.forEach(a => zonas.forEach(b => {
         if (a === b) return;
-        if (a.y === b.y && b.x === a.x + a.ancho + GAP_LAND) {
-            const yc = offsetY + a.y + a.alto / 2;
-            dibujarPuenteArco(offsetX + a.x + a.ancho - APOYO_PUENTE, yc, offsetX + b.x + APOYO_PUENTE, yc, true);
-        } else if (a.x === b.x && b.y === a.y + a.alto + GAP_LAND) {
-            const xc = offsetX + a.x + a.ancho / 2;
-            dibujarPuenteArco(xc, offsetY + a.y + a.alto - APOYO_PUENTE, xc, offsetY + b.y + APOYO_PUENTE, false);
-        }
+        const horizontal = a.y === b.y && b.x === a.x + a.ancho + GAP_LAND;
+        const vertical = a.x === b.x && b.y === a.y + a.alto + GAP_LAND;
+        if (!horizontal && !vertical) return;
+        const nivel = nivelPuenteEntre(a, b);
+        if (PUENTE_MEDIDAS[nivel]) pares.push({ a, b, horizontal, nivel });
     }));
+    return pares;
+}
+
+// Extremos del puente en coordenadas del mundo: sobre el borde de cada land.
+function extremosPuente({ a, b, horizontal }) {
+    if (horizontal) {
+        const yc = a.y + a.alto / 2;
+        return [[a.x + a.ancho - APOYO_PUENTE, yc], [b.x + APOYO_PUENTE, yc]];
+    }
+    const xc = a.x + a.ancho / 2;
+    return [[xc, a.y + a.alto - APOYO_PUENTE], [xc, b.y + APOYO_PUENTE]];
+}
+
+function puenteImagenLista(nivel) {
+    const imagen = obtenerImagenSprite(`assets/estructuras/puente_nivel_${nivel}.png`);
+    return imagen.complete && imagen.naturalWidth > 0;
+}
+
+// Dibuja el PNG escalado y girado para que sus extremos caigan exactamente en P0 y P1.
+function dibujarPuenteNivel(nivel, [x0, y0], [x1, y1]) {
+    const medida = PUENTE_MEDIDAS[nivel];
+    const imagen = obtenerImagenSprite(`assets/estructuras/puente_nivel_${nivel}.png`);
+    const dxA = medida.der - medida.izq;
+    const dyA = medida.yDer - medida.yIzq;
+    const dxP = x1 - x0;
+    const dyP = y1 - y0;
+    const escala = Math.hypot(dxP, dyP) / Math.hypot(dxA, dyA);
+    const giro = Math.atan2(dyP, dxP) - Math.atan2(dyA, dxA);
+    ctx.save();
+    // Suavizado de alta calidad, igual que los NPC: el canvas tiene el suavizado apagado por defecto.
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.translate(x0, y0);
+    ctx.rotate(giro);
+    ctx.scale(escala, escala);
+    ctx.drawImage(imagen, -medida.izq, -medida.yIzq);
+    ctx.restore();
+}
+
+function dibujarPuentes(zonas, offsetX, offsetY) {
+    paresPuentes(zonas).forEach(par => {
+        if (!puenteImagenLista(par.nivel)) return;
+        const [[x0, y0], [x1, y1]] = extremosPuente(par);
+        dibujarPuenteNivel(par.nivel, [offsetX + x0, offsetY + y0], [offsetX + x1, offsetY + y1]);
+    });
+}
+
+// Franja caminable sobre cada puente: el granjero puede cruzar el hueco como si fuera tierra firme.
+// Su grosor es el alto del granjero más TOLERANCIA_PUENTE a cada lado.
+function rectangulosPuentes() {
+    return paresPuentes(zonasDeTierra()).map(par => {
+        const [[x0, y0], [x1, y1]] = extremosPuente(par);
+        const medida = PUENTE_MEDIDAS[par.nivel];
+        const escala = Math.hypot(x1 - x0, y1 - y0) / Math.hypot(medida.der - medida.izq, medida.yDer - medida.yIzq);
+        const grosor = Math.max(medida.pilar * escala, dimensionesColision(90).alto + 2 * TOLERANCIA_PUENTE);
+        return par.horizontal
+            ? { x: x0, y: y0 - grosor / 2, ancho: x1 - x0, alto: grosor }
+            : { x: x0 - grosor / 2, y: y0, ancho: grosor, alto: y1 - y0 };
+    });
 }
 
 // ---- Mar animado: olas suaves y peces que nadan por debajo de las lands ----
@@ -3896,8 +3983,9 @@ function calcularProgreso(llave, tipo) {
 
 // ---- Parcelas libres ----
 // Las regiones desbloqueadas son rectángulos continuos; los huecos entre ellas son agua.
-function terrenoLibre() {
-    return { zonas: zonasDeTierra() };
+// conPuentes: solo el granjero puede cruzar los puentes; las demás entidades siguen igual que antes.
+function terrenoLibre(conPuentes = false) {
+    return { zonas: conPuentes ? [...zonasDeTierra(), ...rectangulosPuentes()] : zonasDeTierra() };
 }
 
 // Conserva el tipo de cada objeto para validar sus píxeles PNG al comprobar obstáculos.
@@ -4020,7 +4108,7 @@ function moverLibre(id, px, py) {
     const revision = revisarColocacion(
         candidato,
         obstaculos,
-        terrenoLibre(),
+        terrenoLibre(objeto.tipo === 90),
         id
     );
     if (!revision.ok) { notificar(revision.motivo); return false; }
@@ -4539,6 +4627,27 @@ function cursorDeHerramienta(objeto) {
     return CURSORES_HERRAMIENTA[objeto.id];
 }
 
+// Cada comida devuelve esta cantidad de comida al animal que corresponde.
+const COMIDA_POR_ALIMENTACION = 50;
+
+// Alimenta a un animal con una comida de su tipo. Se usa al hacer clic y al soltar la comida sobre el animal.
+function alimentarAnimal(animal, idComida) {
+    if (comidaPorAnimal[animal.tipo] !== idComida) {
+        notificar('Esta comida no es para este animal.');
+        return false;
+    }
+    if (!(estado[idComida] > 0)) {
+        notificar(`No tienes ${ESTACIONES.comidas[idComida].nombre}.`);
+        return false;
+    }
+    animal.comida = Math.min(100, animal.comida + COMIDA_POR_ALIMENTACION);
+    estado[idComida] -= 1;
+    retirarSiAgotado(idComida);
+    ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
+    actualizarUI();
+    return true;
+}
+
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
@@ -4709,18 +4818,7 @@ function manejarAccion(e) {
 
         const animalEnCasilla = animalEnPunto(px, py);
         if (e.button === 0 && animalEnCasilla && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
-            const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
-            if (herramientaSeleccionada !== comidaRequerida) {
-                notificar('Esta comida no es para este animal.');
-            } else if (estado[herramientaSeleccionada] > 0) {
-                animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
-                estado[herramientaSeleccionada] -= 1;
-                retirarSiAgotado(herramientaSeleccionada);
-                ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
-                actualizarUI();
-            } else {
-                notificar(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
-            }
+            alimentarAnimal(animalEnCasilla, herramientaSeleccionada);
             return;
         }
 
@@ -4937,6 +5035,52 @@ function centrarCamara() {
 
 let arrastre = null;
 
+// Las comidas se pueden arrastrar desde la mochila o la hotbar y soltarse sobre un animal.
+function marcarComidaArrastrable(elemento, idObjeto) {
+    if (!Object.values(comidaPorAnimal).includes(idObjeto)) return;
+    elemento.dataset.comida = idObjeto;
+    elemento.draggable = true;
+}
+
+let comidaArrastrada = null;
+
+document.addEventListener('dragstart', (e) => {
+    const origen = e.target.closest?.('[data-comida]');
+    if (!origen) return;
+    comidaArrastrada = origen.dataset.comida;
+    e.dataTransfer.setData('text/plain', comidaArrastrada);
+    e.dataTransfer.effectAllowed = 'copy';
+    // La mochila queda transparente al puntero mientras dura el arrastre, para que el mapa reciba el soltado.
+    const mochila = document.getElementById('modal-backpack');
+    if (mochila && mochila.contains(origen)) mochila.style.pointerEvents = 'none';
+});
+
+document.addEventListener('dragend', () => {
+    comidaArrastrada = null;
+    document.getElementById('modal-backpack').style.pointerEvents = '';
+});
+
+canvas.addEventListener('dragover', (e) => {
+    if (!comidaArrastrada) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+});
+
+canvas.addEventListener('drop', (e) => {
+    if (!comidaArrastrada) return;
+    e.preventDefault();
+    const idComida = comidaArrastrada;
+    comidaArrastrada = null;
+    const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
+    const animal = animalEnPunto(mouseX - offsetX, mouseY - offsetY);
+    if (!animal) {
+        notificar('Suelta la comida sobre un animal.');
+        return;
+    }
+    alimentarAnimal(animal, idComida);
+});
+
 canvas.addEventListener('mousedown', (e) => {
     posicionCursorCliente = { x: e.clientX, y: e.clientY };
     if (e.button !== 0) {
@@ -5108,14 +5252,16 @@ function iniciarCarga() {
     const texto = document.getElementById('carga-texto');
     if (!pantalla) return;
 
-    // Todos los PNG que el juego puede dibujar: se cargan antes de mostrar el juego.
+    // Todos los PNG de assets/ (data/assets.js) más los que se usan en pantalla: se cargan antes de mostrar el juego.
     const rutas = new Set([
+        ...ASSETS_PNG,
         ...Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src),
         ...Object.values(SPRITES_ANIMALES).map(sprite => sprite.src),
         ...Object.values(SPRITES_NPC).map(sprite => sprite.src),
         ...Object.values(LAND_POR_TEMPORADA),
         SPRITE_PARCELA.src,
         ...objetosEquipables.map(objeto => objeto.sprite).filter(Boolean),
+        ...Object.keys(PUENTE_MEDIDAS).map(nivel => `assets/estructuras/puente_nivel_${nivel}.png`),
         ...recursosMochila.map(recurso => recurso.sprite).filter(Boolean),
         ...Object.keys(CULTIVOS).flatMap(tipo => {
             const nombre = ARCHIVO_CULTIVO[tipo] || tipo;

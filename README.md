@@ -68,3 +68,17 @@ Las parcelas son planas, sin marcos 3D, y llevan textura de dithering. No cambie
 ## Regla de cambios
 
 Antes de cambiar una regla protegida, solicita autorización explícita al dueño del proyecto. Mantén sincronizados el código, las pruebas y esta documentación; las colisiones solo se consideran válidas si pasan `node --test`.
+
+## E) Regla de precarga de PNG — OBLIGATORIA
+
+Esta regla debe respetarse sagradamente.
+
+```text
+REGLA: precarga_png_obligatoria
+CUANDO: se agrega, renombra o elimina un archivo .png dentro de assets/
+ENTONCES: actualizar la lista ASSETS_PNG en data/assets.js
+SI NO: el PNG no se precarga y la pantalla de carga no espera por él.
+VERIFICAR: cada ruta de ASSETS_PNG existe en assets/ y todo PNG de assets/ aparece en ASSETS_PNG.
+```
+
+Si agregas un PNG nuevo a `assets/`, hay que añadirlo también a esa lista. Si no, no se precargará.
