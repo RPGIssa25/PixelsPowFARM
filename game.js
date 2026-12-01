@@ -2942,6 +2942,31 @@ const TAMANO_HOTBAR_INDUSTRIA = {
 // Tamaño del PNG de cada animal en el hotbar: el dibujo visible mide ~58 px y queda dentro del cuadro.
 const TAMANO_HOTBAR_ANIMAL = { gallina: 101, vaca: 97, cerdo: 109 };
 
+// Desplazamiento (en % del cuadro) entre el centro del dibujo visible del PNG y el centro de su caja.
+const CENTROS_HOTBAR = {};
+function centrarSpriteHotbar(imagen, src) {
+    if (!CENTROS_HOTBAR[src]) {
+        const cargada = obtenerImagenSprite(src);
+        if (!cargada) return;
+        if (!cargada.complete || !cargada.naturalWidth) {
+            cargada.addEventListener('load', () => renderizarHotbar(), { once: true });
+            return;
+        }
+        const limites = medirLimitesVisibles(cargada);
+        const ancho = cargada.naturalWidth;
+        const alto = cargada.naturalHeight;
+        const mayor = Math.max(ancho, alto);
+        CENTROS_HOTBAR[src] = limites
+            ? {
+                dx: (((limites.izq + limites.der) / 2) - ancho / 2) / mayor * 100,
+                dy: (((limites.arr + limites.aba) / 2) - alto / 2) / mayor * 100
+            }
+            : { dx: 0, dy: 0 };
+    }
+    const { dx, dy } = CENTROS_HOTBAR[src];
+    imagen.style.transform = `translate(calc(-50% - ${dx}%), calc(-50% - ${dy}%))`;
+}
+
 function renderizarHotbar() {
     document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
@@ -2974,6 +2999,7 @@ function renderizarHotbar() {
             icono.className = 'hotbar-slot-icon';
             icono.textContent = objeto.icono;
         }
+        if (icono.tagName === 'IMG') centrarSpriteHotbar(icono, objeto.sprite ?? spriteAnimal.src);
         const nombre = document.createElement('span');
         nombre.className = 'hotbar-slot-name';
         nombre.textContent = objeto.nombre;
