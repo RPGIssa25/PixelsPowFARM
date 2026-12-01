@@ -1,6 +1,7 @@
 # PixelsPowFARM
 
 > **REGLA DE ORO PARA AGENTES DE IA:** CUALQUIER AGENTE DE IA (Copilot, Claude, Cursor, etc.) que trabaje en este repositorio DEBE respetar las reglas documentadas en este README. No se permite modificar la lógica de colisiones, el sistema Snap to Grid ni las dimensiones de los sprites sin autorización explícita del dueño del proyecto.
+> **REGLA INMUTABLE DE CARTEL Y PNG:** Todo agente de IA DEBE mantener el cartel de expansión (tipo `77`) cargado, visible y funcional para la siguiente expansión disponible; ninguna actualización puede eliminarlo ni romper su renderizado o interacción. Ningún archivo PNG puede dañarse, sustituirse, borrarse ni cambiarse de ruta. También deben preservarse en el código su `src`, máscara/huella, recorte, dimensiones y escala configurados; cualquier cambio requiere autorización explícita del dueño del proyecto.
 
 PixelsPowFARM es un juego de granja en navegador. La escena se dibuja en un canvas 2D; la interfaz HTML y CSS contiene el HUD, los paneles y los modales.
 
