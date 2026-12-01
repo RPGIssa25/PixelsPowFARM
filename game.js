@@ -3899,15 +3899,24 @@ function manejarParcela(parcela, e) {
 // Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
 const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
 
-// Dibuja el PNG del cultivo (fase 'creciendo' o 'listo') ocupando la casilla de la parcela.
+// Los PNG de cultivo (lienzo 256x256) apoyan la planta en la fila 236; su altura es fija por fase.
+const LIENZO_CULTIVO = 256;
+const BASE_CULTIVO = 236;
+const ALTURA_CULTIVO = { creciendo: 150, listo: 200 };
+
+// Dibuja el PNG del cultivo (fase 'creciendo' o 'listo') centrado en la casilla de la parcela.
 function dibujarIconoCultivo(tipoCultivo, fase, x, y) {
     const nombre = ARCHIVO_CULTIVO[tipoCultivo] || tipoCultivo;
     const imagen = obtenerImagenSprite(`assets/cultivos/cultivo_${nombre}_${fase}.png`);
     if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
+    // Centro de la planta dentro del lienzo, en píxeles del lienzo.
+    const centroPlanta = BASE_CULTIVO - ALTURA_CULTIVO[fase] / 2;
+    const escala = TAMANO_CUADRO / LIENZO_CULTIVO;
+    const desplazamientoY = (LIENZO_CULTIVO / 2 - centroPlanta) * escala;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagen, Math.round(x), Math.round(y), TAMANO_CUADRO, TAMANO_CUADRO);
+    ctx.drawImage(imagen, Math.round(x), Math.round(y + desplazamientoY), TAMANO_CUADRO, TAMANO_CUADRO);
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
