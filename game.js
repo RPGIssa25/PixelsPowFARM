@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion as revisarGeometriaColocacion, encontrarAlineacionParcela, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
+import { revisarColocacion as revisarGeometriaColocacion, snapParcelaToGrid, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -4108,8 +4108,11 @@ function colocarParcelaEn(px, py) {
     const id = `p${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const punto = { x: px, y: py + 32 };
     const lista = [...parcelas, ...obstaculosParaParcela()];
-    const pegada = pegarParcelaAVecina(id, punto.x, punto.y, parcelas, lista);
-    const candidato = { id, x: pegada ? pegada.x : punto.x, y: pegada ? pegada.y : punto.y, ...dimensionesParcela() };
+    const candidato = { id, ...punto, ...dimensionesParcela() };
+    const pegada = snapParcelaToGrid(candidato, parcelas);
+    if (pegada && revisarColocacion({ ...candidato, ...pegada }, lista, terrenoLibre()).ok) {
+        Object.assign(candidato, pegada);
+    }
     const revision = revisarColocacion(candidato, lista, terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     parcelas.push(candidato);
@@ -4119,36 +4122,25 @@ function colocarParcelaEn(px, py) {
     actualizarUI();
 }
 
-// Separación entre parcelas vecinas (píxeles).
-const SEPARACION_PARCELAS = 1;
-// Ajusta parcelas cercanas a una vecina; la caja debe quedar con 1 px de separación.
-function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
-    const dim = dimensionesParcela();
-    const alineada = encontrarAlineacionParcela(
-        x,
-        y,
-        otrasParcelas,
-        dim,
-        SEPARACION_PARCELAS,
-        5
-    );
-    if (!alineada) return null;
-    const candidata = { id, ...alineada, ...dim };
-    return revisarColocacion(candidata, lista, terrenoLibre(), id).ok ? alineada : null;
-}
-
-// Las parcelas se alinean con sus vecinas (1 px de separación) al colocarlas o moverlas.
+// El ajuste magnético se calcula solo al colocar o soltar la parcela.
 function moverParcela(id, px, py) {
     const parcela = parcelas.find(p => p.id === id);
     if (!parcela) return false;
     const otrasParcelas = parcelas.filter(p => p.id !== id);
     const lista = [...otrasParcelas, ...obstaculosParaParcela(), parcela];
-    const pegada = pegarParcelaAVecina(id, px, py + 32, otrasParcelas, lista);
+    const candidato = { ...parcela, ...dimensionesParcela(), x: px, y: py + 32 };
+    const pegada = snapParcelaToGrid(candidato, otrasParcelas);
+    const posicion = pegada && revisarColocacion(
+        { ...candidato, ...pegada },
+        lista,
+        terrenoLibre(),
+        id
+    ).ok ? pegada : { x: candidato.x, y: candidato.y };
     const revision = moverObjeto(
         lista,
         id,
-        pegada ? pegada.x : px,
-        pegada ? pegada.y : py + 32,
+        posicion.x,
+        posicion.y,
         terrenoLibre()
     );
     if (!revision.ok) { notificar(revision.motivo); return false; }

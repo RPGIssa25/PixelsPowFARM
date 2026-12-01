@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dimensionesDesdeSprite, encontrarAlineacionParcela, moverObjeto, puntoDentroDeMascara, revisarColocacion } from '../colocacion.js';
+import { dimensionesDesdeSprite, moverObjeto, puntoDentroDeMascara, revisarColocacion, snapParcelaToGrid } from '../colocacion.js';
 
 const terrenoSeco = {
     ancho: 256,
@@ -45,49 +45,35 @@ test('permite colocar objetos pegados sin que se encimen', () => {
     assert.equal(revisarColocacion({ ...arbolJunto, x: 79 }, [a], terrenoSeco).ok, false);
 });
 
-test('autoalinea parcelas hasta 2 px por cualquiera de sus cuatro lados', () => {
+test('ajusta centros de parcelas a un píxel de separación en los cuatro lados', () => {
     const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
-    const dimensiones = { ancho: 20, alto: 20 };
-
-    assert.deepEqual(encontrarAlineacionParcela(101.5, 80.5, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58.5, 80.5, [parcela], dimensiones), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(80.5, 101.5, [parcela], dimensiones), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(80.5, 58.5, [parcela], dimensiones), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
+    assert.deepEqual(snapParcelaToGrid({ x: 106, y: 80, ancho: 20, alto: 20 }, [parcela]), { x: 101, y: 80 });
+    assert.deepEqual(snapParcelaToGrid({ x: 54, y: 80, ancho: 20, alto: 20 }, [parcela]), { x: 59, y: 80 });
+    assert.deepEqual(snapParcelaToGrid({ x: 80, y: 106, ancho: 20, alto: 20 }, [parcela]), { x: 80, y: 101 });
+    assert.deepEqual(snapParcelaToGrid({ x: 80, y: 54, ancho: 20, alto: 20 }, [parcela]), { x: 80, y: 59 });
 });
 
-test('autoalinea por proximidad real de la caja aunque haya desplazamiento lateral', () => {
-    const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
-    const dimensiones = { ancho: 20, alto: 20 };
+test('elige la parcela de referencia más cercana y no atrae fuera del umbral', () => {
+    const cercanas = [
+        { id: 'cercana', x: 80, y: 80, ancho: 20, alto: 20 },
+        { id: 'lejana', x: 150, y: 80, ancho: 20, alto: 20 }
+    ];
 
-    assert.deepEqual(encontrarAlineacionParcela(102, 90, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58, 90, [parcela], dimensiones), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(90, 102, [parcela], dimensiones), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(90, 58, [parcela], dimensiones), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(102, 110, [parcela], dimensiones), null);
+    assert.deepEqual(
+        snapParcelaToGrid({ id: 'actual', x: 105, y: 80, ancho: 20, alto: 20 }, cercanas),
+        { x: 101, y: 80 }
+    );
+    assert.equal(
+        snapParcelaToGrid({ x: 108, y: 80, ancho: 20, alto: 20 }, [cercanas[0]]),
+        null
+    );
 });
 
-test('alinea por cajas de PNG con hasta 2 px de distancia y deja un píxel', () => {
-    const parcela = { x: 80, y: 80, ancho: 20, alto: 20, offsetX: -10, offsetY: -20, tipo: 1 };
-    const dimensiones = { ancho: 20, alto: 20, offsetX: -10, offsetY: -20, tipo: 1 };
+test('calcula el ajuste usando los centros de las cajas PNG', () => {
+    const parcela = { x: 80, y: 80, ancho: 20, alto: 20, offsetX: -10, offsetY: -20 };
+    const actual = { x: 96, y: 80, ancho: 20, alto: 20, offsetX: -10, offsetY: -20 };
 
-    assert.deepEqual(encontrarAlineacionParcela(102, 82, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58, 82, [parcela], dimensiones), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(101, 82, [parcela], dimensiones), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(82, 102, [parcela], dimensiones), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(82, 58, [parcela], dimensiones), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
-});
-
-test('alinea parcelas con hasta 5 px de distancia y deja un píxel', () => {
-    const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
-    const dimensiones = { ancho: 20, alto: 20 };
-
-    assert.deepEqual(encontrarAlineacionParcela(105, 80, [parcela], dimensiones, 1, 5), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(55, 80, [parcela], dimensiones, 1, 5), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(80, 105, [parcela], dimensiones, 1, 5), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(80, 55, [parcela], dimensiones, 1, 5), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(105.01, 80, [parcela], dimensiones, 1, 5), null);
+    assert.deepEqual(snapParcelaToGrid(actual, [parcela]), { x: 101, y: 80 });
 });
 
 test('usa caja de colisión solo entre PNG de parcelas', () => {

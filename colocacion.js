@@ -22,57 +22,50 @@ export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limi
     };
 }
 
-export function encontrarAlineacionParcela(x, y, parcelas, dimensiones, separacion = 1, tolerancia = 2) {
-    const caja = cajaDeParcela({ ...dimensiones, x, y });
-    const candidatos = [];
-    parcelas.forEach(parcela => {
-        const vecina = cajaDeParcela(parcela);
-        const seProyectaEnY = caja.arriba < vecina.abajo && caja.abajo > vecina.arriba;
-        const seProyectaEnX = caja.izquierda < vecina.derecha && caja.derecha > vecina.izquierda;
-        const offsetX = dimensiones.offsetX || 0;
-        const offsetY = dimensiones.offsetY || 0;
+export function snapParcelaToGrid(parcelaActual, listaDeParcelas, tolerancia = 8, separacion = 1) {
+    const centro = centroDeParcela(parcelaActual);
+    const vecina = listaDeParcelas
+        .filter(parcela =>
+            parcela !== parcelaActual &&
+            (parcelaActual.id === undefined || parcela.id !== parcelaActual.id)
+        )
+        .map(parcela => ({ parcela, centro: centroDeParcela(parcela) }))
+        .sort((a, b) =>
+            Math.hypot(centro.x - a.centro.x, centro.y - a.centro.y) -
+            Math.hypot(centro.x - b.centro.x, centro.y - b.centro.y)
+        )[0];
 
-        if (seProyectaEnY) {
-            const distanciaDerecha = caja.izquierda - vecina.derecha;
-            if (distanciaDerecha >= 0 && distanciaDerecha <= tolerancia) {
-                candidatos.push({
-                    x: vecina.derecha + separacion - offsetX + dimensiones.ancho / 2,
-                    y: vecina.arriba + dimensiones.alto - offsetY
-                });
-            }
-            const distanciaIzquierda = vecina.izquierda - caja.derecha;
-            if (distanciaIzquierda >= 0 && distanciaIzquierda <= tolerancia) {
-                candidatos.push({
-                    x: vecina.izquierda - separacion - offsetX - dimensiones.ancho / 2,
-                    y: vecina.arriba + dimensiones.alto - offsetY
-                });
-            }
-        }
+    if (!vecina) return null;
 
-        if (seProyectaEnX) {
-            const distanciaAbajo = caja.arriba - vecina.abajo;
-            if (distanciaAbajo >= 0 && distanciaAbajo <= tolerancia) {
-                candidatos.push({
-                    x: vecina.izquierda - offsetX + dimensiones.ancho / 2,
-                    y: vecina.abajo + separacion - offsetY + dimensiones.alto
-                });
-            }
-            const distanciaArriba = vecina.arriba - caja.abajo;
-            if (distanciaArriba >= 0 && distanciaArriba <= tolerancia) {
-                candidatos.push({
-                    x: vecina.izquierda - offsetX + dimensiones.ancho / 2,
-                    y: vecina.arriba - separacion - offsetY
-                });
-            }
-        }
-    });
+    const anchoCentro = (parcelaActual.ancho + vecina.parcela.ancho) / 2;
+    const altoCentro = (parcelaActual.alto + vecina.parcela.alto) / 2;
+    const dx = centro.x - vecina.centro.x;
+    const dy = centro.y - vecina.centro.y;
+    if (Math.abs(dx) >= anchoCentro + tolerancia || Math.abs(dy) >= altoCentro + tolerancia) return null;
 
-    candidatos.sort((a, b) =>
-        Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)
+    const posiciones = [
+        { x: vecina.centro.x + anchoCentro + separacion, y: vecina.centro.y },
+        { x: vecina.centro.x - anchoCentro - separacion, y: vecina.centro.y },
+        { x: vecina.centro.x, y: vecina.centro.y + altoCentro + separacion },
+        { x: vecina.centro.x, y: vecina.centro.y - altoCentro - separacion }
+    ];
+    posiciones.sort((a, b) =>
+        Math.hypot(centro.x - a.x, centro.y - a.y) -
+        Math.hypot(centro.x - b.x, centro.y - b.y)
     );
 
-    if (!candidatos.length) return null;
-    return { x: candidatos[0].x, y: candidatos[0].y };
+    const destino = posiciones[0];
+    return {
+        x: destino.x - (parcelaActual.offsetX || 0),
+        y: destino.y - (parcelaActual.offsetY || 0) + parcelaActual.alto / 2
+    };
+}
+
+function centroDeParcela(parcela) {
+    return {
+        x: parcela.x + (parcela.offsetX || 0),
+        y: parcela.y + (parcela.offsetY || 0) - parcela.alto / 2
+    };
 }
 
 function cajaDeParcela(parcela) {
