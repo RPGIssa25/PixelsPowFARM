@@ -55,6 +55,16 @@ test('autoalinea parcelas a 1 px por cualquiera de sus cuatro lados, no más lej
     assert.equal(encontrarAlineacionParcela(103, 80, [parcela], 20, 20), null);
 });
 
+test('autoalinea aunque haya hasta 1 px de error en ambos ejes', () => {
+    const parcela = { x: 80, y: 80 };
+
+    assert.deepEqual(encontrarAlineacionParcela(102, 81, [parcela], 20, 20), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58, 81, [parcela], 20, 20), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(81, 102, [parcela], 20, 20), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(81, 58, [parcela], 20, 20), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(102.01, 81, [parcela], 20, 20), null);
+});
+
 test('no permite validar objetos sin sus máscaras PNG', () => {
     const sinMascara = { id: 'sin-mascara', x: 32, y: 32, ancho: 16, alto: 16 };
 

@@ -30,11 +30,18 @@ export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separaci
         { x: parcela.x, y: parcela.y - alto - separacion }
     ]).map(candidato => ({
         ...candidato,
-        distancia: Math.hypot(candidato.x - x, candidato.y - y)
-    })).filter(candidato => candidato.distancia <= tolerancia)
+        diferenciaX: Math.abs(candidato.x - x),
+        diferenciaY: Math.abs(candidato.y - y)
+    })).filter(candidato =>
+        candidato.diferenciaX <= tolerancia && candidato.diferenciaY <= tolerancia
+    ).map(candidato => ({
+        ...candidato,
+        distancia: Math.hypot(candidato.diferenciaX, candidato.diferenciaY)
+    }))
         .sort((a, b) => a.distancia - b.distancia);
 
-    return candidatos.length ? { x: candidatos[0].x, y: candidatos[0].y } : null;
+    if (!candidatos.length) return null;
+    return { x: candidatos[0].x, y: candidatos[0].y };
 }
 
 function franjaEnTierra(franja, terreno) {
