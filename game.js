@@ -8,6 +8,8 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { ASSETS_PNG } from './data/assets.js';
+import { COMEDEROS, CAPACIDAD_COMEDERO, PUNTOS_POR_CARGA_COMEDERO, RADIO_COMEDERO_CASILLAS, CLASE_POR_TIPO_COMEDERO, SPRITES_COMEDEROS } from './data/comederos.js';
+import { consumirPasoRed } from './red_comederos.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 import { revisarColocacion as revisarGeometriaColocacion, snapParcelaToGrid, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
@@ -58,6 +60,7 @@ const SPRITE_PARCELA = {
     altura: 0.865,
     huella: null
 };
+Object.assign(SPRITES_POR_TIPO, SPRITES_COMEDEROS);
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -270,6 +273,7 @@ let estado = {
     comidaGallina: 0,
     comidaCerdo: 0,
     comidaVaca: 0,
+    comederoGallina: 0, comederoVaca: 0, comederoCerdo: 0,
     harina: 0,
     azucar: 0,
     masa: 0,
@@ -402,6 +406,19 @@ const objetosEquipables = [
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
 ];
+// Comederos: se equipan en la hotbar como cualquier objeto de mochila y se colocan con el mismo flujo de las industrias.
+Object.values(COMEDEROS).forEach(c => objetosEquipables.push({ id: c.herramienta, nombre: c.nombre, icono: c.icono, tipo: 'inventario', estado: c.herramienta }));
+// Receta de la mesa de carpintería para cada comedero (usa madera).
+function recetasComederos() {
+    return Object.values(COMEDEROS).map(c => ({
+        id: c.herramienta,
+        nombre: c.nombre,
+        icono: c.icono,
+        ingredientes: { madera: c.recetaMadera },
+        salida: { [c.herramienta]: 1 },
+        duracion: c.duracionMinutos * MINUTO
+    }));
+}
 // Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
 const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
 Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
@@ -525,13 +542,13 @@ let cultivoEnParcela = {};
 let industrias = [];
 // Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
-const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91 };
-const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas' };
+const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105 };
+const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo' };
 // Una unidad de cada industria se entrega al completar su expansión correspondiente.
 const INDUSTRIAS_POR_EXPANSION = {
     1: { tipo: 55, conteo: 'lecherias', nombre: 'Lechería' },
@@ -1735,7 +1752,6 @@ function cargarProgresoLocal() {
             Number.isFinite(animal.x) && Number.isFinite(animal.y) &&
             Number.isFinite(animal.tiempoProduccion) &&
             Number.isFinite(animal.comida) && animal.comida >= 0 && animal.comida <= 100 &&
-            Number.isFinite(animal.agua) && animal.agua >= 0 && animal.agua <= 100 &&
             typeof animal.productoListo === 'boolean'
         ).map(animal => ({ ...animal, ...dimensionesAnimal(animal.tipo) }));
     }
@@ -2118,6 +2134,7 @@ const RECETAS_ESTACION = {
         { id: 'avenaCremosa', nombre: 'Avena cremosa', icono: '🥣', ingredientes: {"avena":2,"leche":2,"mantequilla":1}, salida: { avenaCremosa: 1 }, duracion: 20 * MINUTO, nivelRequerido: 12 }
     ],
     mesa: [
+        ...recetasComederos(),
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion1', nombre: 'Puente de madera 1', icono: '🪵', ingredientes: { tablas: 8 }, salida: { puenteExpansion1: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion2', nombre: 'Puente de madera 2', icono: '🪵', ingredientes: { tablas: 8, vigaMetal: 4, tornillosMetal: 6 }, salida: { puenteExpansion2: 1 }, duracion: 5 * MINUTO },
@@ -2522,7 +2539,7 @@ function topeSpriteAnimal(y, tipo) {
     let tope = y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4;
     // El PNG del animal tiene aire transparente arriba: las barras se pegan a la cabeza visible.
     if (sprite?.huella) tope += sprite.huella.arr * (TAMANO_CUADRO * altura / sprite.huella.altoImagen);
-    // Separación entre la cabeza y las barras de comida, agua y tiempo.
+    // Separación entre la cabeza y las barras de comida y tiempo.
     const ESPACIO_SOBRE_CABEZA = 6;
     return Math.round(tope) - ESPACIO_SOBRE_CABEZA;
 }
@@ -2588,7 +2605,7 @@ function dibujarTemporizadores() {
         const tope = topeSpriteAnimal(y, animal.tipo);
         if (animal.productoListo) {
             // El producto listo se dibuja como icono arriba de las barras (ver dibujarAnimalEnMapa).
-        } else if (animal.comida <= 0 || animal.agua <= 0) {
+        } else if (animal.comida <= 0) {
             dibujarEtiquetaTexto(x, y, 'Sin comida', '#c62828', tope);
         } else {
             const restante = tiempoProduccionAnimal(definicion) - (ahora - animal.tiempoProduccion);
@@ -2792,7 +2809,7 @@ function asegurarPersonaje() {
 
 // Hambre y sed bajan poco a poco. La energía sube mientras al menos una de las dos esté por encima de 50.
 // Solo baja cuando hambre y sed están las dos en 50 o menos: 20 puntos por paso de 30 s, solo con el jugador online.
-const PUNTOS_POR_CICLO_ANIMAL = 20;  // comida y agua que gasta un animal en cada ciclo de producción
+const PUNTOS_POR_CICLO_ANIMAL = 20;  // comida que gasta un animal en cada ciclo de producción
 const ENERGIA_BAJA_RAPIDA = 20;  // puntos por paso de 30 s con hambre y sed en 50 o menos (~25 min de 1000 a cero)
 // Se calcula por pasos de 30 segundos desde la última vez, mientras el juego está abierto.
 let ultimaLlamadaNecesidades = null;
@@ -2823,13 +2840,25 @@ function actualizarNecesidades() {
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
-        // Comida y agua de los animales: bajan con el tiempo (una comida de +20 dura un ciclo de producción).
+        // Red de comederos: cada animal alimentado gasta 1 punto por paso y, si su comedero está vacío, come de otro del mismo tipo.
+        const comederosRed = libres
+            .filter(objeto => CLASE_POR_TIPO_COMEDERO[objeto.tipo])
+            .map(objeto => ({ ref: objeto, id: objeto.id, clase: CLASE_POR_TIPO_COMEDERO[objeto.tipo], x: objeto.x, y: objeto.y, comida: objeto.comida ?? 0 }));
+        const alimentados = consumirPasoRed(animalesEnMapa, comederosRed, RADIO_COMEDERO_CASILLAS * TAMANO_CUADRO);
+        comederosRed.forEach(c => {
+            c.ref.comida = c.comida;
+            actualizarTipoComedero(c.ref);
+        });
+        // Los animales alimentados por la red mantienen la comida llena; los demás la pierden con el tiempo.
         animalesEnMapa.forEach(animal => {
             const definicion = ANIMALES[animal.tipo];
             if (!definicion) return;
+            if (alimentados.has(animal.id)) {
+                animal.comida = 100;
+                return;
+            }
             const bajada = PUNTOS_POR_CICLO_ANIMAL * PASO_NECESIDADES / definicion.tiempoProduccion;
             animal.comida = Math.max(0, animal.comida - bajada);
-            animal.agua = Math.max(0, animal.agua - bajada);
         });
         // Pide comida con hambre en 50 o menos y sigue pidiendo hasta llegar a 100 (saciado).
         // Pide agua con sed en 50 o menos y sigue pidiendo hasta llegar a 100.
@@ -3516,7 +3545,7 @@ function dibujarAnimalEnMapa(animal, x, y) {
     const definicion = ANIMALES[animal.tipo];
     if (!definicion) return;
 
-    if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0 && animal.agua > 0) {
+    if (!animal.productoListo && Date.now() - animal.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animal.comida > 0) {
         animal.productoListo = true;
     }
 
@@ -3530,20 +3559,15 @@ function dibujarAnimalEnMapa(animal, x, y) {
         ctx.fillText(definicion.icono, x + TAMANO_CUADRO / 2, y + TAMANO_CUADRO / 2);
     }
 
-    // Barras de comida y agua pegadas a la cabeza del animal.
+    // Barra de comida pegada a la cabeza del animal.
     const tope = topeSpriteAnimal(y, animal.tipo);
     const anchoBarra = TAMANO_CUADRO * 0.44;
     const barraX = x + (TAMANO_CUADRO - anchoBarra) / 2;
     const yComida = tope - 5;
-    const yAgua = tope - 2;
     ctx.fillStyle = "#222";
     ctx.fillRect(barraX, yComida, anchoBarra, 3);
     ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
     ctx.fillRect(barraX, yComida, anchoBarra * Math.max(0, animal.comida) / 100, 3);
-    ctx.fillStyle = "#222";
-    ctx.fillRect(barraX, yAgua, anchoBarra, 3);
-    ctx.fillStyle = animal.agua > 0 ? "#3498db" : "#e74c3c";
-    ctx.fillRect(barraX, yAgua, anchoBarra * Math.max(0, animal.agua) / 100, 3);
     if (animal.productoListo) {
         ctx.font = "16px Arial";
         ctx.textAlign = "center";
@@ -4648,6 +4672,42 @@ function alimentarAnimal(animal, idComida) {
     return true;
 }
 
+// Cambia el tipo del comedero (lleno o vacío) según sus puntos y actualiza su máscara de colisión.
+function actualizarTipoComedero(objeto) {
+    const clase = CLASE_POR_TIPO_COMEDERO[objeto.tipo];
+    if (!clase) return;
+    const definicion = COMEDEROS[clase];
+    const tipoNuevo = (objeto.comida ?? 0) > 0 ? definicion.tipoLleno : definicion.tipoVacio;
+    if (objeto.tipo === tipoNuevo) return;
+    objeto.tipo = tipoNuevo;
+    Object.assign(objeto, dimensionesColision(tipoNuevo));
+}
+
+// Carga un comedero con una unidad de comida: suma 50 puntos (máximo 100).
+function alimentarComedero(objeto, idComida) {
+    const clase = CLASE_POR_TIPO_COMEDERO[objeto.tipo];
+    if (!clase) return false;
+    if (comidaPorAnimal[clase] !== idComida) {
+        notificar('Esta comida no es para este comedero.');
+        return false;
+    }
+    if ((objeto.comida ?? 0) >= CAPACIDAD_COMEDERO) {
+        notificar('El comedero ya está lleno.');
+        return false;
+    }
+    if (!(estado[idComida] > 0)) {
+        notificar(`No tienes ${ESTACIONES.comidas[idComida].nombre}.`);
+        return false;
+    }
+    objeto.comida = Math.min(CAPACIDAD_COMEDERO, (objeto.comida ?? 0) + PUNTOS_POR_CARGA_COMEDERO);
+    estado[idComida] -= 1;
+    retirarSiAgotado(idComida);
+    actualizarTipoComedero(objeto);
+    ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
+    actualizarUI();
+    return true;
+}
+
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
@@ -4822,15 +4882,16 @@ function manejarAccion(e) {
             return;
         }
 
-        if (e.button === 0 && animalEnCasilla && herramientaSeleccionada === 'regadera') {
-            animalEnCasilla.agua = Math.min(100, animalEnCasilla.agua + 20);
+        const comederoAqui = libreEnPunto(px, py);
+        if (e.button === 0 && comederoAqui && CLASE_POR_TIPO_COMEDERO[comederoAqui.tipo] && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
+            alimentarComedero(comederoAqui, herramientaSeleccionada);
             return;
         }
 
         if (e.button === 0 && herramientaSeleccionada === "cesta") {
             if (animalEnCasilla) {
                 const definicion = ANIMALES[animalEnCasilla.tipo];
-                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animalEnCasilla.comida > 0 && animalEnCasilla.agua > 0) {
+                if (!animalEnCasilla.productoListo && Date.now() - animalEnCasilla.tiempoProduccion >= tiempoProduccionAnimal(definicion) && animalEnCasilla.comida > 0) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
@@ -4970,7 +5031,6 @@ function manejarAccion(e) {
                     ...dimensionesAnimal(tipoAnimal),
                     tiempoProduccion: Date.now(),
                     comida: 100,
-                    agua: 100,
                     productoListo: false
                 });
                 estado.animalesEnMochila[tipoAnimal] -= 1;
@@ -5074,11 +5134,16 @@ canvas.addEventListener('drop', (e) => {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
     const { x: offsetX, y: offsetY } = desplazamientoMapa();
     const animal = animalEnPunto(mouseX - offsetX, mouseY - offsetY);
-    if (!animal) {
-        notificar('Suelta la comida sobre un animal.');
+    if (animal) {
+        alimentarAnimal(animal, idComida);
         return;
     }
-    alimentarAnimal(animal, idComida);
+    const comedero = libreEnPunto(mouseX - offsetX, mouseY - offsetY);
+    if (comedero && CLASE_POR_TIPO_COMEDERO[comedero.tipo]) {
+        alimentarComedero(comedero, idComida);
+        return;
+    }
+    notificar('Suelta la comida sobre un animal o un comedero.');
 });
 
 canvas.addEventListener('mousedown', (e) => {
