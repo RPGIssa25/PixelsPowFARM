@@ -3858,7 +3858,7 @@ function calcularProgreso(llave, tipo) {
 // ---- Parcelas libres ----
 // Las regiones desbloqueadas son rectángulos continuos; los huecos entre ellas son agua.
 function terrenoLibre() {
-    return { ancho: MAPA_ANCHO, alto: MAPA_ALTO, minX: MAPA_ORIGEN_X, minY: MAPA_ORIGEN_Y, zonas: zonasDeTierra() };
+    return { zonas: zonasDeTierra() };
 }
 
 // Conserva el tipo de cada objeto para validar sus píxeles PNG al comprobar obstáculos.
@@ -3914,31 +3914,6 @@ function industriaEnPunto(px, py) {
     )) || null;
 }
 
-// El límite es individual por tipo: cada industria o animal tiene su propio máximo.
-// Solo cuenta lo que ya está colocado en el terreno; el inventario no interviene.
-function cantidadColocadaPorTipo(tipo) {
-    if (TIPOS_INDUSTRIA.includes(tipo)) {
-        return industrias.filter(objeto => objeto.tipo === tipo).length +
-            libres.filter(objeto => objeto.tipo === tipo).length;
-    }
-    if (tipo === 54) return libres.filter(objeto => objeto.tipo === tipo).length;
-    if (Object.prototype.hasOwnProperty.call(SPRITES_ANIMALES, tipo)) {
-        return animalesEnMapa.filter(animal => animal.tipo === tipo).length;
-    }
-    return 0;
-}
-
-function puedeColocarTipo(tipo) {
-    // El pozo no es una industria y queda fuera del límite.
-    if (tipo === 91) return true;
-    const limite = 1 + expansionActual;
-    const colocados = cantidadColocadaPorTipo(tipo);
-    if (colocados < limite) return true;
-    const nombre = NOMBRE_ESTACION_POR_TIPO[tipo] || (tipo === 54 ? 'molino' : ANIMALES[tipo]?.nombre || 'objeto');
-    notificar(`Ya alcanzaste el límite de ${limite} unidades de ${nombre} para tus expansiones actuales.`);
-    return false;
-}
-
 function colocarIndustria(herramienta, px, py) {
     const tipo = HERRAMIENTA_A_TIPO[herramienta];
     const conteo = CONTEO_ESTACION[herramienta];
@@ -3948,7 +3923,6 @@ function colocarIndustria(herramienta, px, py) {
         return;
     }
     if (estado[conteo] < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
-    if (!puedeColocarTipo(tipo)) return;
     const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
@@ -4543,7 +4517,7 @@ function manejarAccion(e) {
     const px = mouseX - offsetX;
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
-    if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
+    {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
@@ -4855,7 +4829,6 @@ function manejarAccion(e) {
 
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
-                if (!puedeColocarTipo(tipoAnimal)) return;
                 const x = px;
                 const y = py + 24;
                 const revision = revisarColocacion({ x, y, tipo: tipoAnimal, ...dimensionesAnimal(tipoAnimal) }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());

@@ -110,6 +110,12 @@ test('rechaza una colocación si un píxel visible queda sobre agua', () => {
     ).motivo, 'No se puede colocar en el agua.');
 });
 
+test('no impone límites rectangulares fuera de las zonas de tierra', () => {
+    const terreno = { ancho: 10, alto: 10, zonas: [{ x: 100, y: 100, ancho: 20, alto: 20 }] };
+
+    assert.equal(revisarColocacion(objetoSolido('objeto', 110, 120, 4, 4), [], terreno).ok, true);
+});
+
 test('usa los píxeles visibles del PNG para rechazar agua y solapamientos', () => {
     const terreno = {
         ancho: 10,
