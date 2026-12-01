@@ -4984,11 +4984,23 @@ function iniciarCarga() {
     const texto = document.getElementById('carga-texto');
     if (!pantalla) return;
 
+    // Todos los PNG que el juego puede dibujar: se cargan antes de mostrar el juego.
     const rutas = new Set([
         ...Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src),
         ...Object.values(SPRITES_ANIMALES).map(sprite => sprite.src),
         ...Object.values(SPRITES_NPC).map(sprite => sprite.src),
-        ...Object.values(LAND_POR_TEMPORADA)
+        ...Object.values(LAND_POR_TEMPORADA),
+        SPRITE_PARCELA.src,
+        ...objetosEquipables.map(objeto => objeto.sprite).filter(Boolean),
+        ...recursosMochila.map(recurso => recurso.sprite).filter(Boolean),
+        ...Object.keys(CULTIVOS).flatMap(tipo => {
+            const nombre = ARCHIVO_CULTIVO[tipo] || tipo;
+            return [
+                `assets/cultivos/cultivo_${nombre}_creciendo.png`,
+                `assets/cultivos/cultivo_${nombre}_listo.png`,
+                `assets/cultivos/saquito_${nombre}.png`
+            ];
+        })
     ]);
     document.querySelectorAll('img[src]').forEach(imagen => rutas.add(imagen.getAttribute('src')));
     const lista = [...rutas];
@@ -5009,8 +5021,11 @@ function iniciarCarga() {
         actualizar();
         // Mínimo de tiempo para que se vea la carga; luego se oculta con fundido.
         setTimeout(() => {
-            pantalla.classList.add('oculta');
-            setTimeout(() => { pantalla.style.display = 'none'; }, 450);
+            // Dos cuadros de animación: el juego ya está dibujado con todos los PNG antes de mostrarlo.
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                pantalla.classList.add('oculta');
+                setTimeout(() => { pantalla.style.display = 'none'; }, 450);
+            }));
         }, Math.max(0, 600 - (Date.now() - inicio)));
     };
 
