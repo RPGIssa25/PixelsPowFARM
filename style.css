@@ -397,11 +397,46 @@
  }
 
  #tienda-items-container {
+     max-height: 50vh;
+     overflow-y: auto;
+ }
+
+ /* Pestañas de la tienda: Semillas, Industrias, Animales y NFT. */
+ #tienda-pestanas {
+     display: flex;
+     gap: 6px;
+     margin-bottom: 10px;
+ }
+
+ #modal-tienda #tienda-pestanas button {
+     flex: 1 1 0;
+     margin: 0;
+     padding: 6px 4px;
+     font-size: 13px;
+     background: #34495e;
+     color: #fff;
+ }
+
+ #modal-tienda #tienda-pestanas button.activa {
+     background: #f1c40f;
+     color: #2c3e50;
+ }
+
+ #tienda-items-container .tienda-panel {
      display: grid;
      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
      gap: 10px;
-     max-height: 50vh;
-     overflow-y: auto;
+ }
+
+ #tienda-items-container .tienda-panel[hidden] {
+     display: none;
+ }
+
+ #tienda-items-container .tienda-nota {
+     grid-column: 1 / -1;
+     margin: 0;
+     color: #ecf0f1;
+     text-align: left;
  }
 
  #tienda-items-container .shop-item {
@@ -1036,5 +1071,12 @@
     height: 40px;
     vertical-align: middle;
     image-rendering: auto;
+    object-fit: contain;
     margin-right: 6px;
+}
+
+/* Industrias en la tienda: más grandes, sin deformar el PNG. */
+.tienda-sprite.tienda-sprite-industria {
+    width: 80px;
+    height: 80px;
 }

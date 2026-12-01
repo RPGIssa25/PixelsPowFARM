@@ -2706,14 +2706,7 @@ function abrirTienda() {
     const contenedorItems = document.getElementById('tienda-items-container');
     contenedorItems.replaceChildren();
 
-    const encabezado = (texto) => {
-        const h = document.createElement('h3');
-        h.className = 'tienda-seccion';
-        h.textContent = texto;
-        contenedorItems.appendChild(h);
-    };
-
-    encabezado('🌱 Semillas');
+    const panelSemillas = crearPanelTienda('semillas');
     Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
         if (!productoDisponible(tipo)) return;
         const item = document.createElement('div');
@@ -2743,14 +2736,14 @@ function abrirTienda() {
         boton.textContent = 'Comprar';
         boton.addEventListener('click', () => comprarSemilla(tipo, leerCantidad()));
         item.append(detalle, cantidadInput, total, boton);
-        contenedorItems.appendChild(item);
+        panelSemillas.appendChild(item);
     });
 
-    encabezado('🏭 Estaciones');
+    const panelIndustrias = crearPanelTienda('industrias');
     objetosEquipables.filter(objeto => ESTACIONES_EN_TIENDA.includes(objeto.id)).forEach(objeto => {
         const item = document.createElement('div');
         item.className = 'shop-item';
-        if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre));
+        if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre, 'sprite-ui tienda-sprite tienda-sprite-industria'));
         const detalle = document.createElement('span');
         detalle.textContent = `${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
         const expansionIndustria = objeto.id === 'lecheria' ? 1 :
@@ -2764,10 +2757,10 @@ function abrirTienda() {
         boton.disabled = bloqueada;
         boton.addEventListener('click', () => comprarEstacion(objeto.id));
         item.append(detalle, boton);
-        contenedorItems.appendChild(item);
+        panelIndustrias.appendChild(item);
     });
 
-    encabezado('🐔 Animales');
+    const panelAnimales = crearPanelTienda('animales');
     Object.entries(ANIMALES).forEach(([tipo, animal]) => {
         const item = document.createElement('div');
         item.className = 'shop-item';
@@ -2780,10 +2773,14 @@ function abrirTienda() {
         boton.textContent = 'Comprar';
         boton.addEventListener('click', () => comprarAnimal(tipo));
         item.append(detalle, boton);
-        contenedorItems.appendChild(item);
+        panelAnimales.appendChild(item);
     });
 
-    encabezado(`💎 NFT (prueba: ${PRECIO_NFT_PRUEBA} monedas cada uno)`);
+    const panelNFT = crearPanelTienda('nft');
+    const notaNFT = document.createElement('p');
+    notaNFT.className = 'tienda-nota';
+    notaNFT.textContent = `Prueba: ${PRECIO_NFT_PRUEBA} monedas cada uno.`;
+    panelNFT.appendChild(notaNFT);
     NFTS.forEach(nft => {
         const item = document.createElement('div');
         item.className = 'shop-item';
@@ -2796,10 +2793,35 @@ function abrirTienda() {
         boton.disabled = comprado;
         boton.addEventListener('click', () => comprarNFT(nft.id));
         item.append(detalle, boton);
-        contenedorItems.appendChild(item);
+        panelNFT.appendChild(item);
     });
 
+    aplicarPestanaTienda();
     modal.style.display = 'flex';
+}
+
+// Pestañas de la tienda: cada sección tiene su panel; solo se muestra el activo.
+let pestanaTienda = 'semillas';
+function crearPanelTienda(clave) {
+    const panel = document.createElement('div');
+    panel.className = 'tienda-panel';
+    panel.dataset.panel = clave;
+    document.getElementById('tienda-items-container').appendChild(panel);
+    return panel;
+}
+
+function cambiarPestanaTienda(clave) {
+    pestanaTienda = clave;
+    aplicarPestanaTienda();
+}
+
+function aplicarPestanaTienda() {
+    document.querySelectorAll('#tienda-pestanas button').forEach(boton => {
+        boton.classList.toggle('activa', boton.dataset.pestana === pestanaTienda);
+    });
+    document.querySelectorAll('#tienda-items-container .tienda-panel').forEach(panel => {
+        panel.hidden = panel.dataset.panel !== pestanaTienda;
+    });
 }
 
 // Precio de prueba en monedas. El precio real en $POW queda pendiente (wallet y revisión legal).
@@ -4798,6 +4820,7 @@ function revisarCultivosPodridos() {
 window.setInterval(revisarCultivosPodridos, 5000);
 
 Object.assign(window, {
+    cambiarPestanaTienda,
     activarNFT,
     activarNFTPollo: () => activarNFT('gallina_dorada'),
     abrirPersonaje,

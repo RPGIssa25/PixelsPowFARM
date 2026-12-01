@@ -89,16 +89,13 @@
 
     <div id="modal-tienda">
         <h2>🏪 Tienda</h2>
-        <div id="tienda-items-container">
-            <div class="shop-item">
-                <span>Semilla de Trigo 🌾 (2 monedas)</span>
-                <button class="btn-comprar" onclick="comprarSemilla('trigo')">Comprar</button>
-            </div>
-            <div class="shop-item">
-                <span>Semilla de Zanahoria 🥕 (3 monedas)</span>
-                <button class="btn-comprar" onclick="comprarSemilla('zanahoria')">Comprar</button>
-            </div>
+        <div id="tienda-pestanas">
+            <button data-pestana="semillas" onclick="cambiarPestanaTienda('semillas')">🌱 Semillas</button>
+            <button data-pestana="industrias" onclick="cambiarPestanaTienda('industrias')">🏭 Industrias</button>
+            <button data-pestana="animales" onclick="cambiarPestanaTienda('animales')">🐔 Animales</button>
+            <button data-pestana="nft" onclick="cambiarPestanaTienda('nft')">💎 NFT</button>
         </div>
+        <div id="tienda-items-container"></div>
         <button class="btn-cerrar" onclick="cerrarTienda()">Cerrar</button>
     </div>
 
