@@ -3807,12 +3807,44 @@ function colocarParcelaEn(px, py) {
     actualizarUI();
 }
 
-// Las parcelas también se colocan y mueven libremente, sin ajuste automático ni separación mínima.
+// Separación entre parcelas vecinas (píxeles).
+const SEPARACION_PARCELAS = 1;
+const DISTANCIA_PEGADO_PARCELA = 48;
+
+// Si la parcela queda cerca de otra parcela, se pega a su borde (izquierda, derecha, arriba o abajo).
+function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
+    const dim = dimensionesParcela();
+    const paso = { x: dim.ancho + SEPARACION_PARCELAS, y: dim.alto + SEPARACION_PARCELAS };
+    const candidatos = [];
+    otrasParcelas.forEach(otra => {
+        candidatos.push({ x: otra.x + paso.x, y: otra.y }, { x: otra.x - paso.x, y: otra.y });
+        candidatos.push({ x: otra.x, y: otra.y + paso.y }, { x: otra.x, y: otra.y - paso.y });
+    });
+    const cercanos = candidatos
+        .map(c => ({ ...c, distancia: Math.hypot(c.x - x, c.y - y) }))
+        .filter(c => c.distancia <= DISTANCIA_PEGADO_PARCELA)
+        .sort((a, b) => a.distancia - b.distancia);
+    for (const c of cercanos) {
+        const candidata = { id, x: c.x, y: c.y, ...dimensionesParcela() };
+        if (revisarColocacion(candidata, lista, terrenoLibre(), id).ok) return c;
+    }
+    return null;
+}
+
+// Las parcelas se alinean con sus vecinas (1 px de separación) al colocarlas o moverlas.
 function moverParcela(id, px, py) {
     const parcela = parcelas.find(p => p.id === id);
     if (!parcela) return false;
-    const lista = [...parcelas, ...obstaculosParaParcela()];
-    const revision = moverObjeto(lista, id, px, py + 32, terrenoLibre());
+    const otrasParcelas = parcelas.filter(p => p.id !== id);
+    const lista = [...otrasParcelas, ...obstaculosParaParcela(), parcela];
+    const pegada = pegarParcelaAVecina(id, px, py + 32, otrasParcelas, lista);
+    const revision = moverObjeto(
+        lista,
+        id,
+        pegada ? pegada.x : px,
+        pegada ? pegada.y : py + 32,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
     return true;
 }
@@ -3864,6 +3896,29 @@ function manejarParcela(parcela, e) {
 }
 
 // Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
+// Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
+const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
+
+// Los PNG de cultivo (lienzo 256x256) apoyan la planta en la fila 236; su altura es fija por fase.
+const LIENZO_CULTIVO = 256;
+const BASE_CULTIVO = 236;
+
+// Dibuja el PNG del cultivo (fase 'creciendo' o 'listo'): la base de la planta queda en el centro
+// de la casilla de la parcela y la parte de arriba puede sobresalir.
+function dibujarIconoCultivo(tipoCultivo, fase, x, y) {
+    const nombre = ARCHIVO_CULTIVO[tipoCultivo] || tipoCultivo;
+    const imagen = obtenerImagenSprite(`assets/cultivos/cultivo_${nombre}_${fase}.png`);
+    if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
+    const escala = TAMANO_CUADRO / LIENZO_CULTIVO;
+    const DESPLAZAMIENTO_BASE = 5; // bajar la base dentro de la parcela (px del juego)
+    const origenY = y + TAMANO_CUADRO / 2 - BASE_CULTIVO * escala + DESPLAZAMIENTO_BASE;
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(imagen, Math.round(x), Math.round(origenY), TAMANO_CUADRO, TAMANO_CUADRO);
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+}
+
 function dibujarParcelas(offsetX, offsetY) {
     const imagenParcela = obtenerImagenSprite(SPRITE_PARCELA.src);
     medirHuellaParcela(imagenParcela);
@@ -3885,18 +3940,18 @@ function dibujarParcelas(offsetX, offsetY) {
             const cultivo = CULTIVOS[tipoCultivo];
             if (!cultivosRegados[id]) {
                 // La semilla se dibuja directamente sobre la parcela, sin fondo gris.
+                dibujarIconoCultivo(tipoCultivo, 'creciendo', x, y);
                 ctx.font = "18px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.font = "bold 10px Arial";
                 ctx.fillText("💧", cx + 12, cy - 12);
             } else {
                 const progreso = calcularProgreso(id, tipoCultivo);
+                dibujarIconoCultivo(tipoCultivo, 'creciendo', x, y);
                 ctx.font = "20px Arial";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
-                ctx.fillText(cultivo.icono, cx, cy);
                 ctx.fillStyle = "#222";
                 ctx.fillRect(cx - 15, cy + 15, 30, 4);
                 ctx.fillStyle = "#2ecc71";
@@ -3914,11 +3969,12 @@ function dibujarParcelas(offsetX, offsetY) {
                 }
             }
         } else if (cultivoListoPorId[tipo]) {
-            const cultivo = CULTIVOS[cultivoListoPorId[tipo]];
+            const tipoCultivo = cultivoListoPorId[tipo];
+            const cultivo = CULTIVOS[tipoCultivo];
+            dibujarIconoCultivo(tipoCultivo, 'listo', x, y);
             ctx.font = "24px Arial";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            ctx.fillText(cultivo.icono, cx, cy);
             ctx.fillStyle = "#2ecc71";
             ctx.font = "bold 12px Arial";
             ctx.fillText("¡Listo!", cx, cy - 18);
