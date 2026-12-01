@@ -2307,7 +2307,7 @@ const RECETAS_ESTACION = {
     ],
     mesa: [
         ...recetasComederos(),
-        { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', ingredientes: { madera: 10, tornillosHierro: 2 }, salida: { cofreMadera: 1 }, duracion: 10 * MINUTO },
+        { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', ingredientes: { tablas: 4, tornillosMetal: 2 }, salida: { cofreMadera: 1 }, duracion: 10 * MINUTO },
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion1', nombre: 'Puente de madera 1', icono: '🪵', ingredientes: { tablas: 8 }, salida: { puenteExpansion1: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion2', nombre: 'Puente de madera 2', icono: '🪵', ingredientes: { tablas: 8, vigaMetal: 4, tornillosMetal: 6 }, salida: { puenteExpansion2: 1 }, duracion: 5 * MINUTO },
