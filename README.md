@@ -82,3 +82,13 @@ VERIFICAR: cada ruta de ASSETS_PNG existe en assets/ y todo PNG de assets/ apare
 ```
 
 Si agregas un PNG nuevo a `assets/`, hay que añadirlo también a esa lista. Si no, no se precargará.
+
+### Reglas de Carga de Assets (Inmutables)
+
+El sistema de carga de imágenes está diseñado para garantizar que el juego nunca se inicie con assets faltantes o corruptos. Cualquier agente de IA o desarrollador debe respetar las siguientes reglas:
+
+- **Bloqueo de Inicio:** El juego NO se muestra hasta que todos los PNG han cargado y se han decodificado correctamente.
+- **Sin Límite de Tiempo:** Se ha eliminado el límite de 15 segundos de espera. La carga puede tardar lo que necesite.
+- **Reintentos:** Si una imagen falla al cargar, el sistema realiza hasta 4 reintentos automáticos.
+- **Fallo Crítico:** Si una imagen falla tras los 4 reintentos, la pantalla de carga muestra cuántos assets fallaron y pide al usuario recargar con F5. El juego no se abre bajo ninguna circunstancia para evitar errores visuales y de lógica.
+- **Recarga (F5):** Al recargar la página, la pantalla de carga se muestra siempre (definida en el HTML) hasta que el proceso de carga finalice.
