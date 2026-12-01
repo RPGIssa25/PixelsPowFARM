@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion, moverObjeto, cajaDe, cajaVisibleDeSprite, ordenarParaDibujar, dimensionesDesdeSprite } from './colocacion.js';
+import { revisarColocacion as revisarGeometriaColocacion, cajaDe, encontrarAlineacionParcela, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -52,7 +52,12 @@ const SPRITES_POR_TIPO = {
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
     91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null }
 };
-const SPRITE_PARCELA = { src: 'assets/cultivos/parcela_seca_2.png', altura: 0.865, huella: null };
+const SPRITE_PARCELA = {
+    src: 'assets/cultivos/parcela_seca_2.png',
+    altura: 0.865,
+    desplazamientoMascaraY: -36,
+    huella: null
+};
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -537,9 +542,28 @@ const INDUSTRIAS_POR_EXPANSION = {
 const EXPANSION_POR_INDUSTRIA = Object.fromEntries(
     Object.entries(INDUSTRIAS_POR_EXPANSION).map(([expansion, industria]) => [industria.tipo, Number(expansion)])
 );
-function dimensionesSprite(sprite) {
-    const { anchoImagen, altoImagen, izq, arr, der, aba } = sprite.huella;
+function dimensionesSprite(sprite, limites = sprite.huella) {
+    const { anchoImagen, altoImagen, izq, arr, der, aba } = limites;
     return dimensionesDesdeSprite(anchoImagen, altoImagen, TAMANO_CUADRO * sprite.altura, { izq, arr, der, aba });
+}
+
+function dimensionesDesdeMascara(mascara) {
+    let izquierda = mascara.ancho;
+    let arriba = mascara.alto;
+    let derecha = 0;
+    let abajo = 0;
+    mascara.filas.forEach((tramos, y) => tramos.forEach(([inicio, fin]) => {
+        izquierda = Math.min(izquierda, inicio);
+        derecha = Math.max(derecha, fin);
+        arriba = Math.min(arriba, y);
+        abajo = Math.max(abajo, y + 1);
+    }));
+    return {
+        ancho: derecha - izquierda,
+        alto: abajo - arriba,
+        offsetX: mascara.offsetX + (izquierda + derecha) / 2,
+        offsetY: mascara.offsetY + abajo
+    };
 }
 
 function centroVisualParcela(x, y) {
@@ -557,6 +581,7 @@ function centroVisualParcela(x, y) {
 }
 
 function dimensionesParcela() {
+    if (SPRITE_PARCELA.mascara) return dimensionesDesdeMascara(SPRITE_PARCELA.mascara);
     if (!SPRITE_PARCELA.huella) return { ancho: 64, alto: 64 };
     return dimensionesSprite(SPRITE_PARCELA);
 }
@@ -603,17 +628,55 @@ function medirHuellaParcela(imagen) {
 
 function dimensionesColision(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
-    if (sprite?.huella) return dimensionesSprite(sprite);
-    // Huella temporal durante la carga; se sustituye al medir el alfa del PNG.
+    if (sprite?.mascara) return dimensionesDesdeMascara(sprite.mascara);
+    const visibles = sprite?.recorte || sprite?.huella;
+    if (visibles) return dimensionesSprite(sprite, visibles);
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
 function dimensionesAnimal(tipo) {
     const sprite = SPRITES_ANIMALES[tipo];
+    if (sprite?.mascara) return dimensionesDesdeMascara(sprite.mascara);
     if (sprite?.huella) return dimensionesSprite(sprite);
     return { ancho: TAMANO_CUADRO, alto: TAMANO_CUADRO };
 }
- 
-// Los árboles conservan su escala visual y punto de apoyo; la huella de colisión se mide aparte.
+
+function spriteDeObjeto(objeto) {
+    if (objeto.tipo === 1) return SPRITE_PARCELA;
+    if (Number.isInteger(objeto.tipo)) return SPRITES_POR_TIPO[objeto.tipo];
+    if (typeof objeto.tipo === 'string') return SPRITES_ANIMALES[objeto.tipo];
+    return undefined;
+}
+
+function objetoConMascara(objeto) {
+    const sprite = spriteDeObjeto(objeto);
+    if (!sprite?.mascara) return objeto;
+    return {
+        ...objeto,
+        mascara: sprite.mascara,
+        mascaraTierra: sprite.mascaraTierra || sprite.mascara
+    };
+}
+
+function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
+    return revisarGeometriaColocacion(
+        objetoConMascara(objeto),
+        lista.map(objetoConMascara),
+        terreno,
+        ignorarId
+    );
+}
+
+function moverObjeto(lista, id, x, y, terreno) {
+    const objeto = lista.find(elemento => elemento.id === id);
+    if (!objeto) return { ok: false, motivo: 'No existe ese objeto.' };
+    const revision = revisarColocacion({ ...objeto, x, y }, lista, terreno, id);
+    if (!revision.ok) return revision;
+    objeto.x = x;
+    objeto.y = y;
+    return { ok: true, motivo: '' };
+}
+
+// Los árboles conservan la escala visual y el punto de apoyo del PNG.
 const ARBOL_ANCHO_RENDER = 96;
 const ARBOL_ALTO_RENDER = TAMANO_CUADRO * 1.55;
 
@@ -638,10 +701,11 @@ function medirLimitesVisibles(imagen) {
     return der <= izq || aba <= arr ? null : { izq, arr, der, aba, ancho: der - izq, alto: aba - arr };
 }
 
-// Mide el alfa real de cada PNG movible y actualiza la huella de los objetos ya guardados.
+// Mide el alfa real de cada PNG movible y actualiza sus límites visibles.
 function asignarHuellaMedida(sprite, imagen, limites = null) {
     const recorte = limites || medirLimitesVisibles(imagen);
     if (!recorte) return false;
+    sprite.recorte = recorte;
     sprite.huella = {
         anchoImagen: imagen.naturalWidth,
         altoImagen: imagen.naturalHeight,
@@ -693,13 +757,15 @@ function prepararHuellasSpritesGenerales() {
 prepararHuellasSpritesGenerales();
 
 // Las nuevas estaciones se ajustan a la silueta alfa real de sus PNG.
-// La misma huella se reutiliza al colocar, seleccionar y mover cada objeto.
 function actualizarHuellaIndustria(tipo) {
     const sprite = SPRITES_POR_TIPO[tipo];
     const imagen = obtenerImagenSprite(sprite.src);
     if (!imagen.complete || !imagen.naturalWidth) return;
     try {
         if (!asignarHuellaMedida(sprite, imagen)) return;
+        if (tipo === 91) {
+            sprite.apoyoDesdeY = Math.floor(sprite.recorte.arr + sprite.recorte.alto * 0.75);
+        }
         const dimensiones = dimensionesColision(tipo);
         libres.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
         industrias.forEach(objeto => { if (objeto.tipo === tipo) Object.assign(objeto, dimensiones); });
@@ -761,8 +827,7 @@ function prepararHuellasMinas() {
 
 prepararHuellasMinas();
 
-// El molino es alto: su colisión ocupa únicamente la base visible, mientras la torre
-// puede sobresalir por arriba de la land. El tamaño visual conserva siempre la proporción PNG.
+// El molino conserva la máscara completa para colisiones y usa su base para comprobar el terreno.
 function actualizarHuellaMolino() {
     const sprite = SPRITES_POR_TIPO[54];
     const imagen = obtenerImagenSprite(sprite.src);
@@ -770,6 +835,7 @@ function actualizarHuellaMolino() {
     try {
         const recorte = medirLimitesVisibles(imagen);
         if (!recorte) return;
+        sprite.recorte = recorte;
         const inicioBase = Math.floor(recorte.arr + (recorte.aba - recorte.arr) * 0.68);
         const lienzo = document.createElement('canvas');
         lienzo.width = imagen.naturalWidth;
@@ -797,6 +863,7 @@ function actualizarHuellaMolino() {
             der: der + 1,
             aba: aba + 1
         };
+        sprite.apoyoDesdeY = inicioBase;
         libres.forEach(objeto => {
             if (objeto.tipo === 54) Object.assign(objeto, dimensionesColision(54));
         });
@@ -818,10 +885,10 @@ function actualizarHuellasFamiliaArbol(familia, tipos) {
             const escala = Math.min(ARBOL_ANCHO_RENDER / recorte.ancho, ARBOL_ALTO_RENDER / recorte.alto);
             sprite.recorte = recorte;
             sprite.escalaArbol = escala;
-            // La huella conserva las dimensiones originales del PNG y su bbox alfa real,
-            // tal como exige README.md. Cada variante se ajusta proporcionalmente a la misma caja.
+            // Cada variante se ajusta proporcionalmente a la misma caja visual.
             sprite.altura = (imagen.naturalHeight * escala) / TAMANO_CUADRO;
             const inicioBase = Math.floor(recorte.arr + recorte.alto * 0.82);
+            sprite.apoyoDesdeY = inicioBase;
             const lienzoBase = document.createElement('canvas');
             lienzoBase.width = imagen.naturalWidth;
             lienzoBase.height = imagen.naturalHeight;
@@ -959,6 +1026,91 @@ function dibujarArbolCanvas(sprite, x, y) {
     );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.globalAlpha = alphaAnterior;
+}
+
+function filasDeMascara(datos, ancho, alto, primeraFila = 0) {
+    return Array.from({ length: alto }, (_, y) => {
+        if (y < primeraFila) return [];
+        const tramos = [];
+        let inicio = -1;
+        for (let x = 0; x <= ancho; x++) {
+            const visible = x < ancho && datos[(y * ancho + x) * 4 + 3] > 0;
+            if (visible && inicio < 0) inicio = x;
+            else if (!visible && inicio >= 0) {
+                tramos.push([inicio, x]);
+                inicio = -1;
+            }
+        }
+        return tramos;
+    });
+}
+
+function medirMascaraSprite(sprite, imagen, cache) {
+    let anchoRender;
+    let altoRender;
+    if (sprite.esMina) {
+        altoRender = TAMANO_CUADRO * 2;
+        anchoRender = altoRender * (1376 / 768);
+    } else {
+        altoRender = sprite.escalaArbol
+            ? imagen.naturalHeight * sprite.escalaArbol
+            : sprite.escalaTocon
+                ? imagen.naturalHeight * sprite.escalaTocon
+                : TAMANO_CUADRO * sprite.altura;
+        anchoRender = imagen.naturalWidth * altoRender / imagen.naturalHeight;
+    }
+    const ancho = Math.max(1, Math.round(anchoRender));
+    const alto = Math.max(1, Math.round(altoRender));
+    const filaApoyo = Number.isFinite(sprite.apoyoDesdeY)
+        ? Math.max(0, Math.min(alto, Math.floor(sprite.apoyoDesdeY * alto / imagen.naturalHeight)))
+        : 0;
+    const clave = `${sprite.src}:${ancho}x${alto}:${filaApoyo}`;
+    if (cache.has(clave)) {
+        [sprite.mascara, sprite.mascaraTierra] = cache.get(clave);
+        return;
+    }
+
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    if (!contexto) throw new Error(`No se pudo crear la máscara de ${sprite.src}.`);
+    contexto.imageSmoothingEnabled = true;
+    contexto.imageSmoothingQuality = 'high';
+    contexto.drawImage(imagen, 0, 0, ancho, alto);
+    const datos = contexto.getImageData(0, 0, ancho, alto).data;
+    const offsetY = -alto + (sprite.desplazamientoMascaraY ?? -4);
+    const mascara = { ancho, alto, offsetX: -ancho / 2, offsetY, filas: filasDeMascara(datos, ancho, alto) };
+    if (!mascara.filas.some(tramos => tramos.length)) {
+        throw new Error(`El PNG no contiene píxeles visibles: ${sprite.src}.`);
+    }
+    const mascaraTierra = filaApoyo > 0
+        ? { ...mascara, filas: filasDeMascara(datos, ancho, alto, filaApoyo) }
+        : mascara;
+    cache.set(clave, [mascara, mascaraTierra]);
+    sprite.mascara = mascara;
+    sprite.mascaraTierra = mascaraTierra;
+}
+
+function prepararMascarasColocacion() {
+    const cache = new Map();
+    const sprites = [...Object.values(SPRITES_POR_TIPO), ...Object.values(SPRITES_ANIMALES), SPRITE_PARCELA];
+    sprites.forEach(sprite => {
+        const imagen = obtenerImagenSprite(sprite.src);
+        if (!imagen.complete || !imagen.naturalWidth) {
+            console.error(`No se pudo preparar la máscara de colocación: ${sprite.src}.`);
+            return;
+        }
+        try {
+            medirMascaraSprite(sprite, imagen, cache);
+        } catch (error) {
+            console.error(`No se pudo preparar la máscara de colocación: ${sprite.src}.`, error);
+        }
+    });
+    libres.forEach(objeto => Object.assign(objeto, dimensionesColision(objeto.tipo)));
+    industrias.forEach(objeto => Object.assign(objeto, dimensionesColision(objeto.tipo)));
+    animalesEnMapa.forEach(animal => Object.assign(animal, dimensionesAnimal(animal.tipo)));
+    parcelas.forEach(parcela => Object.assign(parcela, dimensionesParcela()));
 }
 
 
@@ -1747,7 +1899,7 @@ function desbloquearZonaExpansion(zona, recompensas) {
     const terrenoExpansion = { ...terrenoLibre(), zonas: [...zonasDeTierra(), zona] };
     for (const [indice, tipo] of tipos.entries()) {
         const esParcela = tipo === 1;
-        const dimensiones = esParcela ? { ancho: 64, alto: 64 } : dimensionesColision(tipo);
+        const dimensiones = esParcela ? dimensionesParcela() : dimensionesColision(tipo);
         const margenX = dimensiones.ancho / 2;
         let candidatoValido = null;
         for (let intento = 0; intento < 100; intento++) {
@@ -3870,7 +4022,7 @@ function moverIndustria(id, px, py) {
     return true;
 }
 
-// La selección, colocación, movimiento y obstáculos comparten exactamente la misma huella.
+// La selección usa los píxeles visibles del PNG, igual que la validación de colisiones.
 function puntoDentroDeSeleccionVisual(objeto, px, py) {
     return puntoDentroDeObjeto(
         { ...objeto, ...dimensionesColision(objeto.tipo) },
@@ -3879,25 +4031,9 @@ function puntoDentroDeSeleccionVisual(objeto, px, py) {
     );
 }
 
-function puntoDentroDeArbolVisible(objeto, px, py) {
-    const sprite = SPRITES_POR_TIPO[objeto.tipo];
-    if (!sprite?.recorte || !sprite.escalaArbol || !sprite.huella) {
-        return puntoDentroDeSeleccionVisual(objeto, px, py);
-    }
-
-    const caja = cajaVisibleDeSprite(objeto, TAMANO_CUADRO, {
-        ...sprite.huella,
-        escala: sprite.escalaArbol,
-        recorte: sprite.recorte
-    });
-    return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
-}
-
-function libreEnPunto(px, py, incluirArbolesCompletos = false) {
+function libreEnPunto(px, py) {
     return ordenarParaDibujar(libres).reverse().find(objeto =>
-        incluirArbolesCompletos && SPRITES_POR_TIPO[objeto.tipo]?.esArbol
-            ? puntoDentroDeArbolVisible(objeto, px, py)
-            : puntoDentroDeSeleccionVisual(objeto, px, py)
+        puntoDentroDeSeleccionVisual(objeto, px, py)
     ) || null;
 }
 
@@ -3986,6 +4122,8 @@ function origenDeLlave(llave, offsetX, offsetY) {
 
 // Animal bajo el punto (px, py): su sprite está centrado en x y apoyado en y.
 function puntoDentroDeObjeto(objeto, px, py) {
+    const forma = objetoConMascara(objeto);
+    if (forma.mascara) return puntoDentroDeMascara(forma, px, py);
     const caja = cajaDe(objeto);
     return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
 }
@@ -4044,8 +4182,12 @@ function actualizarToptipCultivo(e) {
 
 function colocarParcelaEn(px, py) {
     if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
-    const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: px, y: py + 32, ...dimensionesParcela() };
-    const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+    const id = `p${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const punto = { x: px, y: py + 32 };
+    const lista = [...parcelas, ...obstaculosParaParcela()];
+    const pegada = pegarParcelaAVecina(id, punto.x, punto.y, parcelas, lista);
+    const candidato = { id, x: pegada ? pegada.x : punto.x, y: pegada ? pegada.y : punto.y, ...dimensionesParcela() };
+    const revision = revisarColocacion(candidato, lista, terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     parcelas.push(candidato);
     estado.parcelas -= 1;
@@ -4056,26 +4198,21 @@ function colocarParcelaEn(px, py) {
 
 // Separación entre parcelas vecinas (píxeles).
 const SEPARACION_PARCELAS = 1;
-const DISTANCIA_PEGADO_PARCELA = 48;
-
-// Si la parcela queda cerca de otra parcela, se pega a su borde (izquierda, derecha, arriba o abajo).
+// Ajusta una parcela únicamente si queda a 1 px de un borde vecino.
 function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
     const dim = dimensionesParcela();
-    const paso = { x: dim.ancho + SEPARACION_PARCELAS, y: dim.alto + SEPARACION_PARCELAS };
-    const candidatos = [];
-    otrasParcelas.forEach(otra => {
-        candidatos.push({ x: otra.x + paso.x, y: otra.y }, { x: otra.x - paso.x, y: otra.y });
-        candidatos.push({ x: otra.x, y: otra.y + paso.y }, { x: otra.x, y: otra.y - paso.y });
-    });
-    const cercanos = candidatos
-        .map(c => ({ ...c, distancia: Math.hypot(c.x - x, c.y - y) }))
-        .filter(c => c.distancia <= DISTANCIA_PEGADO_PARCELA)
-        .sort((a, b) => a.distancia - b.distancia);
-    for (const c of cercanos) {
-        const candidata = { id, x: c.x, y: c.y, ...dimensionesParcela() };
-        if (revisarColocacion(candidata, lista, terrenoLibre(), id).ok) return c;
-    }
-    return null;
+    const alineada = encontrarAlineacionParcela(
+        x,
+        y,
+        otrasParcelas,
+        dim.ancho,
+        dim.alto,
+        SEPARACION_PARCELAS,
+        1
+    );
+    if (!alineada) return null;
+    const candidata = { id, ...alineada, ...dim };
+    return revisarColocacion(candidata, lista, terrenoLibre(), id).ok ? alineada : null;
 }
 
 // Las parcelas se alinean con sus vecinas (1 px de separación) al colocarlas o moverlas.
@@ -4458,11 +4595,7 @@ function manejarAccion(e) {
     const py = mouseY - offsetY;
     posicionCursorLand = { x: px, y: py };
     if (px >= MAPA_ORIGEN_X && px <= MAPA_ORIGEN_X + MAPA_ANCHO && py >= MAPA_ORIGEN_Y && py <= MAPA_ORIGEN_Y + MAPA_ALTO) {
-        const libreAqui = libreEnPunto(
-            px,
-            py,
-            herramientaSeleccionada === 'hacha' || herramientaSeleccionada === 'cesta'
-        );
+        const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
         const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
@@ -5055,6 +5188,7 @@ function iniciarCarga() {
 
     const ocultar = () => {
         if (terminado) return;
+        prepararMascarasColocacion();
         terminado = true;
         listos = lista.length;
         actualizar();

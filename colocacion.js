@@ -16,17 +16,19 @@ export function cajaDe(objeto) {
     };
 }
 
-export function cajaVisibleDeSprite(objeto, tamanoCuadro, sprite) {
-    const escala = sprite.escala;
-    const ancho = sprite.anchoImagen * escala;
-    const drawX = objeto.x - tamanoCuadro / 2 + (tamanoCuadro - ancho) / 2;
-    const drawY = objeto.y - sprite.altoImagen * escala - 4;
-    return {
-        izq: drawX + sprite.recorte.izq * escala,
-        der: drawX + sprite.recorte.der * escala,
-        arr: drawY + sprite.recorte.arr * escala,
-        aba: drawY + sprite.recorte.aba * escala
-    };
+function cajaDeMascara(objeto, mascara) {
+    const izq = objeto.x + mascara.offsetX;
+    const arr = objeto.y + mascara.offsetY;
+    return { izq, der: izq + mascara.ancho, arr, aba: arr + mascara.alto };
+}
+
+export function puntoDentroDeMascara(objeto, x, y) {
+    const mascara = objeto.mascara;
+    if (!mascara) return false;
+    const px = x - objeto.x - mascara.offsetX;
+    const py = y - objeto.y - mascara.offsetY;
+    if (px < 0 || py < 0 || px >= mascara.ancho || py >= mascara.alto) return false;
+    return mascara.filas[Math.floor(py)].some(([inicio, fin]) => px >= inicio && px < fin);
 }
 
 export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limites) {
@@ -43,6 +45,21 @@ export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limi
 // Dos cajas se bloquean solo si se enciman; los bordes pueden quedar juntos.
 export function seTocan(a, b) {
     return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
+}
+
+export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separacion = 1, tolerancia = 1) {
+    const candidatos = parcelas.flatMap(parcela => [
+        { x: parcela.x + ancho + separacion, y: parcela.y },
+        { x: parcela.x - ancho - separacion, y: parcela.y },
+        { x: parcela.x, y: parcela.y + alto + separacion },
+        { x: parcela.x, y: parcela.y - alto - separacion }
+    ]).map(candidato => ({
+        ...candidato,
+        distancia: Math.hypot(candidato.x - x, candidato.y - y)
+    })).filter(candidato => candidato.distancia <= tolerancia)
+        .sort((a, b) => a.distancia - b.distancia);
+
+    return candidatos.length ? { x: candidatos[0].x, y: candidatos[0].y } : null;
 }
 
 function cajaEnTierra(caja, terreno) {
@@ -72,19 +89,65 @@ function cajaEnTierra(caja, terreno) {
     return true;
 }
 
+function mascaraEnTierra(objeto, mascara, terreno) {
+    if (!mascara.filas.some(tramos => tramos.length)) return false;
+    const origenX = objeto.x + mascara.offsetX;
+    const origenY = objeto.y + mascara.offsetY;
+    return mascara.filas.every((tramos, y) => tramos.every(([inicio, fin]) =>
+        cajaEnTierra({
+            izq: origenX + inicio,
+            der: origenX + fin,
+            arr: origenY + y,
+            aba: origenY + y + 1
+        }, terreno)
+    ));
+}
+
+function mascarasSeEnciman(a, mascaraA, b, mascaraB) {
+    if (!seTocan(cajaDeMascara(a, mascaraA), cajaDeMascara(b, mascaraB))) return false;
+    const origenAX = a.x + mascaraA.offsetX;
+    const origenAY = a.y + mascaraA.offsetY;
+    const origenBX = b.x + mascaraB.offsetX;
+    const origenBY = b.y + mascaraB.offsetY;
+
+    return mascaraA.filas.some((tramosA, yA) => {
+        if (!tramosA.length) return false;
+        const arribaA = origenAY + yA;
+        const primeroYB = Math.max(0, Math.floor(arribaA - origenBY));
+        const ultimoYB = Math.min(mascaraB.alto - 1, Math.ceil(arribaA + 1 - origenBY) - 1);
+        for (let yB = primeroYB; yB <= ultimoYB; yB++) {
+            if (arribaA >= origenBY + yB + 1 || arribaA + 1 <= origenBY + yB) continue;
+            const tramosB = mascaraB.filas[yB];
+            for (const [inicioA, finA] of tramosA) {
+                const izquierdaA = origenAX + inicioA;
+                const derechaA = origenAX + finA;
+                for (const [inicioB, finB] of tramosB) {
+                    if (izquierdaA < origenBX + finB && derechaA > origenBX + inicioB) return true;
+                }
+            }
+        }
+        return false;
+    });
+}
+
 // Revisa si el objeto cabe en la tierra y no choca con otro objeto de la lista.
 // Devuelve { ok, motivo }.
 export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
     const caja = cajaDe(objeto);
-    const minX = terreno.minX ?? 0;
-    const minY = terreno.minY ?? 0;
-    if (caja.izq < minX || caja.arr < minY || caja.der > minX + terreno.ancho || caja.aba > minY + terreno.alto) {
-        return { ok: false, motivo: 'Fuera de la land.' };
-    }
-    if (!cajaEnTierra(caja, terreno)) {
+    const mascaraTierra = objeto.mascaraTierra || objeto.mascara;
+    const estaEnTierra = mascaraTierra
+        ? mascaraEnTierra(objeto, mascaraTierra, terreno)
+        : cajaEnTierra(caja, terreno);
+    if (!estaEnTierra) {
         return { ok: false, motivo: 'No se puede colocar en el agua.' };
     }
-    const choca = lista.some(otro => otro.id !== ignorarId && seTocan(caja, cajaDe(otro)));
+    const choca = lista.some(otro => {
+        if (otro.id === ignorarId) return false;
+        if (objeto.mascara && otro.mascara) {
+            return mascarasSeEnciman(objeto, objeto.mascara, otro, otro.mascara);
+        }
+        return seTocan(caja, cajaDe(otro));
+    });
     if (choca) return { ok: false, motivo: 'Ese lugar está ocupado.' };
     return { ok: true, motivo: '' };
 }

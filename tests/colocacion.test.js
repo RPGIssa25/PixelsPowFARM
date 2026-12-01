@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cajaDe, cajaVisibleDeSprite, dimensionesDesdeSprite, moverObjeto, revisarColocacion, seTocan } from '../colocacion.js';
+import { cajaDe, dimensionesDesdeSprite, encontrarAlineacionParcela, moverObjeto, puntoDentroDeMascara, revisarColocacion, seTocan } from '../colocacion.js';
 
 const terrenoSeco = {
     ancho: 256,
@@ -34,27 +34,21 @@ test('permite colocar objetos pegados sin que se encimen', () => {
     assert.equal(revisarColocacion({ ...arbolJunto, x: 79 }, [a], terrenoSeco).ok, false);
 });
 
+test('autoalinea parcelas a 1 px por cualquiera de sus cuatro lados, no más lejos', () => {
+    const parcela = { x: 80, y: 80 };
+
+    assert.deepEqual(encontrarAlineacionParcela(101.5, 80.5, [parcela], 20, 20), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58.5, 80.5, [parcela], 20, 20), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(80.5, 101.5, [parcela], 20, 20), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(80.5, 58.5, [parcela], 20, 20), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(103, 80, [parcela], 20, 20), null);
+});
+
 test('calcula las huellas desplazadas desde el punto de apoyo del sprite', () => {
     assert.deepEqual(
         cajaDe({ x: 100, y: 120, ancho: 32, alto: 40, offsetX: -12, offsetY: -24 }),
         { izq: 72, der: 104, arr: 56, aba: 96 }
     );
-});
-
-test('el área interactiva del árbol cubre el sprite visible y no solo su huella inferior', () => {
-    const caja = cajaVisibleDeSprite(
-        { x: 128, y: 100 },
-        64,
-        {
-            anchoImagen: 100,
-            altoImagen: 200,
-            escala: 0.5,
-            recorte: { izq: 10, arr: 20, der: 90, aba: 190 }
-        }
-    );
-
-    assert.deepEqual(caja, { izq: 108, der: 148, arr: 6, aba: 91 });
-    assert.ok(124 >= caja.izq && 124 <= caja.der && 30 >= caja.arr && 30 <= caja.aba);
 });
 
 test('limita la colisión del sprite a sus píxeles visibles', () => {
@@ -79,6 +73,24 @@ test('limita la colisión del sprite a sus píxeles visibles', () => {
     assert.equal(revisarColocacion({ x: 100, y: 60, ancho: 1, alto: 1 }, [colmena], terrenoSeco).ok, false);
 });
 
+test('la selección sigue los píxeles visibles del PNG y deja pasar por transparencia', () => {
+    const objeto = {
+        x: 10,
+        y: 10,
+        mascara: {
+            ancho: 3,
+            alto: 3,
+            offsetX: -1,
+            offsetY: -3,
+            filas: [[[0, 3]], [], [[1, 2]]]
+        }
+    };
+
+    assert.equal(puntoDentroDeMascara(objeto, 10, 7.5), true);
+    assert.equal(puntoDentroDeMascara(objeto, 10, 8.5), false);
+    assert.equal(puntoDentroDeMascara(objeto, 10, 9.5), true);
+});
+
 test('rechaza una colocación cuya huella toque agua aunque la base esté en tierra', () => {
     const terreno = {
         ancho: 256,
@@ -94,6 +106,57 @@ test('rechaza una colocación cuya huella toque agua aunque la base esté en tie
         [],
         terreno
     ).motivo, 'No se puede colocar en el agua.');
+});
+
+test('usa los píxeles visibles del PNG para rechazar agua y solapamientos', () => {
+    const terreno = {
+        ancho: 10,
+        alto: 10,
+        zonas: [{ x: 0, y: 0, ancho: 4, alto: 10 }, { x: 6, y: 0, ancho: 4, alto: 10 }]
+    };
+    const mascara = {
+        ancho: 3,
+        alto: 3,
+        offsetX: -1.5,
+        offsetY: -3,
+        filas: [[[0, 1]], [], [[2, 3]]]
+    };
+    const arbol = { id: 'a', x: 5, y: 5, ancho: 3, alto: 3, mascara, mascaraTierra: mascara };
+    const objetoEnHuecoTransparente = {
+        id: 'b', x: 5, y: 5, ancho: 3, alto: 3,
+        mascara: { ...mascara, filas: [[], [[1, 2]], []] },
+        mascaraTierra: { ...mascara, filas: [[], [[1, 2]], []] }
+    };
+    const objetoQueSeEncima = { ...objetoEnHuecoTransparente, id: 'c', mascara, mascaraTierra: mascara };
+
+    assert.equal(revisarColocacion(arbol, [objetoEnHuecoTransparente], terrenoSeco).ok, true);
+    assert.equal(revisarColocacion(arbol, [objetoQueSeEncima], terrenoSeco).motivo, 'Ese lugar está ocupado.');
+    assert.equal(revisarColocacion(
+        { ...arbol, x: 5.5, mascaraTierra: { ...mascara, filas: [[[0, 3]], [], []] } },
+        [],
+        terreno
+    ).motivo, 'No se puede colocar en el agua.');
+});
+
+test('permite que el cuerpo del PNG sobresalga si el área de apoyo queda en tierra', () => {
+    const terreno = { ancho: 10, alto: 10, zonas: [{ x: 0, y: 0, ancho: 10, alto: 10 }] };
+    const objeto = {
+        id: 'molino',
+        x: 9,
+        y: 10,
+        ancho: 4,
+        alto: 4,
+        mascara: {
+            ancho: 4, alto: 4, offsetX: -2, offsetY: -4,
+            filas: [[[0, 4]], [[0, 4]], [[0, 4]], [[0, 4]]]
+        },
+        mascaraTierra: {
+            ancho: 2, alto: 1, offsetX: -1, offsetY: -1,
+            filas: [[[0, 2]]]
+        }
+    };
+
+    assert.equal(revisarColocacion(objeto, [], terreno).ok, true);
 });
 
 test('permite volver a la posición inicial al mover el mismo objeto', () => {
