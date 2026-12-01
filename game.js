@@ -406,6 +406,7 @@ Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
         id: tipo,
         nombre: `Semilla de ${cultivo.nombre.toLowerCase()}`,
         sprite: `assets/cultivos/cultivo_${ARCHIVO_CULTIVO[tipo] || tipo}_creciendo.png`,
+        esSemilla: true,
         tipo: 'inventario',
         estado: `semillas${tipoTitulo}`,
         contador: tipo === 'trigo' ? 'txt-seeds-wheat' :
@@ -2934,7 +2935,7 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, 'hotbar-slot-icon sprite-ui')
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui${objeto.esSemilla ? ' hotbar-slot-semilla' : ''}`)
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui')
                 : document.createElement('span');

@@ -340,6 +340,11 @@
      font-size: 28px;
  }
 
+ .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-semilla {
+     width: 40px;
+     height: 40px;
+ }
+
  .profile-account {
      margin: 16px 0;
      padding: 12px;
