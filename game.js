@@ -382,7 +382,7 @@ const objetosEquipables = [
     { id: 'cesta', nombre: 'Cesta', sprite: 'assets/herramientas/herramienta_cesta.png', tipo: 'herramienta' },
     { id: 'regadera', nombre: 'Regadera', sprite: 'assets/herramientas/herramienta_regadera.png', tipo: 'herramienta' },
     { id: 'tijera', nombre: 'Tijera', sprite: 'assets/herramientas/herramienta_tijera.png', tipo: 'herramienta' },
-    { id: 'parcela', nombre: 'Parcela', icono: '🟫', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
+    { id: 'parcela', nombre: 'Parcela', icono: '🟫', sprite: 'assets/parcela_seca.png', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
     { id: 'horno', nombre: 'Horno de pan', icono: '🍞', sprite: 'assets/horno_pan.png', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
@@ -4190,9 +4190,10 @@ function textoBeneficio(id) {
 // Cursor de la herramienta: su PNG reducido a 32 px (el navegador no admite cursores de 256 px).
 const CURSORES_HERRAMIENTA = {};
 function cursorDeHerramienta(objeto) {
-    if (!objeto.sprite || (objeto.tipo !== 'herramienta' && !objeto.esSemilla)) return 'crosshair';
+    const src = objeto.sprite || SPRITES_ANIMALES[objeto.animalTipo]?.src;
+    if (!src) return 'crosshair';
     if (CURSORES_HERRAMIENTA[objeto.id]) return CURSORES_HERRAMIENTA[objeto.id];
-    const imagen = obtenerImagenSprite(objeto.sprite);
+    const imagen = obtenerImagenSprite(src);
     if (!imagen) return 'crosshair';
     if (!imagen.complete) {
         imagen.addEventListener('load', () => {
