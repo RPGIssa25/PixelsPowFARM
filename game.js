@@ -3860,6 +3860,31 @@ function parcelaEnPunto(px, py) {
     }) || null;
 }
 
+// Toptip "Listo" al pasar el cursor sobre un cultivo cosechable.
+let toptipCultivo = null;
+function actualizarToptipCultivo(e) {
+    if (!toptipCultivo) {
+        toptipCultivo = document.createElement('div');
+        toptipCultivo.className = 'toptip-cultivo';
+        toptipCultivo.textContent = 'Listo';
+        toptipCultivo.style.display = 'none';
+        document.body.appendChild(toptipCultivo);
+    }
+    if (e.target !== canvas) {
+        toptipCultivo.style.display = 'none';
+        return;
+    }
+    const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
+    const parcela = parcelaEnPunto(mouseX - offsetX, mouseY - offsetY);
+    const listo = parcela && cultivoListoPorId[cultivoEnParcela[parcela.id]];
+    toptipCultivo.style.display = listo ? 'block' : 'none';
+    if (listo) {
+        toptipCultivo.style.left = `${e.clientX + 14}px`;
+        toptipCultivo.style.top = `${e.clientY - 30}px`;
+    }
+}
+
 function colocarParcelaEn(px, py) {
     if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
     const candidato = { id: `p${Date.now()}-${Math.floor(Math.random() * 1000)}`, x: px, y: py + 32, ...dimensionesParcela() };
@@ -4035,12 +4060,6 @@ function dibujarParcelas(offsetX, offsetY) {
             const tipoCultivo = cultivoListoPorId[tipo];
             const cultivo = CULTIVOS[tipoCultivo];
             dibujarIconoCultivo(tipoCultivo, 'listo', x, y);
-            ctx.font = "24px Arial";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillStyle = "#2ecc71";
-            ctx.font = "bold 12px Arial";
-            ctx.fillText("¡Listo!", cx, cy - 18);
         }
     });
 }
@@ -4671,6 +4690,7 @@ canvas.addEventListener('mousedown', (e) => {
 
 window.addEventListener('mousemove', (e) => {
     posicionCursorCliente = { x: e.clientX, y: e.clientY };
+    actualizarToptipCultivo(e);
     if (arrastre) {
         const dx = e.clientX - arrastre.x;
         const dy = e.clientY - arrastre.y;
