@@ -646,8 +646,21 @@ function medirHuellaParcela(imagen) {
     }
 }
 
+// Si la máscara de colocación de un sprite aún no existe y su PNG ya está listo, se mide en ese momento.
+function asegurarMascaraSprite(sprite) {
+    if (!sprite || sprite.mascara) return sprite;
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen.complete || !imagen.naturalWidth) return sprite;
+    try {
+        medirMascaraSprite(sprite, imagen, new Map());
+    } catch (error) {
+        console.error(`No se pudo medir la máscara de ${sprite.src}.`, error);
+    }
+    return sprite;
+}
+
 function dimensionesColision(tipo) {
-    const sprite = SPRITES_POR_TIPO[tipo];
+    const sprite = asegurarMascaraSprite(SPRITES_POR_TIPO[tipo]);
     if (sprite?.mascara) return dimensionesDesdeMascara(sprite.mascara);
     const visibles = sprite?.recorte || sprite?.huella;
     if (visibles) return dimensionesSprite(sprite, visibles);
@@ -668,7 +681,7 @@ function spriteDeObjeto(objeto) {
 }
 
 function objetoConMascara(objeto) {
-    const sprite = spriteDeObjeto(objeto);
+    const sprite = asegurarMascaraSprite(spriteDeObjeto(objeto));
     if (!sprite?.mascara) return objeto;
     return {
         ...objeto,
