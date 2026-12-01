@@ -92,3 +92,7 @@ El sistema de carga de imágenes está diseñado para garantizar que el juego nu
 - **Reintentos:** Si una imagen falla al cargar, el sistema realiza hasta 4 reintentos automáticos.
 - **Fallo Crítico:** Si una imagen falla tras los 4 reintentos, la pantalla de carga muestra cuántos assets fallaron y pide al usuario recargar con F5. El juego no se abre bajo ninguna circunstancia para evitar errores visuales y de lógica.
 - **Recarga (F5):** Al recargar la página, la pantalla de carga se muestra siempre (definida en el HTML) hasta que el proceso de carga finalice.
+
+## F) Cofres de almacenamiento
+
+El cofre de madera se fabrica en la mesa de carpintería, se equipa desde la mochila/hotbar y se coloca como objeto libre. Su sprite usa la medición de máscara existente para validar el terreno, colisiones y selección; no se alteran las reglas geométricas. Cada cofre conserva cuatro espacios (una unidad por espacio) identificados por el ID estable del objeto, guardados junto con la partida local. Al hacer clic en un cofre se abre la interfaz para guardar o retirar unidades desde el inventario.

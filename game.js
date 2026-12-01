@@ -53,7 +53,8 @@ const SPRITES_POR_TIPO = {
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
-    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null }
+    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null },
+    106: { src: 'assets/industrias/cofre_madera.png', fallback: '📦', altura: 1, huella: null }
 };
 const SPRITE_PARCELA = {
     src: 'assets/cultivos/parcela_seca_2.png',
@@ -274,6 +275,7 @@ let estado = {
     comidaCerdo: 0,
     comidaVaca: 0,
     comederoGallina: 0, comederoVaca: 0, comederoCerdo: 0,
+    cofreMadera: 0,
     harina: 0,
     azucar: 0,
     masa: 0,
@@ -402,6 +404,7 @@ const objetosEquipables = [
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
+    { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', tipo: 'inventario', estado: 'cofreMadera' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, sprite: ESTACIONES.comidas.comidaGallina.sprite, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, sprite: ESTACIONES.comidas.comidaCerdo.sprite, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, sprite: ESTACIONES.comidas.comidaVaca.sprite, tipo: 'inventario', estado: 'comidaVaca' }
@@ -542,13 +545,15 @@ let cultivoEnParcela = {};
 let industrias = [];
 // Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105, 106];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
-const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105 };
-const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo' };
+const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105, cofreMadera: 106 };
+const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo', cofreMadera: 'cofreMadera' };
+const contenidoCofres = {};
+let cofreAbiertoId = null;
 // Una unidad de cada industria se entrega al completar su expansión correspondiente.
 const INDUSTRIAS_POR_EXPANSION = {
     1: { tipo: 55, conteo: 'lecherias', nombre: 'Lechería' },
@@ -1682,6 +1687,7 @@ function guardarProgresoLocal() {
             trabajosEstaciones,
             productosListosEstaciones,
             combustibleEstaciones,
+            contenidoCofres,
             misionesProgreso,
             personajePedido,
             expansionActual,
@@ -1834,6 +1840,19 @@ function cargarProgresoLocal() {
             .filter(o => o && typeof o.id === 'string' && TIPOS_LIBRES.includes(o.tipo) && Number.isFinite(o.x) && Number.isFinite(o.y))
             .map(o => ({ ...o, ...dimensionesColision(o.tipo) }));
     }
+    if (progreso.contenidoCofres && typeof progreso.contenidoCofres === 'object' && !Array.isArray(progreso.contenidoCofres)) {
+        const idsCofres = new Set(libres.filter(objeto => objeto.tipo === 106).map(objeto => objeto.id));
+        Object.entries(progreso.contenidoCofres).forEach(([id, contenido]) => {
+            if (!idsCofres.has(id) || !Array.isArray(contenido)) return;
+            contenidoCofres[id] = Array.from({ length: 4 }, (_, indice) => {
+                const item = contenido[indice];
+                return typeof item === 'string' && Number.isFinite(estado[item]) ? item : null;
+            });
+        });
+    }
+    libres.filter(objeto => objeto.tipo === 106).forEach(cofre => {
+        if (!Array.isArray(contenidoCofres[cofre.id])) contenidoCofres[cofre.id] = Array(4).fill(null);
+    });
 
     if (Number.isInteger(progreso.expansionActual)) {
         expansionActual = Math.max(0, Math.min(Object.keys(EXPANSIONES).length, progreso.expansionActual));
@@ -2154,6 +2173,7 @@ const RECETAS_ESTACION = {
     ],
     mesa: [
         ...recetasComederos(),
+        { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', ingredientes: { madera: 10, tornillosHierro: 2 }, salida: { cofreMadera: 1 }, duracion: 10 * MINUTO },
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion1', nombre: 'Puente de madera 1', icono: '🪵', ingredientes: { tablas: 8 }, salida: { puenteExpansion1: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion2', nombre: 'Puente de madera 2', icono: '🪵', ingredientes: { tablas: 8, vigaMetal: 4, tornillosMetal: 6 }, salida: { puenteExpansion2: 1 }, duracion: 5 * MINUTO },
@@ -3568,6 +3588,115 @@ function retirarSiAgotado(idObjeto) {
     if (objeto && obtenerCantidadObjeto(objeto) <= 0) retirarDeHotbar(idObjeto);
 }
 
+function abrirCofre(id) {
+    const cofre = libres.find(objeto => objeto.id === id && objeto.tipo === 106);
+    if (!cofre) return;
+    if (!Array.isArray(contenidoCofres[id])) contenidoCofres[id] = Array(4).fill(null);
+    cofreAbiertoId = id;
+    renderizarCofre();
+    document.getElementById('modal-cofre').style.display = 'flex';
+}
+
+function cerrarCofre() {
+    document.getElementById('modal-cofre').style.display = 'none';
+    cofreAbiertoId = null;
+}
+
+function recursosInventarioCofre() {
+    const recursos = [...recursosMochila];
+    const estadosIncluidos = new Set(recursos.map(recurso => recurso.estado));
+    objetosEquipables.forEach(objeto => {
+        if (typeof objeto.estado !== 'string' || estadosIncluidos.has(objeto.estado)) return;
+        recursos.push({
+            nombre: objeto.nombre,
+            icono: objeto.icono,
+            sprite: objeto.sprite,
+            estado: objeto.estado
+        });
+        estadosIncluidos.add(objeto.estado);
+    });
+    return recursos;
+}
+
+function renderizarCofre() {
+    const inventario = document.getElementById('cofre-inventario');
+    const casillas = document.getElementById('cofre-casillas');
+    const contenido = contenidoCofres[cofreAbiertoId] ?? Array(4).fill(null);
+    inventario.replaceChildren();
+    casillas.replaceChildren();
+
+    const recursos = recursosInventarioCofre();
+    const recursosDisponibles = recursos.filter(recurso =>
+        Number.isFinite(estado[recurso.estado]) && estado[recurso.estado] > 0
+    );
+    if (recursosDisponibles.length === 0) {
+        const vacio = document.createElement('p');
+        vacio.className = 'cofre-vacio';
+        vacio.textContent = 'No tienes ítems en el inventario.';
+        inventario.appendChild(vacio);
+    }
+    recursosDisponibles.forEach(recurso => {
+        const fila = document.createElement('div');
+        fila.className = 'cofre-inventario-item';
+        fila.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
+        const detalle = document.createElement('span');
+        detalle.className = 'cofre-item-nombre';
+        detalle.textContent = `${recurso.nombre} ×${estado[recurso.estado]}`;
+        const guardar = document.createElement('button');
+        guardar.type = 'button';
+        guardar.textContent = 'Guardar';
+        guardar.disabled = contenido.every(item => item !== null);
+        guardar.addEventListener('click', () => guardarItemEnCofre(cofreAbiertoId, recurso.estado));
+        fila.append(detalle, guardar);
+        inventario.appendChild(fila);
+    });
+
+    contenido.forEach((idItem, indice) => {
+        const casilla = document.createElement('div');
+        casilla.className = 'cofre-casilla';
+        if (idItem === null) {
+            casilla.textContent = `Casilla ${indice + 1} · Vacía`;
+        } else {
+            const recurso = recursos.find(item => item.estado === idItem);
+            if (recurso) casilla.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
+            const nombre = document.createElement('span');
+            nombre.className = 'cofre-item-nombre';
+            nombre.textContent = recurso?.nombre ?? idItem;
+            const retirar = document.createElement('button');
+            retirar.type = 'button';
+            retirar.textContent = 'Retirar';
+            retirar.addEventListener('click', () => retirarItemDeCofre(cofreAbiertoId, indice));
+            casilla.append(nombre, retirar);
+        }
+        casillas.appendChild(casilla);
+    });
+}
+
+function guardarItemEnCofre(idCofre, idItem) {
+    const cofre = libres.find(objeto => objeto.id === idCofre && objeto.tipo === 106);
+    const recurso = recursosInventarioCofre().find(item => item.estado === idItem);
+    const contenido = contenidoCofres[idCofre];
+    const indiceLibre = contenido?.indexOf(null) ?? -1;
+    if (!cofre || !recurso || !Number.isFinite(estado[idItem]) || estado[idItem] < 1) return;
+    if (indiceLibre === -1) {
+        notificar('El cofre está lleno.');
+        return;
+    }
+    contenido[indiceLibre] = idItem;
+    estado[idItem] -= 1;
+    retirarSiAgotado(idItem);
+    actualizarUI();
+}
+
+function retirarItemDeCofre(idCofre, indice) {
+    const contenido = contenidoCofres[idCofre];
+    const idItem = contenido?.[indice];
+    if (!contenido || typeof idItem !== 'string' || !Number.isFinite(estado[idItem])) return;
+    estado[idItem] += 1;
+    contenido[indice] = null;
+    actualizarUI();
+}
+
 function abrirMercadoP2P() {
     notificar("El Mercado P2P estará disponible próximamente.");
 }
@@ -4161,6 +4290,7 @@ function colocarIndustria(herramienta, px, py) {
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     (TIPOS_INDUSTRIA.includes(tipo) ? industrias : libres).push(candidato);
+    if (tipo === 106) contenidoCofres[candidato.id] = Array(4).fill(null);
     estado[conteo] -= 1;
     retirarDeHotbar(herramienta);
     actualizarUI();
@@ -4864,6 +4994,11 @@ function manejarAccion(e) {
             return;
         }
 
+        if (e.button === 0 && tipoActual === 106) {
+            abrirCofre(llave);
+            return;
+        }
+
         if (herramientaSeleccionada === "parcela") {
             if (e.button === 0) colocarParcelaEn(px, py);
             return;
@@ -5291,6 +5426,7 @@ function actualizarUI() {
     actualizarContadoresProductos();
     actualizarHabilidadesUI();
     actualizarPerfilUI();
+    if (cofreAbiertoId) renderizarCofre();
     const temporadaMostrada = temporadaVistaPrevia || temporadaActual();
     const contadores = {
         'txt-energy': `${Math.floor(estado.energia)} / ${estado.energiaMaxima}`,
@@ -5387,6 +5523,7 @@ Object.assign(window, {
     cerrarMochila,
     abrirPerfil,
     cerrarPerfil,
+    cerrarCofre,
     equiparEnHotbar,
     devolverAMochila,
     abrirTiendaAnimales,

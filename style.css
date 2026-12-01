@@ -803,6 +803,127 @@
      object-position: center;
  }
 
+ #modal-cofre {
+     display: none;
+     position: fixed;
+     inset: 0;
+     z-index: 150;
+     align-items: center;
+     justify-content: center;
+     padding: 16px;
+     background: rgba(0, 0, 0, 0.72);
+ }
+
+ .cofre-dialog {
+     width: min(860px, 100%);
+     max-height: 90vh;
+     overflow: auto;
+     box-sizing: border-box;
+     padding: 20px;
+     border: 4px solid #f1c40f;
+     border-radius: 10px;
+     background: #2c3e50;
+     color: white;
+     text-align: center;
+     box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+ }
+
+ .cofre-dialog h2,
+ .cofre-dialog h3 {
+     margin-top: 0;
+     color: #f1c40f;
+ }
+
+ .cofre-contenido {
+     display: grid;
+     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+     gap: 18px;
+     text-align: left;
+ }
+
+ .cofre-panel {
+     min-width: 0;
+     padding: 12px;
+     border-radius: 8px;
+     background: rgba(255, 255, 255, 0.06);
+ }
+
+ #cofre-inventario {
+     display: grid;
+     gap: 8px;
+     max-height: 55vh;
+     overflow: auto;
+ }
+
+ .cofre-inventario-item,
+ .cofre-casilla {
+     display: flex;
+     align-items: center;
+     gap: 10px;
+     min-width: 0;
+     padding: 8px;
+     border-radius: 6px;
+     background: rgba(255, 255, 255, 0.08);
+ }
+
+ .cofre-inventario-item .mochila-icono,
+ .cofre-casilla .mochila-icono {
+     flex: 0 0 36px;
+     width: 36px;
+     height: 36px;
+ }
+
+ .cofre-item-nombre {
+     flex: 1 1 auto;
+     min-width: 0;
+     overflow-wrap: anywhere;
+ }
+
+ #cofre-casillas {
+     display: grid;
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+     gap: 8px;
+ }
+
+ .cofre-casilla {
+     min-height: 72px;
+     flex-direction: column;
+     justify-content: center;
+     text-align: center;
+ }
+
+ .cofre-inventario-item button,
+ .cofre-casilla button {
+     flex: 0 0 auto;
+     padding: 6px 10px;
+     border: 0;
+     border-radius: 5px;
+     background: #2ecc71;
+     color: white;
+     font-weight: bold;
+     cursor: pointer;
+ }
+
+ .cofre-inventario-item button:disabled {
+     background: #657786;
+     cursor: not-allowed;
+ }
+
+ .cofre-casilla button {
+     background: #e67e22;
+ }
+
+ .cofre-vacio {
+     grid-column: 1 / -1;
+     opacity: 0.8;
+ }
+
+ @media (max-width: 640px) {
+     .cofre-contenido {
+         grid-template-columns: 1fr;
+     }
+ }
+
  #backpack-animal-resources {
      display: grid;
      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
