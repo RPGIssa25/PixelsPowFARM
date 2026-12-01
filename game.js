@@ -1858,16 +1858,24 @@ function marcadorExpansionActual() {
     const centroX = objetivo.x + objetivo.ancho / 2;
     const centroY = objetivo.y + objetivo.alto / 2;
     const margenX = dimensionesColision(77).ancho / 2;
-    const posiciones = zonasDeTierra().flatMap(zona => [
-        {
-            x: Math.max(zona.x + margenX, Math.min(centroX, zona.x + zona.ancho - margenX)),
-            y: Math.max(zona.y + 64, Math.min(centroY + 32, zona.y + zona.alto))
-        },
-        { x: zona.x + margenX, y: zona.y + 64 },
-        { x: zona.x + zona.ancho - margenX, y: zona.y + 64 },
-        { x: zona.x + margenX, y: zona.y + zona.alto },
-        { x: zona.x + zona.ancho - margenX, y: zona.y + zona.alto }
-    ]);
+    const posiciones = [];
+    zonasDeTierra().forEach(zona => {
+        posiciones.push(
+            {
+                x: Math.max(zona.x + margenX, Math.min(centroX, zona.x + zona.ancho - margenX)),
+                y: Math.max(zona.y + 64, Math.min(centroY + 32, zona.y + zona.alto))
+            },
+            { x: zona.x + margenX, y: zona.y + 64 },
+            { x: zona.x + zona.ancho - margenX, y: zona.y + 64 },
+            { x: zona.x + margenX, y: zona.y + zona.alto },
+            { x: zona.x + zona.ancho - margenX, y: zona.y + zona.alto }
+        );
+        for (let y = zona.y + 64; y <= zona.y + zona.alto - 32; y += 32) {
+            for (let x = zona.x + margenX; x <= zona.x + zona.ancho - margenX; x += 32) {
+                posiciones.push({ x, y });
+            }
+        }
+    });
     return posiciones
         .sort((a, b) => Math.hypot(a.x - centroX, a.y - centroY) - Math.hypot(b.x - centroX, b.y - centroY))
         .find(posicion => revisarColocacion(
