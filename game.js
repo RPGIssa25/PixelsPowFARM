@@ -3555,15 +3555,21 @@ function soltarSeleccionHotbar() {
     canvas.style.cursor = 'crosshair';
 }
 
-// Mini barra con los puntos del comedero (0-100), justo encima del sprite.
+// Mini barra con los puntos del comedero (0-100), a 1 px por encima de la parte visible del PNG.
 // Verde: más de 50. Amarillo: 21 a 50. Rojo: 20 o menos.
-function dibujarNivelComedero(x, y, puntos) {
+function dibujarNivelComedero(x, y, tipo, puntos) {
+    const mascara = SPRITES_POR_TIPO[tipo]?.mascara;
+    if (!mascara) return;
+    const primeraFilaVisible = Math.max(0, mascara.filas.findIndex(tramos => tramos.length > 0));
+    // El sprite se dibuja con su base en y + TAMANO_CUADRO - alto - 4 (ver dibujarSpriteCanvas).
+    const topeVisible = y + TAMANO_CUADRO - mascara.alto - 4 + primeraFilaVisible;
     const ancho = TAMANO_CUADRO * 0.5;
     const barraX = x + (TAMANO_CUADRO - ancho) / 2;
-    const barraY = y - 8;
+    // Barra de 3 px con 1 px libre entre la barra y el PNG: su última fila queda en topeVisible - 2.
+    const barraY = topeVisible - 4;
     const nivel = Math.max(0, Math.min(CAPACIDAD_COMEDERO, puntos));
     ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
-    ctx.fillRect(barraX - 1, barraY - 1, ancho + 2, 5);
+    ctx.fillRect(barraX - 1, barraY - 1, ancho + 2, 4);
     ctx.fillStyle = nivel > 50 ? "#2ecc71" : nivel > 20 ? "#f1c40f" : "#e74c3c";
     ctx.fillRect(barraX, barraY, ancho * nivel / CAPACIDAD_COMEDERO, 3);
 }
@@ -3961,7 +3967,7 @@ function dibujar() {
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
-                    if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
+                    if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, tipo, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
                     if (tipo === 90 && (estado.pideComida || estado.personajePideAgua)) {
                         ctx.fillStyle = "#e53935";
                         ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();

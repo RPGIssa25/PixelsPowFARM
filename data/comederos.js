@@ -5,6 +5,8 @@ export const CAPACIDAD_COMEDERO = 100;
 export const PUNTOS_POR_CARGA_COMEDERO = 50;
 // Radio de influencia en casillas. Los animales dentro de este radio se sirven primero.
 export const RADIO_COMEDERO_CASILLAS = 2;
+// Altura del sprite en casillas (1 = 64 px). Menor valor = comedero más pequeño.
+export const ALTURA_COMEDERO = 0.7;
 
 export const COMEDEROS = {
     gallina: {
@@ -50,7 +52,7 @@ export const CLASE_POR_TIPO_COMEDERO = Object.fromEntries(
 // Sprites de los comederos para el mapa, indexados por tipo de objeto.
 export const SPRITES_COMEDEROS = Object.fromEntries(
     Object.values(COMEDEROS).flatMap(c => [
-        [c.tipoLleno, { src: c.spriteLleno, fallback: c.icono, altura: 1, huella: null }],
-        [c.tipoVacio, { src: c.spriteVacio, fallback: c.icono, altura: 1, huella: null }]
+        [c.tipoLleno, { src: c.spriteLleno, fallback: c.icono, altura: ALTURA_COMEDERO, huella: null }],
+        [c.tipoVacio, { src: c.spriteVacio, fallback: c.icono, altura: ALTURA_COMEDERO, huella: null }]
     ])
 );
