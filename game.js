@@ -55,7 +55,6 @@ const SPRITES_POR_TIPO = {
 const SPRITE_PARCELA = {
     src: 'assets/cultivos/parcela_seca_2.png',
     altura: 0.865,
-    desplazamientoMascaraY: -36,
     huella: null
 };
 const SPRITES_ANIMALES = {
@@ -1082,7 +1081,7 @@ function medirMascaraSprite(sprite, imagen, cache) {
     contexto.imageSmoothingQuality = 'high';
     contexto.drawImage(imagen, 0, 0, ancho, alto);
     const datos = contexto.getImageData(0, 0, ancho, alto).data;
-    const offsetY = -alto + (sprite.desplazamientoMascaraY ?? -4);
+    const offsetY = -alto - 4;
     const mascara = { ancho, alto, offsetX: -ancho / 2, offsetY, filas: filasDeMascara(datos, ancho, alto) };
     if (!mascara.filas.some(tramos => tramos.length)) {
         throw new Error(`El PNG no contiene píxeles visibles: ${sprite.src}.`);
@@ -1114,6 +1113,7 @@ function prepararMascarasColocacion() {
     industrias.forEach(objeto => Object.assign(objeto, dimensionesColision(objeto.tipo)));
     animalesEnMapa.forEach(animal => Object.assign(animal, dimensionesAnimal(animal.tipo)));
     parcelas.forEach(parcela => Object.assign(parcela, dimensionesParcela()));
+    sincronizarMarcadorExpansion();
 }
 
 

@@ -231,3 +231,21 @@ test('mover no deja ocupada la posición anterior', () => {
     const lugarAnterior = { id: 'lugar-anterior', x: 80, y: 90, mascara, mascaraTierra: mascara };
     assert.equal(revisarColocacion(lugarAnterior, lista, terrenoSeco).ok, true);
 });
+
+test('permite regresar al origen cuando solo coinciden los márgenes transparentes', () => {
+    const mascaraObjeto = {
+        ancho: 4, alto: 4, offsetX: -2, offsetY: -4,
+        filas: [[[0, 1]], [], [], []]
+    };
+    const mascaraVecino = {
+        ...mascaraObjeto,
+        filas: [[], [], [], [[3, 4]]]
+    };
+    const objeto = { id: 'movido', x: 100, y: 100, mascara: mascaraObjeto, mascaraTierra: mascaraObjeto };
+    const vecino = { id: 'vecino', x: 100, y: 100, mascara: mascaraVecino, mascaraTierra: mascaraVecino };
+    const lista = [objeto, vecino];
+
+    assert.equal(moverObjeto(lista, 'movido', 150, 150, terrenoSeco).ok, true);
+    assert.equal(moverObjeto(lista, 'movido', 100, 100, terrenoSeco).ok, true);
+    assert.deepEqual({ x: objeto.x, y: objeto.y }, { x: 100, y: 100 });
+});
