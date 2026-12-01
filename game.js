@@ -4223,11 +4223,17 @@ function cursorDeHerramienta(objeto) {
         return 'crosshair';
     }
     if (!imagen.naturalWidth) return 'crosshair';
+    // Industrias: mismo tamaño que en el hotbar (menos de 128 px, límite de los cursores del navegador).
+    const tamano = TAMANO_HOTBAR_INDUSTRIA[objeto.id] ?? 32;
+    const escala = tamano / Math.max(imagen.naturalWidth, imagen.naturalHeight);
+    const ancho = imagen.naturalWidth * escala;
+    const alto = imagen.naturalHeight * escala;
     const lienzo = document.createElement('canvas');
-    lienzo.width = 32;
-    lienzo.height = 32;
-    lienzo.getContext('2d').drawImage(imagen, 0, 0, 32, 32);
-    CURSORES_HERRAMIENTA[objeto.id] = `url(${lienzo.toDataURL()}) 16 16, auto`;
+    lienzo.width = tamano;
+    lienzo.height = tamano;
+    lienzo.getContext('2d').drawImage(imagen, (tamano - ancho) / 2, (tamano - alto) / 2, ancho, alto);
+    const punto = Math.round(tamano / 2);
+    CURSORES_HERRAMIENTA[objeto.id] = `url(${lienzo.toDataURL()}) ${punto} ${punto}, auto`;
     return CURSORES_HERRAMIENTA[objeto.id];
 }
 
