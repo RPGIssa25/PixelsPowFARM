@@ -79,6 +79,17 @@ test('alinea por cajas de PNG con hasta 2 px de distancia y deja un píxel', () 
     assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
 });
 
+test('alinea parcelas con hasta 5 px de distancia y deja un píxel', () => {
+    const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
+    const dimensiones = { ancho: 20, alto: 20 };
+
+    assert.deepEqual(encontrarAlineacionParcela(105, 80, [parcela], dimensiones, 1, 5), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(55, 80, [parcela], dimensiones, 1, 5), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(80, 105, [parcela], dimensiones, 1, 5), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(80, 55, [parcela], dimensiones, 1, 5), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(105.01, 80, [parcela], dimensiones, 1, 5), null);
+});
+
 test('usa caja de colisión solo entre PNG de parcelas', () => {
     const crearParcela = (id, tipo, visibleX, visibleY) => {
         const filas = Array.from({ length: 10 }, () => []);

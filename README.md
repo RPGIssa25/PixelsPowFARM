@@ -4,7 +4,7 @@
 
 - La posición guardada de cada objeto se interpreta con el desplazamiento de dibujo de su sprite. Colocación, movimiento, selección y validación usan el mismo punto y los píxeles visibles del PNG.
 - Las colisiones se calculan con los píxeles visibles (alfa) del PNG a su escala real de dibujo; las zonas transparentes no ocupan espacio. Se rechaza solo un solapamiento visible entre objetos o píxeles visibles sobre agua.
-- La colocación es continua: sin cuadrícula, límites de mapa adicionales ni distancias de seguridad. Las parcelas se autoalinean con 1 px de separación por cualquiera de sus cuatro lados, únicamente al quedar a 1 px de esa posición.
+- La colocación es continua: sin cuadrícula ni límites de mapa adicionales. Al confirmar la colocación o el movimiento, las parcelas se autoalinean en sus cuatro lados si quedan a 5 px o menos, dejando 1 px de separación.
 - Los árboles, el molino y el pozo pueden extender su cuerpo fuera del borde de la land. Para ellos se comprueba que la zona visible de apoyo permanezca sobre tierra; la imagen completa sigue contando para evitar solapamientos con otros objetos.
 - Los cambios de posición se validan y guardan al confirmar el movimiento.
 
@@ -42,5 +42,5 @@
 
 ## Regla común para todos los objetos movibles
 - Los objetos libres, industrias, minas, animales, personaje, cartel y parcelas usan las máscaras alfa de sus PNG para validar terreno, solapamiento y selección.
-- Las parcelas pueden quedar pegadas con 1 px de separación y se alinean en sus cuatro lados; en cualquier otra posición la colocación sigue siendo libre.
+- Las parcelas pueden quedar con 1 px de separación y se alinean en sus cuatro lados al confirmar la colocación o el movimiento, con una tolerancia de hasta 5 px; en cualquier otra posición la colocación sigue siendo libre.
 - Las pruebas verifican agua, píxeles transparentes, solapamientos reales, voladizos, alineamiento de parcelas y movimiento sin dejar ocupada la posición anterior.

@@ -4130,7 +4130,7 @@ function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
         otrasParcelas,
         dim,
         SEPARACION_PARCELAS,
-        2
+        5
     );
     if (!alineada) return null;
     const candidata = { id, ...alineada, ...dim };
