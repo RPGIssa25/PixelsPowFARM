@@ -2314,7 +2314,9 @@ function topeSpriteAnimal(y, tipo) {
     let tope = y + TAMANO_CUADRO - TAMANO_CUADRO * altura - 4;
     // El PNG del animal tiene aire transparente arriba: las barras se pegan a la cabeza visible.
     if (sprite?.huella) tope += sprite.huella.arr * (TAMANO_CUADRO * altura / sprite.huella.altoImagen);
-    return Math.round(tope);
+    // Separación entre la cabeza y las barras de comida, agua y tiempo.
+    const ESPACIO_SOBRE_CABEZA = 6;
+    return Math.round(tope) - ESPACIO_SOBRE_CABEZA;
 }
 
 // Altura (píxeles) donde empieza el PNG de un objeto según su tipo: sus barras de tiempo van justo encima.
