@@ -1364,10 +1364,16 @@ function recetaDisponible(receta) {
 
 // Un pedido solo es válido si el jugador ya puede producir lo que pide.
 // Todas las recetas que fabrican algo: estaciones y platillos.
+// Los comederos son infraestructura: nunca entran en las recetas que usan los pedidos de NPC.
+function esRecetaDeComedero(receta) {
+    const productos = Object.keys(receta.salida ?? { [receta.id]: 1 });
+    return productos.some(id => Object.values(COMEDEROS).some(c => c.herramienta === id));
+}
+
 function recetasDeFabricacion() {
     return [
         ...Object.entries(RECETAS_ESTACION).flatMap(([estacion, recetas]) =>
-            recetas.map(receta => ({ ...receta, estacion }))
+            recetas.filter(receta => !esRecetaDeComedero(receta)).map(receta => ({ ...receta, estacion }))
         ),
         ...RECETAS_COCINA.map(receta => ({ ...receta, estacion: receta.estacion ?? 'parrilla' }))
     ];
@@ -2840,6 +2846,8 @@ function actualizarNecesidades() {
         } else if (estado.energia < estado.energiaMaxima) {
             estado.energia = Math.min(estado.energiaMaxima, estado.energia + (1 + sumaEfectoNFT('energia')));   // 1 punto cada 30 segundos
         }
+        // Animales sin comida al empezar el paso: su producción estuvo pausada durante el paso.
+        const sinComidaAlInicio = new Set(animalesEnMapa.filter(animal => animal.comida <= 0).map(animal => animal.id));
         // Red de comederos: cada animal alimentado gasta 1 punto por paso y, si su comedero está vacío, come de otro del mismo tipo.
         const comederosRed = libres
             .filter(objeto => CLASE_POR_TIPO_COMEDERO[objeto.tipo])
@@ -2859,6 +2867,12 @@ function actualizarNecesidades() {
             }
             const bajada = PUNTOS_POR_CICLO_ANIMAL * PASO_NECESIDADES / definicion.tiempoProduccion;
             animal.comida = Math.max(0, animal.comida - bajada);
+        });
+        // Producción pausada: mientras el animal no tiene comida, su tiempo de producción no avanza.
+        // Cada paso sin comida corre el inicio del tiempo un paso, así el contador no cuenta esas esperas.
+        animalesEnMapa.forEach(animal => {
+            if (!ANIMALES[animal.tipo] || animal.productoListo) return;
+            if (sinComidaAlInicio.has(animal.id) || animal.comida <= 0) animal.tiempoProduccion += PASO_NECESIDADES;
         });
         // Pide comida con hambre en 50 o menos y sigue pidiendo hasta llegar a 100 (saciado).
         // Pide agua con sed en 50 o menos y sigue pidiendo hasta llegar a 100.
@@ -3541,6 +3555,19 @@ function soltarSeleccionHotbar() {
     canvas.style.cursor = 'crosshair';
 }
 
+// Mini barra con los puntos del comedero (0-100), justo encima del sprite.
+// Verde: más de 50. Amarillo: 21 a 50. Rojo: 20 o menos.
+function dibujarNivelComedero(x, y, puntos) {
+    const ancho = TAMANO_CUADRO * 0.5;
+    const barraX = x + (TAMANO_CUADRO - ancho) / 2;
+    const barraY = y - 8;
+    const nivel = Math.max(0, Math.min(CAPACIDAD_COMEDERO, puntos));
+    ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+    ctx.fillRect(barraX - 1, barraY - 1, ancho + 2, 5);
+    ctx.fillStyle = nivel > 50 ? "#2ecc71" : nivel > 20 ? "#f1c40f" : "#e74c3c";
+    ctx.fillRect(barraX, barraY, ancho * nivel / CAPACIDAD_COMEDERO, 3);
+}
+
 function dibujarAnimalEnMapa(animal, x, y) {
     const definicion = ANIMALES[animal.tipo];
     if (!definicion) return;
@@ -3934,6 +3961,7 @@ function dibujar() {
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
+                    if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
                     if (tipo === 90 && (estado.pideComida || estado.personajePideAgua)) {
                         ctx.fillStyle = "#e53935";
                         ctx.beginPath(); ctx.arc(x + 33, y + 7, 8, 0, Math.PI * 2); ctx.fill();
