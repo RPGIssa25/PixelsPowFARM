@@ -1051,7 +1051,27 @@
 /* Tienda de semillas con cantidad */
 #modal-tienda .shop-item {
     flex-wrap: wrap;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 6px;
+}
+
+/* Imágenes de la tienda centradas en su tarjeta, con tamaños por sección. */
+#modal-tienda .tienda-sprite {
+    display: block;
+    margin: 4px auto;
+}
+
+#modal-tienda .tienda-sprite.tienda-sprite-semilla {
+    width: 64px;
+    height: 64px;
+}
+
+#modal-tienda .tienda-sprite.tienda-sprite-animal {
+    width: 88px;
+    height: 88px;
 }
 
 #modal-tienda .input-cantidad {

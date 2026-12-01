@@ -2707,6 +2707,22 @@ function llenarVaso() {
     actualizarUI();
 }
 
+// Centra el dibujo visible del PNG dentro de su cuadro en la tienda (el PNG tiene transparencia alrededor).
+function centrarImagenTienda(imagen) {
+    const aplicar = () => {
+        const limites = medirLimitesVisibles(imagen);
+        if (!limites) return;
+        const ancho = imagen.naturalWidth;
+        const alto = imagen.naturalHeight;
+        const mayor = Math.max(ancho, alto);
+        const dx = (((limites.izq + limites.der) / 2) - ancho / 2) / mayor * 100;
+        const dy = (((limites.arr + limites.aba) / 2) - alto / 2) / mayor * 100;
+        imagen.style.transform = `translate(${-dx}%, ${-dy}%)`;
+    };
+    if (imagen.complete && imagen.naturalWidth) aplicar();
+    else imagen.addEventListener('load', aplicar, { once: true });
+}
+
 function abrirTienda() {
     const modal = document.getElementById('modal-tienda');
     const contenedorItems = document.getElementById('tienda-items-container');
@@ -2717,7 +2733,9 @@ function abrirTienda() {
         if (!productoDisponible(tipo)) return;
         const item = document.createElement('div');
         item.className = 'shop-item';
-        item.appendChild(crearImagenSprite(`assets/cultivos/saquito_${ARCHIVO_CULTIVO[tipo] || tipo}.png`, cultivo.nombre, `Saquito de ${cultivo.nombre}`, 'sprite-ui tienda-sprite'));
+        const imagenSemilla = crearImagenSprite(`assets/cultivos/saquito_${ARCHIVO_CULTIVO[tipo] || tipo}.png`, cultivo.nombre, `Saquito de ${cultivo.nombre}`, 'sprite-ui tienda-sprite tienda-sprite-semilla');
+        centrarImagenTienda(imagenSemilla);
+        item.appendChild(imagenSemilla);
         const detalle = document.createElement('span');
         detalle.textContent = `Semilla de ${cultivo.nombre} · ${cultivo.costo} c/u`;
 
@@ -2749,7 +2767,11 @@ function abrirTienda() {
     objetosEquipables.filter(objeto => ESTACIONES_EN_TIENDA.includes(objeto.id)).forEach(objeto => {
         const item = document.createElement('div');
         item.className = 'shop-item';
-        if (objeto.sprite) item.appendChild(crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre, 'sprite-ui tienda-sprite tienda-sprite-industria'));
+        if (objeto.sprite) {
+            const imagenIndustria = crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre, 'sprite-ui tienda-sprite tienda-sprite-industria');
+            centrarImagenTienda(imagenIndustria);
+            item.appendChild(imagenIndustria);
+        }
         const detalle = document.createElement('span');
         detalle.textContent = `${objeto.nombre} (${PRECIO_ESTACION_PRUEBA} monedas) · Tienes ${estado[objeto.estado]}`;
         const expansionIndustria = objeto.id === 'lecheria' ? 1 :
@@ -2771,7 +2793,11 @@ function abrirTienda() {
         const item = document.createElement('div');
         item.className = 'shop-item';
         const spriteAnimal = SPRITES_ANIMALES[tipo];
-        if (spriteAnimal) item.appendChild(crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, animal.nombre, 'sprite-ui tienda-sprite'));
+        if (spriteAnimal) {
+            const imagenAnimal = crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, animal.nombre, 'sprite-ui tienda-sprite tienda-sprite-animal');
+            centrarImagenTienda(imagenAnimal);
+            item.appendChild(imagenAnimal);
+        }
         const detalle = document.createElement('span');
         detalle.textContent = `${animal.nombre} (${animal.precio} monedas) · Produce ${animal.iconoProducto}`;
         const boton = document.createElement('button');
