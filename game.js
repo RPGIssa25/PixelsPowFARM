@@ -414,8 +414,8 @@ Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
     });
 });
 const recursosMochila = [
-    { nombre: 'Trigo', icono: '🌾', id: 'txt-wheat', estado: 'trigo' },
-    { nombre: 'Zanahoria', icono: '🥕', id: 'txt-carrot', estado: 'zanahoria' },
+    { nombre: 'Trigo', icono: '🌾', sprite: 'assets/cultivos/cultivo_trigo_listo.png', id: 'txt-wheat', estado: 'trigo' },
+    { nombre: 'Zanahoria', icono: '🥕', sprite: 'assets/cultivos/cultivo_zanahoria_listo.png', id: 'txt-carrot', estado: 'zanahoria' },
     { nombre: 'Madera', icono: '🌲', id: 'txt-wood', estado: 'madera' },
     { nombre: 'Carbón', icono: '🪨', id: 'txt-charcoal', estado: 'carbon' },
     { nombre: 'Metal', icono: '⛏️', id: 'txt-metal', estado: 'metal' },
@@ -434,7 +434,7 @@ const recursosMochila = [
     { nombre: 'Comida de Gallina', icono: ESTACIONES.comidas.comidaGallina.icono, id: 'txt-comida-gallina', estado: 'comidaGallina' },
     { nombre: 'Comida de Cerdo', icono: ESTACIONES.comidas.comidaCerdo.icono, id: 'txt-comida-cerdo', estado: 'comidaCerdo' },
     { nombre: 'Comida de Vaca', icono: ESTACIONES.comidas.comidaVaca.icono, id: 'txt-comida-vaca', estado: 'comidaVaca' },
-    { nombre: 'Maíz', icono: '🌽', id: 'txt-maiz', estado: 'maiz' },
+    { nombre: 'Maíz', icono: '🌽', sprite: 'assets/cultivos/cultivo_maiz_listo.png', id: 'txt-maiz', estado: 'maiz' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
     { nombre: 'Harina', icono: '🥣', id: 'txt-harina', estado: 'harina' },
     { nombre: 'Masa', icono: '🫓', id: 'txt-masa', estado: 'masa' },
@@ -2898,7 +2898,12 @@ function renderizarRecursosMochila() {
             item.className = 'backpack-resource-item';
             item.dataset.resource = recurso.estado;
             const nombre = document.createElement('span');
-            nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
+            if (recurso.sprite) {
+                nombre.appendChild(crearImagenSprite(recurso.sprite, recurso.icono, recurso.nombre, 'sprite-ui tienda-sprite'));
+                nombre.append(` ${recurso.nombre}`);
+            } else {
+                nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
+            }
             const contador = document.createElement('span');
             contador.id = recurso.id;
             item.append(nombre, contador);
