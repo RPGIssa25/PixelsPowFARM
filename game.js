@@ -2913,7 +2913,24 @@ function comprarSemilla(tipo, cantidad = 1) {
 
 function abrirMochila() {
     actualizarUI();
+    aplicarPestanaMochila();
     document.getElementById('modal-backpack').style.display = 'block';
+}
+
+// Pestañas de la mochila: Recursos, Animales y Equipo. Solo se ve la pestaña activa.
+let pestanaMochila = 'recursos';
+function cambiarPestanaMochila(clave) {
+    pestanaMochila = clave;
+    aplicarPestanaMochila();
+}
+
+function aplicarPestanaMochila() {
+    document.querySelectorAll('#backpack-pestanas button').forEach(boton => {
+        boton.classList.toggle('activa', boton.dataset.pestana === pestanaMochila);
+    });
+    document.querySelectorAll('#modal-backpack .backpack-panel').forEach(panel => {
+        panel.hidden = panel.dataset.panel !== pestanaMochila;
+    });
 }
 
 function renderizarRecursosMochila() {
@@ -3063,10 +3080,7 @@ function renderizarMochila() {
         cabecera.className = 'backpack-equipment-header';
         const nombre = document.createElement('span');
         nombre.className = 'backpack-equipment-name';
-        nombre.append(
-            crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback, objeto.nombre),
-            objeto.nombre
-        );
+        nombre.textContent = objeto.nombre;
         cabecera.appendChild(nombre);
         if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
             const contador = document.createElement('span');
@@ -3076,6 +3090,11 @@ function renderizarMochila() {
             cabecera.appendChild(contador);
         }
         tarjeta.appendChild(cabecera);
+
+        const visual = document.createElement('div');
+        visual.className = 'backpack-equipment-visual';
+        visual.appendChild(crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback, objeto.nombre));
+        tarjeta.appendChild(visual);
 
         const pie = document.createElement('div');
         pie.className = 'backpack-equipment-footer';
@@ -3087,11 +3106,12 @@ function renderizarMochila() {
         const indiceEquipado = hotbar.indexOf(objeto.id);
         if (indiceEquipado !== -1) {
             estado.textContent = `En Hotbar ${indiceEquipado + 1}`;
-            boton.textContent = 'Devolver a Mochila';
+            boton.textContent = 'DESEQUIPAR';
+            boton.classList.add('backpack-equip-button-quitar');
             boton.addEventListener('click', () => devolverAMochila(objeto.id));
         } else {
-            estado.textContent = 'En mochila';
-            boton.textContent = 'Equipar en Hotbar';
+            boton.textContent = 'EQUIPAR';
+            boton.classList.add('backpack-equip-button-equipar');
             boton.addEventListener('click', () => equiparEnHotbar(objeto.id));
         }
         pie.append(estado, boton);
@@ -4837,6 +4857,7 @@ window.setInterval(revisarCultivosPodridos, 5000);
 
 Object.assign(window, {
     cambiarPestanaTienda,
+    cambiarPestanaMochila,
     activarNFT,
     activarNFTPollo: () => activarNFT('gallina_dorada'),
     abrirPersonaje,

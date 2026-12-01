@@ -120,9 +120,20 @@
     <!-- Modal Mochila -->
     <div id="modal-backpack">
         <h2>Mochila</h2>
-        <h3>Recursos</h3>
-        <div id="backpack-resources-list"></div>
-        <div id="backpack-equipment-list"></div>
+        <div id="backpack-pestanas">
+            <button data-pestana="recursos" onclick="cambiarPestanaMochila('recursos')">Recursos</button>
+            <button data-pestana="animales" onclick="cambiarPestanaMochila('animales')">Animales</button>
+            <button data-pestana="equipo" onclick="cambiarPestanaMochila('equipo')">Equipo</button>
+        </div>
+        <div class="backpack-panel" data-panel="recursos">
+            <div id="backpack-resources-list"></div>
+        </div>
+        <div class="backpack-panel" data-panel="animales">
+            <div id="backpack-animal-resources"></div>
+        </div>
+        <div class="backpack-panel" data-panel="equipo">
+            <div id="backpack-equipment-list"></div>
+        </div>
         <button class="btn-cerrar" onclick="cerrarMochila()">Cerrar</button>
     </div>
 

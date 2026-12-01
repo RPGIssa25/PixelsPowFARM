@@ -613,8 +613,9 @@
  .backpack-equipment {
      display: flex;
      flex-direction: column;
+     align-items: center;
      gap: 8px;
-     padding: 10px;
+     padding: 12px 10px;
      border-radius: 6px;
      background: rgba(255, 255, 255, 0.08);
      color: white;
@@ -624,21 +625,22 @@
  .backpack-equipment-header {
      display: flex;
      align-items: center;
-     justify-content: space-between;
+     justify-content: center;
      gap: 8px;
-     min-height: 40px;
+     width: 100%;
+     min-height: 24px;
  }
 
  .backpack-equipment-name {
-     flex: 1;
      font-weight: bold;
+     text-align: center;
  }
 
  .backpack-equipment-footer {
      display: flex;
+     flex-direction: column;
      align-items: center;
-     justify-content: space-between;
-     gap: 8px;
+     gap: 6px;
      margin-top: auto;
  }
 
@@ -649,14 +651,66 @@
  .backpack-equipment-count,
  .backpack-equipped { color: #f1c40f; font-size: 12px; }
 
- .backpack-equip-button {
-     padding: 7px 9px !important;
+ /* Botones de equipar (verde) y desequipar (rojo): tamaño compacto y centrados bajo el PNG. */
+ #modal-backpack .backpack-equip-button {
+     margin: 0;
+     padding: 6px 14px;
      border: 0;
      border-radius: 5px;
-     background: #3498db;
-     color: white;
-     font-size: 13px !important;
+     color: #fff;
+     font-size: 12px;
+     font-weight: bold;
+     letter-spacing: 0.5px;
      cursor: pointer;
+ }
+
+ #modal-backpack .backpack-equip-button-equipar {
+     background: #2ecc71;
+ }
+
+ #modal-backpack .backpack-equip-button-quitar {
+     background: #e74c3c;
+ }
+
+ /* Pestañas de la mochila (mismo estilo que la tienda). */
+ #backpack-pestanas {
+     display: flex;
+     gap: 6px;
+     margin-bottom: 10px;
+ }
+
+ #modal-backpack #backpack-pestanas button {
+     flex: 1 1 0;
+     margin: 0;
+     padding: 6px 4px;
+     font-size: 13px;
+     background: #34495e;
+     color: #fff;
+ }
+
+ #modal-backpack #backpack-pestanas button.activa {
+     background: #f1c40f;
+     color: #2c3e50;
+ }
+
+ #modal-backpack .backpack-panel[hidden] {
+     display: none;
+ }
+
+ /* Tarjeta de equipamiento: PNG grande y centrado, botón debajo. */
+ .backpack-equipment-visual {
+     display: flex;
+     align-items: center;
+     justify-content: center;
+     height: 96px;
+ }
+
+ .backpack-equipment-visual .mochila-icono {
+     width: 88px;
+     height: 88px;
+     flex-basis: 88px;
+     font-size: 56px;
+     image-rendering: auto;
  }
 
  #backpack-animal-resources {
