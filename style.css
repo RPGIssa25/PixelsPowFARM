@@ -587,11 +587,33 @@
      font-weight: bold;
  }
 
- .backpack-equipment {
+ /* Iconos de la mochila: PNG de tamaño fijo; el emoji de respaldo usa el mismo cuadro. */
+ .mochila-icono {
+     display: inline-flex;
+     align-items: center;
+     justify-content: center;
+     flex: 0 0 36px;
+     width: 36px;
+     height: 36px;
+     object-fit: contain;
+     image-rendering: auto;
+     font-size: 24px;
+     color: #fff;
+ }
+
+ .mochila-nombre,
+ .backpack-equipment-name,
+ .backpack-item-nombre {
      display: flex;
      align-items: center;
-     justify-content: space-between;
-     gap: 10px;
+     gap: 8px;
+     min-width: 0;
+ }
+
+ .backpack-equipment {
+     display: flex;
+     flex-direction: column;
+     gap: 8px;
      padding: 10px;
      border-radius: 6px;
      background: rgba(255, 255, 255, 0.08);
@@ -599,10 +621,29 @@
      text-align: left;
  }
 
- .backpack-equipment-name {
+ .backpack-equipment-header {
      display: flex;
-     flex-direction: column;
-     gap: 4px;
+     align-items: center;
+     justify-content: space-between;
+     gap: 8px;
+     min-height: 40px;
+ }
+
+ .backpack-equipment-name {
+     flex: 1;
+     font-weight: bold;
+ }
+
+ .backpack-equipment-footer {
+     display: flex;
+     align-items: center;
+     justify-content: space-between;
+     gap: 8px;
+     margin-top: auto;
+ }
+
+ .backpack-equipment-footer .backpack-equip-button {
+     white-space: nowrap;
  }
 
  .backpack-equipment-count,
@@ -643,6 +684,8 @@
  }
 
  .backpack-item span { color: #f1c40f; font-weight: bold; }
+ .backpack-item .backpack-item-nombre { color: #fff; }
+ .backpack-item .backpack-item-nombre .mochila-icono { font-size: 20px; color: #fff; }
 
  @media (max-width: 600px) {
      #top-bar {

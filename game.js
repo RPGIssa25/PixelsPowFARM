@@ -2927,12 +2927,8 @@ function renderizarRecursosMochila() {
             item.className = 'backpack-resource-item';
             item.dataset.resource = recurso.estado;
             const nombre = document.createElement('span');
-            if (recurso.sprite) {
-                nombre.appendChild(crearImagenSprite(recurso.sprite, recurso.icono, recurso.nombre, 'sprite-ui tienda-sprite'));
-                nombre.append(` ${recurso.nombre}`);
-            } else {
-                nombre.textContent = `${recurso.icono} ${recurso.nombre}`;
-            }
+            nombre.className = 'mochila-nombre';
+            nombre.append(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre), recurso.nombre);
             const contador = document.createElement('span');
             contador.id = recurso.id;
             item.append(nombre, contador);
@@ -3042,6 +3038,15 @@ function renderizarHotbar() {
     });
 }
 
+// Icono de la mochila: el PNG si existe; si no, el emoji de respaldo.
+function crearIconoMochila(sprite, icono, nombre) {
+    if (sprite) return crearImagenSprite(sprite, icono, nombre, 'mochila-icono sprite-ui');
+    const texto = document.createElement('span');
+    texto.className = 'mochila-icono';
+    texto.textContent = icono ?? '';
+    return texto;
+}
+
 function renderizarMochila() {
     const lista = document.getElementById('backpack-equipment-list');
     lista.replaceChildren();
@@ -3050,45 +3055,47 @@ function renderizarMochila() {
         const cantidad = obtenerCantidadObjeto(objeto);
         if (cantidad <= 0) return;
 
+        const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const tarjeta = document.createElement('div');
         tarjeta.className = 'backpack-equipment';
 
-        const detalles = document.createElement('div');
-        detalles.className = 'backpack-equipment-name';
+        const cabecera = document.createElement('div');
+        cabecera.className = 'backpack-equipment-header';
         const nombre = document.createElement('span');
-        nombre.textContent = objeto.icono ? `${objeto.icono} ${objeto.nombre}` : objeto.nombre;
-        detalles.appendChild(nombre);
-
+        nombre.className = 'backpack-equipment-name';
+        nombre.append(
+            crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback, objeto.nombre),
+            objeto.nombre
+        );
+        cabecera.appendChild(nombre);
         if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
             const contador = document.createElement('span');
             contador.className = 'backpack-equipment-count';
             if (objeto.contador) contador.id = objeto.contador;
             contador.textContent = cantidad;
-            detalles.appendChild(contador);
+            cabecera.appendChild(contador);
         }
-        tarjeta.appendChild(detalles);
+        tarjeta.appendChild(cabecera);
 
+        const pie = document.createElement('div');
+        pie.className = 'backpack-equipment-footer';
+        const estado = document.createElement('span');
+        estado.className = 'backpack-equipped';
+        const boton = document.createElement('button');
+        boton.className = 'backpack-equip-button';
+        boton.type = 'button';
         const indiceEquipado = hotbar.indexOf(objeto.id);
         if (indiceEquipado !== -1) {
-            const equipado = document.createElement('span');
-            equipado.className = 'backpack-equipped';
-            equipado.textContent = `En Hotbar ${indiceEquipado + 1}`;
-            tarjeta.appendChild(equipado);
-
-            const botonQuitar = document.createElement('button');
-            botonQuitar.className = 'backpack-equip-button';
-            botonQuitar.type = 'button';
-            botonQuitar.textContent = 'Devolver a Mochila';
-            botonQuitar.addEventListener('click', () => devolverAMochila(objeto.id));
-            tarjeta.appendChild(botonQuitar);
+            estado.textContent = `En Hotbar ${indiceEquipado + 1}`;
+            boton.textContent = 'Devolver a Mochila';
+            boton.addEventListener('click', () => devolverAMochila(objeto.id));
         } else {
-            const boton = document.createElement('button');
-            boton.className = 'backpack-equip-button';
-            boton.type = 'button';
+            estado.textContent = 'En mochila';
             boton.textContent = 'Equipar en Hotbar';
             boton.addEventListener('click', () => equiparEnHotbar(objeto.id));
-            tarjeta.appendChild(boton);
         }
+        pie.append(estado, boton);
+        tarjeta.appendChild(pie);
 
         lista.appendChild(tarjeta);
     });
@@ -3115,7 +3122,10 @@ function actualizarContadoresProductos() {
         if (!contador) {
             const item = document.createElement('div');
             item.className = 'backpack-item';
-            item.textContent = `${icono} ${nombre} `;
+            const etiqueta = document.createElement('span');
+            etiqueta.className = 'backpack-item-nombre';
+            etiqueta.append(crearIconoMochila(null, icono, nombre), nombre);
+            item.appendChild(etiqueta);
             contador = document.createElement('span');
             contador.id = id;
             item.appendChild(contador);
