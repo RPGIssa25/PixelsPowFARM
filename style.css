@@ -360,6 +360,9 @@
  .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-comida {
      width: 56px;
      height: 56px;
+     object-fit: cover;
+     object-position: center;
+     image-rendering: auto;
  }
 
  /* Sin nombre debajo de los objetos de la barra. */
@@ -793,6 +796,11 @@
      flex-basis: 88px;
      font-size: 56px;
      image-rendering: auto;
+ }
+
+ .backpack-equipment-visual .mochila-icono.comida-animal-icono {
+     object-fit: cover;
+     object-position: center;
  }
 
  #backpack-animal-resources {

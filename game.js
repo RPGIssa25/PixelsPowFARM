@@ -3297,7 +3297,12 @@ function renderizarRecursosMochila() {
             cabecera.append(nombre, contador);
             const visual = document.createElement('div');
             visual.className = 'backpack-equipment-visual';
-            visual.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
+            visual.appendChild(crearIconoMochila(
+                recurso.sprite,
+                recurso.icono,
+                recurso.nombre,
+                ['comidaGallina', 'comidaCerdo', 'comidaVaca'].includes(recurso.estado)
+            ));
             item.append(cabecera, visual);
             const objetoEquipable = objetosEquipables.find(objeto => objeto.id === recurso.estado && objeto.tipo === 'inventario');
             if (objetoEquipable) item.appendChild(crearPieEquipo(objetoEquipable.id));
@@ -3415,8 +3420,8 @@ function renderizarHotbar() {
 }
 
 // Icono de la mochila: el PNG si existe; si no, el emoji de respaldo.
-function crearIconoMochila(sprite, icono, nombre) {
-    if (sprite) return crearImagenSprite(sprite, icono, nombre, 'mochila-icono sprite-ui');
+function crearIconoMochila(sprite, icono, nombre, esComida = false) {
+    if (sprite) return crearImagenSprite(sprite, icono, nombre, `mochila-icono sprite-ui${esComida ? ' comida-animal-icono' : ''}`);
     const texto = document.createElement('span');
     texto.className = 'mochila-icono';
     texto.textContent = icono ?? '';
@@ -3453,7 +3458,12 @@ function renderizarMochila() {
 
         const visual = document.createElement('div');
         visual.className = 'backpack-equipment-visual';
-        visual.appendChild(crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback ?? '', objeto.nombre));
+        visual.appendChild(crearIconoMochila(
+            objeto.sprite ?? spriteAnimal?.src,
+            objeto.icono ?? spriteAnimal?.fallback ?? '',
+            objeto.nombre,
+            objeto.id === 'comidaGallina' || objeto.id === 'comidaCerdo' || objeto.id === 'comidaVaca'
+        ));
         tarjeta.appendChild(visual);
 
         const pie = document.createElement('div');
