@@ -357,6 +357,11 @@
      transform: translate(-50%, -50%);
  }
 
+ .hotbar-slot.hotbar-slot-con-saquito .hotbar-slot-icon.sprite-ui.hotbar-slot-grande {
+     width: 56px;
+     height: 56px;
+ }
+
  .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-comida {
      width: 56px;
      height: 56px;
