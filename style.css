@@ -340,9 +340,25 @@
      font-size: 28px;
  }
 
- .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-semilla {
-     width: 40px;
-     height: 40px;
+ /* Saquitos de semillas: ocupan casi todo el cuadro y van centrados; sin nombre debajo. */
+ .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-saquito {
+     width: 64px;
+     height: 64px;
+     position: absolute;
+     left: 50%;
+     top: 50%;
+     transform: translate(-50%, -50%);
+ }
+
+ /* Sin nombre debajo de los objetos de la barra. */
+ .hotbar-slot .hotbar-slot-name {
+     display: none;
+ }
+
+ .hotbar-slot.hotbar-slot-con-saquito .hotbar-slot-count {
+     position: absolute;
+     right: 4px;
+     bottom: 2px;
  }
 
  .profile-account {

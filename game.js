@@ -405,7 +405,7 @@ Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
     objetosEquipables.push({
         id: tipo,
         nombre: `Semilla de ${cultivo.nombre.toLowerCase()}`,
-        sprite: `assets/cultivos/cultivo_${ARCHIVO_CULTIVO[tipo] || tipo}_creciendo.png`,
+        sprite: `assets/cultivos/saquito_${ARCHIVO_CULTIVO[tipo] || tipo}.png`,
         esSemilla: true,
         tipo: 'inventario',
         estado: `semillas${tipoTitulo}`,
@@ -2922,6 +2922,7 @@ function renderizarHotbar() {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
         slot.replaceChildren();
         slot.classList.toggle('selected', indice === espacioHotbarSeleccionado);
+        slot.classList.toggle('hotbar-slot-con-saquito', !!objeto?.esSemilla);
 
         if (!objeto) {
             slot.setAttribute('aria-label', `Espacio ${indice + 1} vacío`);
@@ -2935,7 +2936,7 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui${objeto.esSemilla ? ' hotbar-slot-semilla' : ''}`)
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui${objeto.esSemilla ? ' hotbar-slot-saquito' : ''}`)
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui')
                 : document.createElement('span');
