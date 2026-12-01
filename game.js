@@ -4858,7 +4858,14 @@ canvas.addEventListener('mousedown', (e) => {
         manejarAccion(e);
         return;
     }
-    arrastre = { x: e.clientX, y: e.clientY, camaraX: camara.x, camaraY: camara.y, movido: false };
+    arrastre = {
+        x: e.clientX,
+        y: e.clientY,
+        camaraX: camara.x,
+        camaraY: camara.y,
+        movido: false,
+        mueveObjeto: herramientaSeleccionada === 'mover' && Boolean(objetoMoviendose)
+    };
 });
 
 window.addEventListener('mousemove', (e) => {
@@ -4868,7 +4875,7 @@ window.addEventListener('mousemove', (e) => {
         const dx = e.clientX - arrastre.x;
         const dy = e.clientY - arrastre.y;
         if (!arrastre.movido && Math.hypot(dx, dy) > 6) arrastre.movido = true;
-        if (arrastre.movido) {
+        if (arrastre.movido && !arrastre.mueveObjeto) {
             camara.x = arrastre.camaraX + dx;
             camara.y = arrastre.camaraY + dy;
         }
@@ -4880,7 +4887,7 @@ window.addEventListener('mouseup', (e) => {
     if (!arrastre) return;
     const terminado = arrastre;
     arrastre = null;
-    if (!terminado.movido && e.button === 0) manejarAccion(e);
+    if (e.button === 0 && (terminado.mueveObjeto || !terminado.movido)) manejarAccion(e);
 });
 
 window.addEventListener('keydown', (e) => {

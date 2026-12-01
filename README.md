@@ -41,6 +41,7 @@ Al añadir un PNG movible, la colisión debe seguir el área visible del dibujo,
 - Los árboles normales y frutales (con y sin fruta), así como el tocón, usan una caja de colisión reducida en la parte inferior, alineada con la base/tronco.
 - La copa y el cuerpo superior son visuales: pueden sobresalir por los bordes de la land, incluso hasta la mitad superior del sprite. Los límites del terreno y los obstáculos se comprueban usando únicamente la caja inferior.
 - Con el hacha o la cesta, la selección de árboles normales y frutales usa el área visible completa del sprite, no solo la huella inferior.
+- Con la herramienta «Mover», un objeto seleccionado se puede mover con arrastre o con clic en origen y destino; la nueva posición se valida y guarda al soltarlo.
 - La huella inferior se mide desde los píxeles alfa reales de la zona de base/tronco; no se usan cajas fijas arbitrarias.
 - La misma huella se aplica al colocar, mover, comprobar obstáculos y restaurar objetos guardados. La selección para mover conserva esa huella; la selección de árboles con hacha o cesta usa aparte su área visual completa.
 - No se modifican el tamaño ni el punto de dibujo de los PNG.
