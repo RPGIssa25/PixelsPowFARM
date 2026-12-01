@@ -3167,6 +3167,34 @@ function aplicarPestanaMochila() {
     });
 }
 
+// Pie de una tarjeta equipable: indica si el objeto está en la hotbar y ofrece EQUIPAR o DESEQUIPAR.
+function crearPieEquipo(idObjeto) {
+    const pie = document.createElement('div');
+    pie.className = 'backpack-equipment-footer';
+    pie.dataset.equipo = idObjeto;
+    const estadoEquipo = document.createElement('span');
+    estadoEquipo.className = 'backpack-equipped';
+    const boton = document.createElement('button');
+    boton.className = 'backpack-equip-button';
+    boton.type = 'button';
+    boton.addEventListener('click', () => {
+        if (hotbar.includes(idObjeto)) devolverAMochila(idObjeto);
+        else equiparEnHotbar(idObjeto);
+    });
+    pie.append(estadoEquipo, boton);
+    return pie;
+}
+
+function actualizarPieEquipo(pie) {
+    const indice = hotbar.indexOf(pie.dataset.equipo);
+    const enHotbar = indice !== -1;
+    pie.querySelector('.backpack-equipped').textContent = enHotbar ? `En Hotbar ${indice + 1}` : '';
+    const boton = pie.querySelector('.backpack-equip-button');
+    boton.textContent = enHotbar ? 'DESEQUIPAR' : 'EQUIPAR';
+    boton.classList.toggle('backpack-equip-button-quitar', enHotbar);
+    boton.classList.toggle('backpack-equip-button-equipar', !enHotbar);
+}
+
 function renderizarRecursosMochila() {
     const lista = document.getElementById('backpack-resources-list');
 
@@ -3190,9 +3218,14 @@ function renderizarRecursosMochila() {
             visual.className = 'backpack-equipment-visual';
             visual.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
             item.append(cabecera, visual);
+            const objetoEquipable = objetosEquipables.find(objeto => objeto.id === recurso.estado && objeto.tipo === 'inventario');
+            if (objetoEquipable) item.appendChild(crearPieEquipo(objetoEquipable.id));
+            marcarComidaArrastrable(item, recurso.estado);
             lista.appendChild(item);
         }
         item.hidden = cantidad <= 0;
+        const pie = item.querySelector('.backpack-equipment-footer');
+        if (pie) actualizarPieEquipo(pie);
         const contador = document.getElementById(recurso.id);
         if (contador) contador.textContent = cantidad;
     });
@@ -3253,6 +3286,8 @@ function renderizarHotbar() {
     document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
         const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
         slot.replaceChildren();
+        delete slot.dataset.comida;
+        slot.draggable = false;
         slot.classList.toggle('selected', indice === espacioHotbarSeleccionado);
         slot.classList.toggle('hotbar-slot-con-saquito', !!objeto?.esSemilla);
 
@@ -3266,6 +3301,7 @@ function renderizarHotbar() {
         }
 
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
+        marcarComidaArrastrable(slot, objeto.id);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
             ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
@@ -3316,6 +3352,7 @@ function renderizarMochila() {
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const tarjeta = document.createElement('div');
         tarjeta.className = 'backpack-equipment';
+        marcarComidaArrastrable(tarjeta, objeto.id);
 
         const cabecera = document.createElement('div');
         cabecera.className = 'backpack-equipment-header';
@@ -4590,6 +4627,27 @@ function cursorDeHerramienta(objeto) {
     return CURSORES_HERRAMIENTA[objeto.id];
 }
 
+// Cada comida devuelve esta cantidad de comida al animal que corresponde.
+const COMIDA_POR_ALIMENTACION = 50;
+
+// Alimenta a un animal con una comida de su tipo. Se usa al hacer clic y al soltar la comida sobre el animal.
+function alimentarAnimal(animal, idComida) {
+    if (comidaPorAnimal[animal.tipo] !== idComida) {
+        notificar('Esta comida no es para este animal.');
+        return false;
+    }
+    if (!(estado[idComida] > 0)) {
+        notificar(`No tienes ${ESTACIONES.comidas[idComida].nombre}.`);
+        return false;
+    }
+    animal.comida = Math.min(100, animal.comida + COMIDA_POR_ALIMENTACION);
+    estado[idComida] -= 1;
+    retirarSiAgotado(idComida);
+    ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
+    actualizarUI();
+    return true;
+}
+
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
@@ -4760,18 +4818,7 @@ function manejarAccion(e) {
 
         const animalEnCasilla = animalEnPunto(px, py);
         if (e.button === 0 && animalEnCasilla && Object.values(comidaPorAnimal).includes(herramientaSeleccionada)) {
-            const comidaRequerida = comidaPorAnimal[animalEnCasilla.tipo];
-            if (herramientaSeleccionada !== comidaRequerida) {
-                notificar('Esta comida no es para este animal.');
-            } else if (estado[herramientaSeleccionada] > 0) {
-                animalEnCasilla.comida = Math.min(100, animalEnCasilla.comida + 20);
-                estado[herramientaSeleccionada] -= 1;
-                retirarSiAgotado(herramientaSeleccionada);
-                ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
-                actualizarUI();
-            } else {
-                notificar(`No tienes ${ESTACIONES.comidas[herramientaSeleccionada].nombre}.`);
-            }
+            alimentarAnimal(animalEnCasilla, herramientaSeleccionada);
             return;
         }
 
@@ -4987,6 +5034,52 @@ function centrarCamara() {
 }
 
 let arrastre = null;
+
+// Las comidas se pueden arrastrar desde la mochila o la hotbar y soltarse sobre un animal.
+function marcarComidaArrastrable(elemento, idObjeto) {
+    if (!Object.values(comidaPorAnimal).includes(idObjeto)) return;
+    elemento.dataset.comida = idObjeto;
+    elemento.draggable = true;
+}
+
+let comidaArrastrada = null;
+
+document.addEventListener('dragstart', (e) => {
+    const origen = e.target.closest?.('[data-comida]');
+    if (!origen) return;
+    comidaArrastrada = origen.dataset.comida;
+    e.dataTransfer.setData('text/plain', comidaArrastrada);
+    e.dataTransfer.effectAllowed = 'copy';
+    // La mochila queda transparente al puntero mientras dura el arrastre, para que el mapa reciba el soltado.
+    const mochila = document.getElementById('modal-backpack');
+    if (mochila && mochila.contains(origen)) mochila.style.pointerEvents = 'none';
+});
+
+document.addEventListener('dragend', () => {
+    comidaArrastrada = null;
+    document.getElementById('modal-backpack').style.pointerEvents = '';
+});
+
+canvas.addEventListener('dragover', (e) => {
+    if (!comidaArrastrada) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+});
+
+canvas.addEventListener('drop', (e) => {
+    if (!comidaArrastrada) return;
+    e.preventDefault();
+    const idComida = comidaArrastrada;
+    comidaArrastrada = null;
+    const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
+    const animal = animalEnPunto(mouseX - offsetX, mouseY - offsetY);
+    if (!animal) {
+        notificar('Suelta la comida sobre un animal.');
+        return;
+    }
+    alimentarAnimal(animal, idComida);
+});
 
 canvas.addEventListener('mousedown', (e) => {
     posicionCursorCliente = { x: e.clientX, y: e.clientY };
