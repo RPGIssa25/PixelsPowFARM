@@ -3807,12 +3807,44 @@ function colocarParcelaEn(px, py) {
     actualizarUI();
 }
 
-// Las parcelas también se colocan y mueven libremente, sin ajuste automático ni separación mínima.
+// Separación entre parcelas vecinas (píxeles).
+const SEPARACION_PARCELAS = 1;
+const DISTANCIA_PEGADO_PARCELA = 48;
+
+// Si la parcela queda cerca de otra parcela, se pega a su borde (izquierda, derecha, arriba o abajo).
+function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
+    const dim = dimensionesParcela();
+    const paso = { x: dim.ancho + SEPARACION_PARCELAS, y: dim.alto + SEPARACION_PARCELAS };
+    const candidatos = [];
+    otrasParcelas.forEach(otra => {
+        candidatos.push({ x: otra.x + paso.x, y: otra.y }, { x: otra.x - paso.x, y: otra.y });
+        candidatos.push({ x: otra.x, y: otra.y + paso.y }, { x: otra.x, y: otra.y - paso.y });
+    });
+    const cercanos = candidatos
+        .map(c => ({ ...c, distancia: Math.hypot(c.x - x, c.y - y) }))
+        .filter(c => c.distancia <= DISTANCIA_PEGADO_PARCELA)
+        .sort((a, b) => a.distancia - b.distancia);
+    for (const c of cercanos) {
+        const candidata = { id, x: c.x, y: c.y, ...dimensionesParcela() };
+        if (revisarColocacion(candidata, lista, terrenoLibre(), id).ok) return c;
+    }
+    return null;
+}
+
+// Las parcelas se alinean con sus vecinas (1 px de separación) al colocarlas o moverlas.
 function moverParcela(id, px, py) {
     const parcela = parcelas.find(p => p.id === id);
     if (!parcela) return false;
-    const lista = [...parcelas, ...obstaculosParaParcela()];
-    const revision = moverObjeto(lista, id, px, py + 32, terrenoLibre());
+    const otrasParcelas = parcelas.filter(p => p.id !== id);
+    const lista = [...otrasParcelas, ...obstaculosParaParcela(), parcela];
+    const pegada = pegarParcelaAVecina(id, px, py + 32, otrasParcelas, lista);
+    const revision = moverObjeto(
+        lista,
+        id,
+        pegada ? pegada.x : px,
+        pegada ? pegada.y : py + 32,
+        terrenoLibre()
+    );
     if (!revision.ok) { notificar(revision.motivo); return false; }
     return true;
 }
