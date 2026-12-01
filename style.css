@@ -340,8 +340,9 @@
      font-size: 28px;
  }
 
- /* Industrias en el hotbar: el tamaño del PNG se fija en game.js; el área transparente no recibe clics. */
-.hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-industria {
+ /* Industrias y animales en el hotbar: el tamaño del PNG se fija en game.js; el área transparente no recibe clics. */
+.hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-industria,
+.hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-animal {
     pointer-events: none;
 }
 
