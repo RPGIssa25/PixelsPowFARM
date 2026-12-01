@@ -7,6 +7,7 @@ import { ESTACIONES } from './data/estaciones.js';
 import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
+import { ASSETS_PNG } from './data/assets.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 import { revisarColocacion as revisarGeometriaColocacion, snapParcelaToGrid, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
@@ -3561,7 +3562,7 @@ function dibujarLand(ruta, offsetX, offsetY, zona = ZONA_INICIAL) {
 
 // Puentes: cada expansión tiene su PNG (assets/estructuras/puente_nivel_1.png a _9.png), sin modificar el archivo.
 // Sus extremos se apoyan APOYO_PUENTE px sobre la tierra de cada land, a ambos lados del hueco.
-const APOYO_PUENTE = 40;
+const APOYO_PUENTE = 54;
 // Margen extra a cada lado de la franja caminable, para que el granjero cruce aunque no esté exactamente centrado.
 const TOLERANCIA_PUENTE = 16;
 // Medidas del PNG (1536 × 1152): columna izquierda y derecha de los extremos, fila de cada extremo y alto de los pilares.
@@ -3623,6 +3624,9 @@ function dibujarPuenteNivel(nivel, [x0, y0], [x1, y1]) {
     const escala = Math.hypot(dxP, dyP) / Math.hypot(dxA, dyA);
     const giro = Math.atan2(dyP, dxP) - Math.atan2(dyA, dxA);
     ctx.save();
+    // Suavizado de alta calidad, igual que los NPC: el canvas tiene el suavizado apagado por defecto.
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.translate(x0, y0);
     ctx.rotate(giro);
     ctx.scale(escala, escala);
@@ -5155,8 +5159,9 @@ function iniciarCarga() {
     const texto = document.getElementById('carga-texto');
     if (!pantalla) return;
 
-    // Todos los PNG que el juego puede dibujar: se cargan antes de mostrar el juego.
+    // Todos los PNG de assets/ (data/assets.js) más los que se usan en pantalla: se cargan antes de mostrar el juego.
     const rutas = new Set([
+        ...ASSETS_PNG,
         ...Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src),
         ...Object.values(SPRITES_ANIMALES).map(sprite => sprite.src),
         ...Object.values(SPRITES_NPC).map(sprite => sprite.src),
