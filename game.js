@@ -397,13 +397,15 @@ const objetosEquipables = [
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
 ];
+// Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
+const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
 Object.entries(CULTIVOS).forEach(([tipo, cultivo]) => {
     const tipoTitulo = tipo[0].toUpperCase() + tipo.slice(1);
     const tipoId = tipo.replace(/[A-Z]/g, letra => `-${letra.toLowerCase()}`);
     objetosEquipables.push({
         id: tipo,
         nombre: `Semilla de ${cultivo.nombre.toLowerCase()}`,
-        icono: cultivo.icono,
+        sprite: `assets/cultivos/cultivo_${ARCHIVO_CULTIVO[tipo] || tipo}_creciendo.png`,
         tipo: 'inventario',
         estado: `semillas${tipoTitulo}`,
         contador: tipo === 'trigo' ? 'txt-seeds-wheat' :
@@ -3891,8 +3893,6 @@ function manejarParcela(parcela, e) {
 }
 
 // Dibuja cada parcela con su cultivo. Las parcelas están al nivel del suelo: van debajo de los objetos.
-// Nombre de archivo de cada cultivo en assets/cultivos (sin fondo, lienzo 256x256).
-const ARCHIVO_CULTIVO = { canaAzucar: 'cana_azucar' };
 
 // Los PNG de cultivo (lienzo 256x256) apoyan la planta en la fila 236; su altura es fija por fase.
 const LIENZO_CULTIVO = 256;
