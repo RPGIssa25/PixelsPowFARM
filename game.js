@@ -4181,7 +4181,7 @@ function textoBeneficio(id) {
 // Cursor de la herramienta: su PNG reducido a 32 px (el navegador no admite cursores de 256 px).
 const CURSORES_HERRAMIENTA = {};
 function cursorDeHerramienta(objeto) {
-    if (objeto.tipo !== 'herramienta' || !objeto.sprite) return 'crosshair';
+    if (!objeto.sprite || (objeto.tipo !== 'herramienta' && !objeto.esSemilla)) return 'crosshair';
     if (CURSORES_HERRAMIENTA[objeto.id]) return CURSORES_HERRAMIENTA[objeto.id];
     const imagen = obtenerImagenSprite(objeto.sprite);
     if (!imagen) return 'crosshair';
