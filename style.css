@@ -342,8 +342,8 @@
 
  /* Saquitos de semillas: ocupan casi todo el cuadro y van centrados; sin nombre debajo. */
  .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-grande {
-     width: 64px;
-     height: 64px;
+     width: 66px;
+     height: 66px;
      image-rendering: auto;
      position: absolute;
      left: 50%;
