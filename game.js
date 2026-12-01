@@ -52,7 +52,7 @@ const SPRITES_POR_TIPO = {
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
     91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null }
 };
-const SPRITE_PARCELA = { src: 'assets/parcela_seca.png', altura: 0.875, huella: null };
+const SPRITE_PARCELA = { src: 'assets/cultivos/parcela_seca_2.png', altura: 0.865, huella: null };
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -382,7 +382,7 @@ const objetosEquipables = [
     { id: 'cesta', nombre: 'Cesta', sprite: 'assets/herramientas/herramienta_cesta.png', tipo: 'herramienta' },
     { id: 'regadera', nombre: 'Regadera', sprite: 'assets/herramientas/herramienta_regadera.png', tipo: 'herramienta' },
     { id: 'tijera', nombre: 'Tijera', sprite: 'assets/herramientas/herramienta_tijera.png', tipo: 'herramienta' },
-    { id: 'parcela', nombre: 'Parcela', icono: '🟫', sprite: 'assets/parcela_seca.png', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
+    { id: 'parcela', nombre: 'Parcela', icono: '🟫', sprite: 'assets/cultivos/parcela_seca_2.png', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
     { id: 'horno', nombre: 'Horno de pan', icono: '🍞', sprite: 'assets/horno_pan.png', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
@@ -597,7 +597,7 @@ function medirHuellaParcela(imagen) {
         const dimensiones = dimensionesParcela();
         parcelas.forEach(parcela => Object.assign(parcela, dimensiones));
     } catch (error) {
-        console.error('No se pudo medir la transparencia de parcela_seca.png.', error);
+        console.error('No se pudo medir la transparencia de parcela_seca_2.png.', error);
     }
 }
 
