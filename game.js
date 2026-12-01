@@ -4260,7 +4260,7 @@ function cursorDeHerramienta(objeto) {
     }
     if (!imagen.naturalWidth) return 'crosshair';
     // Industrias: mismo tamaño que en el hotbar (menos de 128 px, límite de los cursores del navegador).
-    const tamano = TAMANO_HOTBAR_INDUSTRIA[objeto.id] ?? 32;
+    const tamano = TAMANO_HOTBAR_INDUSTRIA[objeto.id] ?? TAMANO_HOTBAR_ANIMAL[objeto.animalTipo] ?? 32;
     const escala = tamano / Math.max(imagen.naturalWidth, imagen.naturalHeight);
     const ancho = imagen.naturalWidth * escala;
     const alto = imagen.naturalHeight * escala;
