@@ -2967,14 +2967,21 @@ function renderizarRecursosMochila() {
         let item = lista.querySelector(`[data-resource="${recurso.estado}"]`);
         if (!item) {
             item = document.createElement('div');
-            item.className = 'backpack-resource-item';
+            item.className = 'backpack-equipment';
             item.dataset.resource = recurso.estado;
+            const cabecera = document.createElement('div');
+            cabecera.className = 'backpack-equipment-header';
             const nombre = document.createElement('span');
-            nombre.className = 'mochila-nombre';
-            nombre.append(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre), recurso.nombre);
+            nombre.className = 'backpack-equipment-name';
+            nombre.textContent = recurso.nombre;
             const contador = document.createElement('span');
             contador.id = recurso.id;
-            item.append(nombre, contador);
+            contador.className = 'backpack-equipment-count';
+            cabecera.append(nombre, contador);
+            const visual = document.createElement('div');
+            visual.className = 'backpack-equipment-visual';
+            visual.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
+            item.append(cabecera, visual);
             lista.appendChild(item);
         }
         item.hidden = cantidad <= 0;
@@ -3167,14 +3174,20 @@ function actualizarContadoresProductos() {
         let contador = document.getElementById(id);
         if (!contador) {
             const item = document.createElement('div');
-            item.className = 'backpack-item';
+            item.className = 'backpack-equipment';
+            const cabecera = document.createElement('div');
+            cabecera.className = 'backpack-equipment-header';
             const etiqueta = document.createElement('span');
-            etiqueta.className = 'backpack-item-nombre';
-            etiqueta.append(crearIconoMochila(null, icono, nombre), nombre);
-            item.appendChild(etiqueta);
+            etiqueta.className = 'backpack-equipment-name';
+            etiqueta.textContent = nombre;
             contador = document.createElement('span');
             contador.id = id;
-            item.appendChild(contador);
+            contador.className = 'backpack-equipment-count';
+            cabecera.append(etiqueta, contador);
+            const visual = document.createElement('div');
+            visual.className = 'backpack-equipment-visual';
+            visual.appendChild(crearIconoMochila(null, icono, nombre));
+            item.append(cabecera, visual);
             seccion.appendChild(item);
         }
         contador.textContent = estado[recurso];

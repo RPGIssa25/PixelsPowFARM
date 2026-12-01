@@ -614,8 +614,9 @@
      display: flex;
      flex-direction: column;
      align-items: center;
-     gap: 8px;
-     padding: 12px 10px;
+     justify-content: flex-start;
+     gap: 4px;
+     padding: 8px;
      border-radius: 6px;
      background: rgba(255, 255, 255, 0.08);
      color: white;
@@ -628,7 +629,7 @@
      justify-content: center;
      gap: 8px;
      width: 100%;
-     min-height: 24px;
+     min-height: 22px;
  }
 
  .backpack-equipment-name {
@@ -702,7 +703,11 @@
      display: flex;
      align-items: center;
      justify-content: center;
-     height: 96px;
+     height: 88px;
+ }
+
+ .backpack-equipment[hidden] {
+     display: none;
  }
 
  .backpack-equipment-visual .mochila-icono {
@@ -714,9 +719,8 @@
  }
 
  #backpack-animal-resources {
-     display: flex;
-     flex-wrap: wrap;
-     justify-content: center;
+     display: grid;
+     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
      gap: 10px;
  }
 
