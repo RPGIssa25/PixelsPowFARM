@@ -2717,8 +2717,9 @@ function abrirTienda() {
         if (!productoDisponible(tipo)) return;
         const item = document.createElement('div');
         item.className = 'shop-item';
+        item.appendChild(crearImagenSprite(`assets/cultivos/saquito_${ARCHIVO_CULTIVO[tipo] || tipo}.png`, cultivo.nombre, `Saquito de ${cultivo.nombre}`, 'sprite-ui tienda-sprite'));
         const detalle = document.createElement('span');
-        detalle.textContent = `Semilla de ${cultivo.nombre} ${cultivo.icono} · ${cultivo.costo} c/u`;
+        detalle.textContent = `Semilla de ${cultivo.nombre} · ${cultivo.costo} c/u`;
 
         const cantidadInput = document.createElement('input');
         cantidadInput.type = 'number';
@@ -2769,8 +2770,10 @@ function abrirTienda() {
     Object.entries(ANIMALES).forEach(([tipo, animal]) => {
         const item = document.createElement('div');
         item.className = 'shop-item';
+        const spriteAnimal = SPRITES_ANIMALES[tipo];
+        if (spriteAnimal) item.appendChild(crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, animal.nombre, 'sprite-ui tienda-sprite'));
         const detalle = document.createElement('span');
-        detalle.textContent = `${animal.icono} ${animal.nombre} (${animal.precio} monedas) · Produce ${animal.iconoProducto}`;
+        detalle.textContent = `${animal.nombre} (${animal.precio} monedas) · Produce ${animal.iconoProducto}`;
         const boton = document.createElement('button');
         boton.className = 'btn-comprar';
         boton.textContent = 'Comprar';
@@ -2936,9 +2939,9 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui${objeto.esSemilla || objeto.tipo === 'herramienta' ? ' hotbar-slot-grande' : ''}`)
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande`)
             : spriteAnimal
-                ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui')
+                ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui hotbar-slot-grande')
                 : document.createElement('span');
         if (!objeto.sprite && !spriteAnimal) {
             icono.className = 'hotbar-slot-icon';

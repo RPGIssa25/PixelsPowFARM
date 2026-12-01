@@ -344,6 +344,7 @@
  .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-grande {
      width: 64px;
      height: 64px;
+     image-rendering: auto;
      position: absolute;
      left: 50%;
      top: 50%;
@@ -1009,4 +1010,13 @@
 #btn-rayo-energia:disabled {
     opacity: 0.5;
     cursor: default;
+}
+
+/* Imágenes de la tienda (animales y semillas): tamaño visible y bordes suaves. */
+.tienda-sprite {
+    width: 40px;
+    height: 40px;
+    vertical-align: middle;
+    image-rendering: auto;
+    margin-right: 6px;
 }
