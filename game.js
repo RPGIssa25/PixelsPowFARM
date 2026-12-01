@@ -402,9 +402,9 @@ const objetosEquipables = [
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
-    { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, icono: ESTACIONES.comidas.comidaGallina.icono, tipo: 'inventario', estado: 'comidaGallina' },
-    { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, icono: ESTACIONES.comidas.comidaCerdo.icono, tipo: 'inventario', estado: 'comidaCerdo' },
-    { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, icono: ESTACIONES.comidas.comidaVaca.icono, tipo: 'inventario', estado: 'comidaVaca' }
+    { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, sprite: ESTACIONES.comidas.comidaGallina.sprite, tipo: 'inventario', estado: 'comidaGallina' },
+    { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, sprite: ESTACIONES.comidas.comidaCerdo.sprite, tipo: 'inventario', estado: 'comidaCerdo' },
+    { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, sprite: ESTACIONES.comidas.comidaVaca.sprite, tipo: 'inventario', estado: 'comidaVaca' }
 ];
 // Comederos: se equipan en la hotbar como cualquier objeto de mochila y se colocan con el mismo flujo de las industrias.
 Object.values(COMEDEROS).forEach(c => objetosEquipables.push({ id: c.herramienta, nombre: c.nombre, icono: c.icono, tipo: 'inventario', estado: c.herramienta }));
@@ -453,9 +453,9 @@ const recursosMochila = [
     { nombre: 'Arándano', icono: '🫐', id: 'txt-blueberry', estado: 'arandano' },
     { nombre: 'Coco', icono: '🥥', id: 'txt-coconut', estado: 'coco' },
     { nombre: 'Miel', icono: '🍯', id: 'txt-honey', estado: 'miel' },
-    { nombre: 'Comida de Gallina', icono: ESTACIONES.comidas.comidaGallina.icono, id: 'txt-comida-gallina', estado: 'comidaGallina' },
-    { nombre: 'Comida de Cerdo', icono: ESTACIONES.comidas.comidaCerdo.icono, id: 'txt-comida-cerdo', estado: 'comidaCerdo' },
-    { nombre: 'Comida de Vaca', icono: ESTACIONES.comidas.comidaVaca.icono, id: 'txt-comida-vaca', estado: 'comidaVaca' },
+    { nombre: 'Comida de Gallina', sprite: ESTACIONES.comidas.comidaGallina.sprite, id: 'txt-comida-gallina', estado: 'comidaGallina' },
+    { nombre: 'Comida de Cerdo', sprite: ESTACIONES.comidas.comidaCerdo.sprite, id: 'txt-comida-cerdo', estado: 'comidaCerdo' },
+    { nombre: 'Comida de Vaca', sprite: ESTACIONES.comidas.comidaVaca.sprite, id: 'txt-comida-vaca', estado: 'comidaVaca' },
     { nombre: 'Maíz', icono: '🌽', sprite: 'assets/cultivos/cultivo_maiz_listo.png', id: 'txt-maiz', estado: 'maiz' },
     { nombre: 'Pan', icono: '🍞', id: 'txt-bread', estado: 'pan' },
     { nombre: 'Harina', icono: '🥣', id: 'txt-harina', estado: 'harina' },
@@ -2193,6 +2193,7 @@ const RECETAS_ESTACION = {
         id: receta.id,
         nombre: receta.nombre,
         icono: receta.icono,
+        sprite: receta.sprite,
         ingredientes: receta.ingredientes,
         salida: { [receta.id]: 1 },
         duracion: receta.duracionMinutos * MINUTO,
@@ -2218,7 +2219,7 @@ const RECETAS_ESTACION = {
 };
 Object.entries(RECETAS_ESTACION).forEach(([estacion, recetas]) => recetas.forEach(receta => {
     Object.keys(receta.salida ?? {}).forEach(id => {
-        if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, id: `txt-producto-${id}`, estado: id });
+        if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, sprite: receta.sprite, id: `txt-producto-${id}`, estado: id });
     });
 }));
 // Se hace aquí, después de declarar las recetas, porque la regla de pedidos las consulta.
@@ -2319,6 +2320,9 @@ function renderizarEstacion() {
         const desbloqueada = estaDesbloqueada(receta);
         const opcion = document.createElement('div');
         opcion.className = `recipe-option${receta.id === seleccionada?.id ? ' selected' : ''}`;
+        if (receta.sprite) {
+            opcion.appendChild(crearImagenSprite(receta.sprite, '', receta.nombre, 'recipe-option-icon sprite-ui'));
+        }
         const descripcion = document.createElement('span');
         const ingredientes = Object.entries(receta.ingredientes)
             .map(([id, cantidad]) => `${cantidad} ${nombreRecurso(id)}`)
@@ -2329,7 +2333,7 @@ function renderizarEstacion() {
             ? `🔒 ${receta.requiereNFT && !(estado.nftPollo > 0) ? 'Requiere NFT de gallina' : `Nivel ${receta.nivelRequerido}`} · ${nombreVisible}`
             : oculta
                 ? `❔ ${nombreVisible} · ⏱ ${formatoTiempo(receta.duracion)}`
-                : `${receta.icono} ${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`;
+                : `${receta.icono ? `${receta.icono} ` : ''}${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`;
         opcion.appendChild(descripcion);
         if (desbloqueada) {
             const boton = document.createElement('button');
@@ -2345,10 +2349,29 @@ function renderizarEstacion() {
     const trabajo = trabajosEstaciones[llaveEstacion()];
     const textoStock = document.getElementById('modal-fab-stock');
     document.getElementById('btn-recoger-fab').style.display = listoRecoger ? 'inline-block' : 'none';
+    const mostrarEstadoProduccion = (mensaje, sprite, icono, nombre) => {
+        textoStock.replaceChildren();
+        if (sprite) {
+            textoStock.appendChild(crearImagenSprite(sprite, '', nombre, 'station-status-icon sprite-ui'));
+        } else if (icono) {
+            textoStock.appendChild(document.createTextNode(`${icono} `));
+        }
+        textoStock.appendChild(document.createTextNode(mensaje));
+    };
     if (listoRecoger) {
-        textoStock.innerText = `¡Listo para recoger: ${listoRecoger.icono} ${listoRecoger.nombre}! Pulsa Recoger.`;
+        mostrarEstadoProduccion(
+            `¡Listo para recoger: ${listoRecoger.nombre}! Pulsa Recoger.`,
+            listoRecoger.sprite ?? ESTACIONES.comidas[listoRecoger.receta]?.sprite,
+            listoRecoger.icono,
+            listoRecoger.nombre
+        );
     } else if (trabajo) {
-        textoStock.innerText = `En proceso: ${trabajo.icono} ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`;
+        mostrarEstadoProduccion(
+            `En proceso: ${trabajo.nombre}. Faltan ${formatoRestante(trabajo.fin - Date.now())}.`,
+            trabajo.sprite ?? ESTACIONES.comidas[trabajo.receta]?.sprite,
+            trabajo.icono,
+            trabajo.nombre
+        );
     } else if (seleccionada) {
         const stock = Object.keys(seleccionada.ingredientes)
             .map(id => `${nombreRecurso(id)}: ${estado[id]}`)
@@ -2435,6 +2458,7 @@ function fabricar() {
         receta: idReceta,
         nombre: receta.nombre,
         icono: receta.icono,
+        sprite: receta.sprite,
         salida: receta.salida,
         estacion: TITULOS_ESTACION[tipo],
         duracion: duracionReal,
@@ -2500,6 +2524,7 @@ function procesarTrabajos() {
             receta: trabajo.receta,
             nombre: trabajo.nombre,
             icono: trabajo.icono,
+            sprite: trabajo.sprite,
             salida: trabajo.salida,
             estacion: trabajo.estacion
         };
@@ -3359,8 +3384,9 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         marcarComidaArrastrable(slot, objeto.id);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
+        const esComida = objeto.id === 'comidaGallina' || objeto.id === 'comidaCerdo' || objeto.id === 'comidaVaca';
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? '', objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${esComida ? ' hotbar-slot-comida' : ''}${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui hotbar-slot-grande hotbar-slot-animal')
                 : document.createElement('span');
@@ -3427,7 +3453,7 @@ function renderizarMochila() {
 
         const visual = document.createElement('div');
         visual.className = 'backpack-equipment-visual';
-        visual.appendChild(crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback, objeto.nombre));
+        visual.appendChild(crearIconoMochila(objeto.sprite ?? spriteAnimal?.src, objeto.icono ?? spriteAnimal?.fallback ?? '', objeto.nombre));
         tarjeta.appendChild(visual);
 
         const pie = document.createElement('div');

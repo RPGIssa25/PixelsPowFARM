@@ -357,6 +357,11 @@
      transform: translate(-50%, -50%);
  }
 
+ .hotbar-slot .hotbar-slot-icon.sprite-ui.hotbar-slot-comida {
+     width: 56px;
+     height: 56px;
+ }
+
  /* Sin nombre debajo de los objetos de la barra. */
  .hotbar-slot .hotbar-slot-name {
      display: none;
@@ -576,6 +581,20 @@
      padding: 8px;
      border-radius: 5px;
      background: rgba(255, 255, 255, 0.08);
+ }
+
+ .recipe-option-icon {
+     width: 36px;
+     height: 36px;
+     flex: 0 0 36px;
+     object-fit: contain;
+ }
+
+ .station-status-icon {
+     width: 28px;
+     height: 28px;
+     margin-right: 6px;
+     vertical-align: middle;
  }
 
  .recipe-option.selected {
