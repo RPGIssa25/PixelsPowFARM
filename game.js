@@ -3910,7 +3910,7 @@ function dibujarIconoCultivo(tipoCultivo, fase, x, y) {
     const imagen = obtenerImagenSprite(`assets/cultivos/cultivo_${nombre}_${fase}.png`);
     if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
     const escala = TAMANO_CUADRO / LIENZO_CULTIVO;
-    const DESPLAZAMIENTO_BASE = 3; // bajar un poco la base dentro de la parcela (px del juego)
+    const DESPLAZAMIENTO_BASE = 5; // bajar la base dentro de la parcela (px del juego)
     const origenY = y + TAMANO_CUADRO / 2 - BASE_CULTIVO * escala + DESPLAZAMIENTO_BASE;
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     ctx.imageSmoothingEnabled = true;
