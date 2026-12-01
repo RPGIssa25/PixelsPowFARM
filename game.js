@@ -376,19 +376,19 @@ const cultivoListoPorId = Object.fromEntries(
 );
 
 const objetosEquipables = [
-    { id: 'mover', nombre: 'Mover', icono: '✋', tipo: 'herramienta' },
-    { id: 'pico', nombre: 'Pico', icono: '⛏️', tipo: 'herramienta' },
-    { id: 'hacha', nombre: 'Hacha', icono: '🪓', tipo: 'herramienta' },
-    { id: 'cesta', nombre: 'Cesta', icono: '🧺', tipo: 'herramienta' },
-    { id: 'regadera', nombre: 'Regadera', icono: '🚰', tipo: 'herramienta' },
-    { id: 'tijera', nombre: 'Tijera', icono: '✂️', tipo: 'herramienta' },
+    { id: 'mover', nombre: 'Mover', sprite: 'assets/herramientas/herramienta_mover.png', tipo: 'herramienta' },
+    { id: 'pico', nombre: 'Pico', sprite: 'assets/herramientas/herramienta_pico.png', tipo: 'herramienta' },
+    { id: 'hacha', nombre: 'Hacha', sprite: 'assets/herramientas/herramienta_hacha.png', tipo: 'herramienta' },
+    { id: 'cesta', nombre: 'Cesta', sprite: 'assets/herramientas/herramienta_cesta.png', tipo: 'herramienta' },
+    { id: 'regadera', nombre: 'Regadera', sprite: 'assets/herramientas/herramienta_regadera.png', tipo: 'herramienta' },
+    { id: 'tijera', nombre: 'Tijera', sprite: 'assets/herramientas/herramienta_tijera.png', tipo: 'herramienta' },
     { id: 'parcela', nombre: 'Parcela', icono: '🟫', tipo: 'inventario', estado: 'parcelas', contador: 'txt-parcelas' },
     { id: 'horno', nombre: 'Horno de pan', icono: '🍞', sprite: 'assets/horno_pan.png', tipo: 'inventario', estado: 'hornos', contador: 'txt-hornos' },
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', sprite: 'assets/fundicion.png', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
-    { id: 'vaso', nombre: 'Vaso', icono: '🥛', tipo: 'herramienta' },
+    { id: 'vaso', nombre: 'Vaso', sprite: 'assets/herramientas/herramienta_vaso.png', tipo: 'herramienta' },
     { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_nueva.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
@@ -2932,7 +2932,7 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono, objeto.nombre, 'hotbar-slot-icon sprite-ui')
+            ? crearImagenSprite(objeto.sprite, objeto.icono ?? objeto.nombre, objeto.nombre, 'hotbar-slot-icon sprite-ui')
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui')
                 : document.createElement('span');
@@ -2968,7 +2968,7 @@ function renderizarMochila() {
         const detalles = document.createElement('div');
         detalles.className = 'backpack-equipment-name';
         const nombre = document.createElement('span');
-        nombre.textContent = `${objeto.icono} ${objeto.nombre}`;
+        nombre.textContent = objeto.icono ? `${objeto.icono} ${objeto.nombre}` : objeto.nombre;
         detalles.appendChild(nombre);
 
         if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
@@ -3094,12 +3094,7 @@ function seleccionarHerramienta(indiceEspacio) {
     espacioHotbarSeleccionado = indiceEspacio;
     herramientaSeleccionada = objeto.id;
     
-    if (objeto.id === 'hacha') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🪓</text></svg>') 20 20, auto";
-    else if (objeto.id === 'regadera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🚰</text></svg>') 20 20, auto";
-    else if (objeto.id === 'tijera') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">✂️</text></svg>') 20 20, auto";
-    else if (objeto.id === 'pico') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">⛏️</text></svg>') 20 20, auto";
-    else if (objeto.id === 'cesta') canvas.style.cursor = "url('data:image/svg+xml;utf8,<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\" viewport=\"0 0 40 40\"><text y=\"30\" font-size=\"30\">🧺</text></svg>') 20 20, auto";
-    else canvas.style.cursor = "crosshair";
+    canvas.style.cursor = cursorDeHerramienta(objeto);
 
     if (objetoMoviendose) {
         objetoMoviendose = null;
@@ -4179,6 +4174,28 @@ function textoBeneficio(id) {
     }
     const siguiente = (probabilidadExtra(nivel + 1) * 100).toFixed(1);
     return `Al ${definicion.beneficioDoble}: ${actual}% de probabilidad de obtener el doble (siguiente nivel: ${siguiente}%).`;
+}
+
+// Cursor de la herramienta: su PNG reducido a 32 px (el navegador no admite cursores de 256 px).
+const CURSORES_HERRAMIENTA = {};
+function cursorDeHerramienta(objeto) {
+    if (objeto.tipo !== 'herramienta' || !objeto.sprite) return 'crosshair';
+    if (CURSORES_HERRAMIENTA[objeto.id]) return CURSORES_HERRAMIENTA[objeto.id];
+    const imagen = obtenerImagenSprite(objeto.sprite);
+    if (!imagen) return 'crosshair';
+    if (!imagen.complete) {
+        imagen.addEventListener('load', () => {
+            if (herramientaSeleccionada === objeto.id) canvas.style.cursor = cursorDeHerramienta(objeto);
+        }, { once: true });
+        return 'crosshair';
+    }
+    if (!imagen.naturalWidth) return 'crosshair';
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 32;
+    lienzo.height = 32;
+    lienzo.getContext('2d').drawImage(imagen, 0, 0, 32, 32);
+    CURSORES_HERRAMIENTA[objeto.id] = `url(${lienzo.toDataURL()}) 16 16, auto`;
+    return CURSORES_HERRAMIENTA[objeto.id];
 }
 
 function manejarAccion(e) {
