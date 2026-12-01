@@ -22,13 +22,31 @@ export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limi
     };
 }
 
-export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separacion = 1, tolerancia = 1) {
-    const candidatos = parcelas.flatMap(parcela => [
-        { x: parcela.x + ancho + separacion, y: parcela.y },
-        { x: parcela.x - ancho - separacion, y: parcela.y },
-        { x: parcela.x, y: parcela.y + alto + separacion },
-        { x: parcela.x, y: parcela.y - alto - separacion }
-    ]).map(candidato => ({
+export function encontrarAlineacionParcela(x, y, parcelas, dimensiones, separacion = 1, tolerancia = 2) {
+    const offsetX = dimensiones.offsetX || 0;
+    const offsetY = dimensiones.offsetY || 0;
+    const candidatos = parcelas.flatMap(parcela => {
+        const parcelaOffsetX = parcela.offsetX || 0;
+        const parcelaOffsetY = parcela.offsetY || 0;
+        return [
+            {
+                x: parcela.x + parcelaOffsetX + parcela.ancho + separacion - offsetX,
+                y: parcela.y + parcelaOffsetY - offsetY
+            },
+            {
+                x: parcela.x + parcelaOffsetX - separacion - dimensiones.ancho - offsetX,
+                y: parcela.y + parcelaOffsetY - offsetY
+            },
+            {
+                x: parcela.x + parcelaOffsetX - offsetX,
+                y: parcela.y + parcelaOffsetY + parcela.alto + separacion - offsetY
+            },
+            {
+                x: parcela.x + parcelaOffsetX - offsetX,
+                y: parcela.y + parcelaOffsetY - separacion - dimensiones.alto - offsetY
+            }
+        ];
+    }).map(candidato => ({
         ...candidato,
         diferenciaX: Math.abs(candidato.x - x),
         diferenciaY: Math.abs(candidato.y - y)
@@ -42,6 +60,17 @@ export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separaci
 
     if (!candidatos.length) return null;
     return { x: candidatos[0].x, y: candidatos[0].y };
+}
+
+function cajasSeEnciman(a, b) {
+    const izquierdaA = a.x + (a.offsetX || 0);
+    const arribaA = a.y + (a.offsetY || 0);
+    const izquierdaB = b.x + (b.offsetX || 0);
+    const arribaB = b.y + (b.offsetY || 0);
+    return izquierdaA < izquierdaB + b.ancho &&
+        izquierdaA + a.ancho > izquierdaB &&
+        arribaA < arribaB + b.alto &&
+        arribaA + a.alto > arribaB;
 }
 
 function franjaEnTierra(franja, terreno) {
@@ -126,7 +155,11 @@ export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
     if (!mascaraEnTierra(objeto, mascaraTierra, terreno)) {
         return { ok: false, motivo: 'No se puede colocar en el agua.' };
     }
-    const choca = otros.some(otro => mascarasSeEnciman(objeto, objeto.mascara, otro, otro.mascara));
+    const choca = otros.some(otro =>
+        objeto.usarCajaParcela && otro.usarCajaParcela
+            ? cajasSeEnciman(objeto, otro)
+            : mascarasSeEnciman(objeto, objeto.mascara, otro, otro.mascara)
+    );
     if (choca) return { ok: false, motivo: 'Ese lugar está ocupado.' };
     return { ok: true, motivo: '' };
 }

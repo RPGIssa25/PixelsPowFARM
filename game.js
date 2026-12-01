@@ -585,7 +585,7 @@ function dimensionesParcela() {
         : SPRITE_PARCELA.huella
             ? dimensionesSprite(SPRITE_PARCELA)
             : { ancho: 64, alto: 64 };
-    return { ...dimensiones, tipo: 1 };
+    return { ...dimensiones, tipo: 1, usarCajaParcela: true };
 }
 
 // La huella se mide sobre los píxeles con alfa visible del PNG, nunca sobre su lienzo transparente.
@@ -4121,17 +4121,16 @@ function colocarParcelaEn(px, py) {
 
 // Separación entre parcelas vecinas (píxeles).
 const SEPARACION_PARCELAS = 1;
-// Ajusta una parcela únicamente si queda a 1 px de un borde vecino.
+// Ajusta parcelas cercanas a una vecina; la caja debe quedar con 1 px de separación.
 function pegarParcelaAVecina(id, x, y, otrasParcelas, lista) {
     const dim = dimensionesParcela();
     const alineada = encontrarAlineacionParcela(
         x,
         y,
         otrasParcelas,
-        dim.ancho,
-        dim.alto,
+        dim,
         SEPARACION_PARCELAS,
-        1
+        2
     );
     if (!alineada) return null;
     const candidata = { id, ...alineada, ...dim };

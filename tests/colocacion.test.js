@@ -45,24 +45,59 @@ test('permite colocar objetos pegados sin que se encimen', () => {
     assert.equal(revisarColocacion({ ...arbolJunto, x: 79 }, [a], terrenoSeco).ok, false);
 });
 
-test('autoalinea parcelas a 1 px por cualquiera de sus cuatro lados, no más lejos', () => {
-    const parcela = { x: 80, y: 80 };
+test('autoalinea parcelas hasta 2 px por cualquiera de sus cuatro lados', () => {
+    const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
+    const dimensiones = { ancho: 20, alto: 20 };
 
-    assert.deepEqual(encontrarAlineacionParcela(101.5, 80.5, [parcela], 20, 20), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58.5, 80.5, [parcela], 20, 20), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(80.5, 101.5, [parcela], 20, 20), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(80.5, 58.5, [parcela], 20, 20), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(103, 80, [parcela], 20, 20), null);
+    assert.deepEqual(encontrarAlineacionParcela(101.5, 80.5, [parcela], dimensiones), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58.5, 80.5, [parcela], dimensiones), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(80.5, 101.5, [parcela], dimensiones), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(80.5, 58.5, [parcela], dimensiones), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
 });
 
 test('autoalinea aunque haya hasta 1 px de error en ambos ejes', () => {
-    const parcela = { x: 80, y: 80 };
+    const parcela = { x: 80, y: 80, ancho: 20, alto: 20 };
+    const dimensiones = { ancho: 20, alto: 20 };
 
-    assert.deepEqual(encontrarAlineacionParcela(102, 81, [parcela], 20, 20), { x: 101, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(58, 81, [parcela], 20, 20), { x: 59, y: 80 });
-    assert.deepEqual(encontrarAlineacionParcela(81, 102, [parcela], 20, 20), { x: 80, y: 101 });
-    assert.deepEqual(encontrarAlineacionParcela(81, 58, [parcela], 20, 20), { x: 80, y: 59 });
-    assert.equal(encontrarAlineacionParcela(102.01, 81, [parcela], 20, 20), null);
+    assert.deepEqual(encontrarAlineacionParcela(102, 81, [parcela], dimensiones), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(58, 81, [parcela], dimensiones), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(81, 102, [parcela], dimensiones), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(81, 58, [parcela], dimensiones), { x: 80, y: 59 });
+});
+
+test('alinea por cajas de PNG con hasta 2 px de distancia y deja un píxel', () => {
+    const parcela = { x: 80, y: 80, ancho: 20, alto: 20, offsetX: -10, offsetY: -20, tipo: 1 };
+    const dimensiones = { ancho: 20, alto: 20, offsetX: -10, offsetY: -20, tipo: 1 };
+
+    assert.deepEqual(encontrarAlineacionParcela(102, 82, [parcela], dimensiones), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(61, 82, [parcela], dimensiones), { x: 59, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(101, 82, [parcela], dimensiones), { x: 101, y: 80 });
+    assert.deepEqual(encontrarAlineacionParcela(82, 102, [parcela], dimensiones), { x: 80, y: 101 });
+    assert.deepEqual(encontrarAlineacionParcela(82, 58, [parcela], dimensiones), { x: 80, y: 59 });
+    assert.equal(encontrarAlineacionParcela(103.01, 80, [parcela], dimensiones), null);
+});
+
+test('usa caja de colisión solo entre PNG de parcelas', () => {
+    const crearParcela = (id, tipo, visibleX, visibleY) => {
+        const filas = Array.from({ length: 10 }, () => []);
+        filas[visibleY] = [[visibleX, visibleX + 1]];
+        const mascara = { ancho: 10, alto: 10, offsetX: -5, offsetY: -10, filas };
+        return {
+            id, tipo, x: 80, y: 80, ancho: 10, alto: 10, offsetX: -5, offsetY: -10,
+            usarCajaParcela: tipo === 1, mascara, mascaraTierra: mascara
+        };
+    };
+    const terreno = { zonas: [{ x: 0, y: 0, ancho: 256, alto: 256 }] };
+    const parcelaA = crearParcela('parcela-a', 1, 0, 0);
+    const parcelaB = crearParcela('parcela-b', 1, 9, 9);
+
+    assert.equal(revisarColocacion(parcelaB, [parcelaA], terreno).motivo, 'Ese lugar está ocupado.');
+    assert.equal(revisarColocacion(
+        { ...parcelaB, tipo: 2, usarCajaParcela: false },
+        [{ ...parcelaA, tipo: 2, usarCajaParcela: false }],
+        terreno
+    ).ok, true);
 });
 
 test('no permite validar objetos sin sus máscaras PNG', () => {
