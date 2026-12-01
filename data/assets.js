@@ -126,6 +126,6 @@ export const ASSETS_PNG = [
     'assets/npc_centrados/minero.png',
     'assets/npc_centrados/vecina.png',
     'assets/parrilla.png',
-    'assets/vaca.png',
+    'assets/vaquita_nueva.png',
     'assets/vecina.png',
 ];

@@ -65,7 +65,7 @@ const SPRITE_PARCELA = {
 Object.assign(SPRITES_POR_TIPO, SPRITES_COMEDEROS);
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
-    vaca: { src: 'assets/vaca.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
+    vaca: { src: 'assets/vaquita_nueva.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
     cerdo: { src: 'assets/cerdo.png', fallback: '🐖', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 47, arr: 142, der: 277, aba: 372 } }
 };
 const IMAGENES_SPRITES = new Map();
