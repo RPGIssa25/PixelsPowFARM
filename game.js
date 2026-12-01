@@ -8,7 +8,7 @@ import { HABILIDADES } from './data/habilidades.js';
 import { RECETAS_COCINA, NOMBRES_INGREDIENTES, cantidadPedidoPlato, duracionCocina } from './data/recetas.js';
 import { NFTS } from './data/nfts.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
-import { revisarColocacion as revisarGeometriaColocacion, cajaDe, encontrarAlineacionParcela, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
+import { revisarColocacion as revisarGeometriaColocacion, encontrarAlineacionParcela, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -581,9 +581,12 @@ function centroVisualParcela(x, y) {
 }
 
 function dimensionesParcela() {
-    if (SPRITE_PARCELA.mascara) return dimensionesDesdeMascara(SPRITE_PARCELA.mascara);
-    if (!SPRITE_PARCELA.huella) return { ancho: 64, alto: 64 };
-    return dimensionesSprite(SPRITE_PARCELA);
+    const dimensiones = SPRITE_PARCELA.mascara
+        ? dimensionesDesdeMascara(SPRITE_PARCELA.mascara)
+        : SPRITE_PARCELA.huella
+            ? dimensionesSprite(SPRITE_PARCELA)
+            : { ancho: 64, alto: 64 };
+    return { ...dimensiones, tipo: 1 };
 }
 
 // La huella se mide sobre los píxeles con alfa visible del PNG, nunca sobre su lienzo transparente.
@@ -3503,22 +3506,6 @@ function dibujarAnimalEnMapa(animal, x, y) {
     }
 }
 
-function dibujarCajaMovimiento(offsetX, offsetY) {
-    const candidato = candidatoMoviendose();
-    if (!candidato) return;
-    const caja = cajaDe(candidato);
-    const revision = revisarMovimientoActual();
-    ctx.save();
-    ctx.strokeStyle = '#ffe65a';
-    ctx.lineWidth = 2.5 / camara.zoom;
-    ctx.globalAlpha = revision.ok ? 1 : 0.65;
-    ctx.setLineDash([8 / camara.zoom, 6 / camara.zoom]);
-    ctx.shadowColor = 'rgba(255, 230, 90, 0.75)';
-    ctx.shadowBlur = 7 / camara.zoom;
-    ctx.strokeRect(offsetX + caja.izq, offsetY + caja.arr, caja.der - caja.izq, caja.aba - caja.arr);
-    ctx.restore();
-}
-
 const AGUA = "#2980b9";
 
 // Aplica zoom y posición de la cámara con el factor DPR, y deja el suavizado apagado para que los sprites se vean nítidos.
@@ -3860,7 +3847,6 @@ function dibujar() {
         const posicion = posicionVisualDeObjeto('animal', animal);
         dibujarAnimalEnMapa(animal, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO);
     });
-    dibujarCajaMovimiento(offsetX, offsetY);
 }
 
 function calcularProgreso(llave, tipo) {
@@ -3875,18 +3861,18 @@ function terrenoLibre() {
     return { ancho: MAPA_ANCHO, alto: MAPA_ALTO, minX: MAPA_ORIGEN_X, minY: MAPA_ORIGEN_Y, zonas: zonasDeTierra() };
 }
 
-// Todos los objetos del mundo ocupan su huella real, sin reservas por celdas vacías.
+// Conserva el tipo de cada objeto para validar sus píxeles PNG al comprobar obstáculos.
 function obstaculosParaParcela(ignorarId = null) {
     const lista = libres
         .filter(objeto => objeto.id !== ignorarId)
-        .map(objeto => ({ id: objeto.id, x: objeto.x, y: objeto.y, ...dimensionesColision(objeto.tipo) }));
+        .map(objeto => ({ id: objeto.id, tipo: objeto.tipo, x: objeto.x, y: objeto.y, ...dimensionesColision(objeto.tipo) }));
     animalesEnMapa.forEach(animal => {
         if (animal.id === ignorarId) return;
-        lista.push({ id: animal.id, x: animal.x, y: animal.y, ...dimensionesAnimal(animal.tipo) });
+        lista.push({ id: animal.id, tipo: animal.tipo, x: animal.x, y: animal.y, ...dimensionesAnimal(animal.tipo) });
     });
     industrias.forEach(industria => {
         if (industria.id === ignorarId) return;
-        lista.push({ id: industria.id, x: industria.x, y: industria.y, ...dimensionesColision(industria.tipo) });
+        lista.push({ id: industria.id, tipo: industria.tipo, x: industria.x, y: industria.y, ...dimensionesColision(industria.tipo) });
     });
     return lista;
 }
@@ -3917,42 +3903,6 @@ function posicionVisualDeObjeto(categoria, objeto) {
         x: posicionCursorLand.x,
         y: posicionCursorLand.y + (categoria === 'animal' ? 24 : 32)
     };
-}
-
-function candidatoMoviendose() {
-    const seleccion = entidadSeleccionadaParaMover();
-    if (!seleccion?.objeto || !posicionCursorLand) return null;
-    const desplazamientoY = seleccion.categoria === 'animal' ? 24 : 32;
-    const dimensiones = seleccion.categoria === 'animal'
-        ? dimensionesAnimal(seleccion.objeto.tipo)
-        : seleccion.categoria === 'libre' || seleccion.categoria === 'industria'
-            ? dimensionesColision(seleccion.objeto.tipo)
-            : {};
-    return {
-        ...seleccion.objeto,
-        ...dimensiones,
-        x: posicionCursorLand.x,
-        y: posicionCursorLand.y + desplazamientoY
-    };
-}
-
-function revisarMovimientoActual() {
-    const seleccion = entidadSeleccionadaParaMover();
-    const candidato = candidatoMoviendose();
-    if (!seleccion?.objeto || !candidato) return { ok: false, motivo: 'Selecciona un objeto para mover.' };
-
-    const lista = seleccion.categoria === 'parcela'
-        ? [
-            ...parcelas.filter(parcela => parcela.id !== seleccion.objeto.id),
-            ...obstaculosParaParcela(),
-            candidato
-        ]
-        : [
-            ...parcelas,
-            ...obstaculosParaParcela(seleccion.objeto.id),
-            candidato
-        ];
-    return revisarColocacion(candidato, lista, terrenoLibre(), seleccion.objeto.id);
 }
 
 // ---- Industrias libres ----
@@ -4123,9 +4073,7 @@ function origenDeLlave(llave, offsetX, offsetY) {
 // Animal bajo el punto (px, py): su sprite está centrado en x y apoyado en y.
 function puntoDentroDeObjeto(objeto, px, py) {
     const forma = objetoConMascara(objeto);
-    if (forma.mascara) return puntoDentroDeMascara(forma, px, py);
-    const caja = cajaDe(objeto);
-    return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
+    return forma.mascara ? puntoDentroDeMascara(forma, px, py) : false;
 }
 
 function animalEnPunto(px, py) {
@@ -4149,10 +4097,11 @@ function moverAnimal(animal, px, py) {
 }
 
 function parcelaEnPunto(px, py) {
-    return parcelas.find(parcela => {
-        const caja = cajaDe({ ...parcela, ...dimensionesParcela() });
-        return px >= caja.izq && px <= caja.der && py >= caja.arr && py <= caja.aba;
-    }) || null;
+    return parcelas.find(parcela => puntoDentroDeObjeto(
+        { ...parcela, ...dimensionesParcela() },
+        px,
+        py
+    )) || null;
 }
 
 // Toptip "Listo" al pasar el cursor sobre un cultivo cosechable.
@@ -4909,7 +4858,7 @@ function manejarAccion(e) {
                 if (!puedeColocarTipo(tipoAnimal)) return;
                 const x = px;
                 const y = py + 24;
-                const revision = revisarColocacion({ x, y, ...dimensionesAnimal(tipoAnimal) }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
+                const revision = revisarColocacion({ x, y, tipo: tipoAnimal, ...dimensionesAnimal(tipoAnimal) }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
                 if (!revision.ok) { notificar(revision.motivo); return; }
 
                 animalesEnMapa.push({

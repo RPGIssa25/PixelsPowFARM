@@ -1,26 +1,6 @@
 // Motor de colocación libre. Sin dependencias del DOM: solo cálculos de posiciones.
 // Coordenadas en píxeles relativas a la esquina superior izquierda del mapa.
-// Cada objeto tiene (x, y) = punto de apoyo en el suelo y tamaño de huella;
-// offsetX/offsetY opcionales desplazan la huella relativa a ese punto.
-
-// Caja del sprite: izquierda, derecha, arriba y abajo (abajo = punto de apoyo).
-export function cajaDe(objeto) {
-    const mitad = objeto.ancho / 2;
-    const centroX = objeto.x + (objeto.offsetX || 0);
-    const abajo = objeto.y + (objeto.offsetY || 0);
-    return {
-        izq: centroX - mitad,
-        der: centroX + mitad,
-        arr: abajo - objeto.alto,
-        aba: abajo
-    };
-}
-
-function cajaDeMascara(objeto, mascara) {
-    const izq = objeto.x + mascara.offsetX;
-    const arr = objeto.y + mascara.offsetY;
-    return { izq, der: izq + mascara.ancho, arr, aba: arr + mascara.alto };
-}
+// Cada objeto tiene (x, y) = punto de apoyo y una máscara de píxeles visibles.
 
 export function puntoDentroDeMascara(objeto, x, y) {
     const mascara = objeto.mascara;
@@ -42,11 +22,6 @@ export function dimensionesDesdeSprite(anchoImagen, altoImagen, altoSprite, limi
     };
 }
 
-// Dos cajas se bloquean solo si se enciman; los bordes pueden quedar juntos.
-export function seTocan(a, b) {
-    return a.izq < b.der && a.der > b.izq && a.arr < b.aba && a.aba > b.arr;
-}
-
 export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separacion = 1, tolerancia = 1) {
     const candidatos = parcelas.flatMap(parcela => [
         { x: parcela.x + ancho + separacion, y: parcela.y },
@@ -62,16 +37,16 @@ export function encontrarAlineacionParcela(x, y, parcelas, ancho, alto, separaci
     return candidatos.length ? { x: candidatos[0].x, y: candidatos[0].y } : null;
 }
 
-function cajaEnTierra(caja, terreno) {
-    const puntosX = [caja.izq, caja.der];
-    const puntosY = [caja.arr, caja.aba];
+function franjaEnTierra(franja, terreno) {
+    const puntosX = [franja.izq, franja.der];
+    const puntosY = [franja.arr, franja.aba];
     terreno.zonas.forEach(zona => {
         const derecha = zona.x + zona.ancho;
         const abajo = zona.y + zona.alto;
-        if (zona.x > caja.izq && zona.x < caja.der) puntosX.push(zona.x);
-        if (derecha > caja.izq && derecha < caja.der) puntosX.push(derecha);
-        if (zona.y > caja.arr && zona.y < caja.aba) puntosY.push(zona.y);
-        if (abajo > caja.arr && abajo < caja.aba) puntosY.push(abajo);
+        if (zona.x > franja.izq && zona.x < franja.der) puntosX.push(zona.x);
+        if (derecha > franja.izq && derecha < franja.der) puntosX.push(derecha);
+        if (zona.y > franja.arr && zona.y < franja.aba) puntosY.push(zona.y);
+        if (abajo > franja.arr && abajo < franja.aba) puntosY.push(abajo);
     });
 
     puntosX.sort((a, b) => a - b);
@@ -94,7 +69,7 @@ function mascaraEnTierra(objeto, mascara, terreno) {
     const origenX = objeto.x + mascara.offsetX;
     const origenY = objeto.y + mascara.offsetY;
     return mascara.filas.every((tramos, y) => tramos.every(([inicio, fin]) =>
-        cajaEnTierra({
+        franjaEnTierra({
             izq: origenX + inicio,
             der: origenX + fin,
             arr: origenY + y,
@@ -104,7 +79,6 @@ function mascaraEnTierra(objeto, mascara, terreno) {
 }
 
 function mascarasSeEnciman(a, mascaraA, b, mascaraB) {
-    if (!seTocan(cajaDeMascara(a, mascaraA), cajaDeMascara(b, mascaraB))) return false;
     const origenAX = a.x + mascaraA.offsetX;
     const origenAY = a.y + mascaraA.offsetY;
     const origenBX = b.x + mascaraB.offsetX;
@@ -133,21 +107,19 @@ function mascarasSeEnciman(a, mascaraA, b, mascaraB) {
 // Revisa si el objeto cabe en la tierra y no choca con otro objeto de la lista.
 // Devuelve { ok, motivo }.
 export function revisarColocacion(objeto, lista, terreno, ignorarId = null) {
-    const caja = cajaDe(objeto);
+    if (!objeto.mascara) {
+        return { ok: false, motivo: 'No se pudo validar el PNG de este objeto.' };
+    }
+    const otros = lista.filter(otro => otro.id !== ignorarId);
+    if (otros.some(otro => !otro.mascara)) {
+        return { ok: false, motivo: 'No se pudo validar el PNG de un objeto cercano.' };
+    }
+
     const mascaraTierra = objeto.mascaraTierra || objeto.mascara;
-    const estaEnTierra = mascaraTierra
-        ? mascaraEnTierra(objeto, mascaraTierra, terreno)
-        : cajaEnTierra(caja, terreno);
-    if (!estaEnTierra) {
+    if (!mascaraEnTierra(objeto, mascaraTierra, terreno)) {
         return { ok: false, motivo: 'No se puede colocar en el agua.' };
     }
-    const choca = lista.some(otro => {
-        if (otro.id === ignorarId) return false;
-        if (objeto.mascara && otro.mascara) {
-            return mascarasSeEnciman(objeto, objeto.mascara, otro, otro.mascara);
-        }
-        return seTocan(caja, cajaDe(otro));
-    });
+    const choca = otros.some(otro => mascarasSeEnciman(objeto, objeto.mascara, otro, otro.mascara));
     if (choca) return { ok: false, motivo: 'Ese lugar está ocupado.' };
     return { ok: true, motivo: '' };
 }

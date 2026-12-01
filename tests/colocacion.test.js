@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cajaDe, dimensionesDesdeSprite, encontrarAlineacionParcela, moverObjeto, puntoDentroDeMascara, revisarColocacion, seTocan } from '../colocacion.js';
+import { dimensionesDesdeSprite, encontrarAlineacionParcela, moverObjeto, puntoDentroDeMascara, revisarColocacion } from '../colocacion.js';
 
 const terrenoSeco = {
     ancho: 256,
@@ -8,9 +8,24 @@ const terrenoSeco = {
     zonas: [{ x: 0, y: 0, ancho: 256, alto: 256 }]
 };
 
+function mascaraSolida(ancho, alto, offsetX = -ancho / 2, offsetY = -alto) {
+    return {
+        ancho,
+        alto,
+        offsetX,
+        offsetY,
+        filas: Array.from({ length: alto }, () => [[0, ancho]])
+    };
+}
+
+function objetoSolido(id, x, y, ancho, alto) {
+    const mascara = mascaraSolida(ancho, alto);
+    return { id, x, y, mascara, mascaraTierra: mascara };
+}
+
 test('conserva posiciones fraccionarias sin ajustarlas', () => {
     const lista = [];
-    const objeto = { id: 'fraccional', x: 31.6, y: 42.25, ancho: 8, alto: 8 };
+    const objeto = objetoSolido('fraccional', 31.6, 42.25, 8, 8);
 
     assert.equal(revisarColocacion(objeto, lista, terrenoSeco).ok, true);
     lista.push(objeto);
@@ -20,14 +35,10 @@ test('conserva posiciones fraccionarias sin ajustarlas', () => {
 });
 
 test('permite colocar objetos pegados sin que se encimen', () => {
-    const a = { x: 32, y: 64, ancho: 64, alto: 64 };
-    const b = { x: 96, y: 64, ancho: 64, alto: 64 };
-    const arbolJunto = { x: 80, y: 64, ancho: 32, alto: 40 };
+    const a = objetoSolido('a', 32, 64, 64, 64);
+    const b = objetoSolido('b', 96, 64, 64, 64);
+    const arbolJunto = objetoSolido('arbol', 80, 64, 32, 40);
 
-    assert.equal(seTocan(
-        { izq: 0, der: 64, arr: 0, aba: 64 },
-        { izq: 64, der: 128, arr: 0, aba: 64 }
-    ), false);
     assert.equal(revisarColocacion(b, [a], terrenoSeco).ok, true);
     assert.equal(revisarColocacion({ ...b, x: 95 }, [a], terrenoSeco).ok, false);
     assert.equal(revisarColocacion(arbolJunto, [a], terrenoSeco).ok, true);
@@ -44,33 +55,24 @@ test('autoalinea parcelas a 1 px por cualquiera de sus cuatro lados, no más lej
     assert.equal(encontrarAlineacionParcela(103, 80, [parcela], 20, 20), null);
 });
 
-test('calcula las huellas desplazadas desde el punto de apoyo del sprite', () => {
-    assert.deepEqual(
-        cajaDe({ x: 100, y: 120, ancho: 32, alto: 40, offsetX: -12, offsetY: -24 }),
-        { izq: 72, der: 104, arr: 56, aba: 96 }
-    );
+test('no permite validar objetos sin sus máscaras PNG', () => {
+    const sinMascara = { id: 'sin-mascara', x: 32, y: 32, ancho: 16, alto: 16 };
+
+    assert.equal(revisarColocacion(sinMascara, [], terrenoSeco).motivo, 'No se pudo validar el PNG de este objeto.');
+    assert.equal(revisarColocacion(objetoSolido('candidato', 64, 64, 8, 8), [sinMascara], terrenoSeco).motivo, 'No se pudo validar el PNG de un objeto cercano.');
 });
 
-test('limita la colisión del sprite a sus píxeles visibles', () => {
-    const huella = dimensionesDesdeSprite(307, 432, 61, {
+test('calcula el tamaño visual del recorte alfa del PNG', () => {
+    const dimensiones = dimensionesDesdeSprite(307, 432, 61, {
         izq: 21,
         arr: 119,
         der: 288,
         aba: 373
     });
 
-    assert.ok(huella.ancho < 44);
-    assert.ok(huella.alto < 61);
-    assert.ok(huella.offsetY > -61);
-    assert.deepEqual(cajaDe({ x: 100, y: 100, ...huella }), {
-        izq: 100 + huella.offsetX - huella.ancho / 2,
-        der: 100 + huella.offsetX + huella.ancho / 2,
-        arr: 100 + huella.offsetY - huella.alto,
-        aba: 100 + huella.offsetY
-    });
-    const colmena = { x: 100, y: 100, ...huella };
-    assert.equal(revisarColocacion({ x: 100, y: 42, ancho: 1, alto: 1 }, [colmena], terrenoSeco).ok, true);
-    assert.equal(revisarColocacion({ x: 100, y: 60, ancho: 1, alto: 1 }, [colmena], terrenoSeco).ok, false);
+    assert.ok(dimensiones.ancho < 44);
+    assert.ok(dimensiones.alto < 61);
+    assert.ok(dimensiones.offsetY > -61);
 });
 
 test('la selección sigue los píxeles visibles del PNG y deja pasar por transparencia', () => {
@@ -91,7 +93,7 @@ test('la selección sigue los píxeles visibles del PNG y deja pasar por transpa
     assert.equal(puntoDentroDeMascara(objeto, 10, 9.5), true);
 });
 
-test('rechaza una colocación cuya huella toque agua aunque la base esté en tierra', () => {
+test('rechaza una colocación si un píxel visible queda sobre agua', () => {
     const terreno = {
         ancho: 256,
         alto: 128,
@@ -102,7 +104,7 @@ test('rechaza una colocación cuya huella toque agua aunque la base esté en tie
     };
 
     assert.equal(revisarColocacion(
-        { x: 96, y: 64, ancho: 64, alto: 64 },
+        objetoSolido('objeto', 96, 64, 64, 64),
         [],
         terreno
     ).motivo, 'No se puede colocar en el agua.');
@@ -160,7 +162,7 @@ test('permite que el cuerpo del PNG sobresalga si el área de apoyo queda en tie
 });
 
 test('permite volver a la posición inicial al mover el mismo objeto', () => {
-    const lista = [{ id: 'objeto', x: 32, y: 32, ancho: 32, alto: 32 }];
+    const lista = [objetoSolido('objeto', 32, 32, 32, 32)];
 
     assert.equal(moverObjeto(lista, 'objeto', 100, 100, terrenoSeco).ok, true);
     assert.equal(moverObjeto(lista, 'objeto', 32, 32, terrenoSeco).ok, true);
@@ -168,81 +170,64 @@ test('permite volver a la posición inicial al mover el mismo objeto', () => {
 });
 
 
-test('la parcela solo bloquea su huella visible y no sus márgenes transparentes', () => {
-    const huella = dimensionesDesdeSprite(1024, 1024, 112, {
-        izq: 170,
-        arr: 155,
-        der: 854,
-        aba: 870
-    });
-    const parcela = { id: 'parcela', x: 128, y: 128, ...huella };
-    const caja = cajaDe(parcela);
-    const objetoEnMargenTransparente = {
-        x: 128,
-        y: caja.arr - 3,
-        ancho: 1,
-        alto: 1
+test('la parcela solo bloquea los píxeles visibles y no sus márgenes transparentes', () => {
+    const mascara = {
+        ancho: 4, alto: 4, offsetX: -2, offsetY: -4,
+        filas: [[], [[0, 4]], [[0, 4]], []]
     };
-    const objetoQueSeEncima = {
-        x: 128,
-        y: (caja.arr + caja.aba) / 2,
-        ancho: 1,
-        alto: 1
-    };
+    const parcela = { id: 'parcela', x: 100, y: 100, mascara, mascaraTierra: mascara };
+    const objetoEnMargenTransparente = { ...objetoSolido('margen', 100, 96, 1, 1), mascara: mascaraSolida(1, 1, 0, 0), mascaraTierra: mascaraSolida(1, 1, 0, 0) };
+    const objetoQueSeEncima = { ...objetoEnMargenTransparente, id: 'encima', y: 97 };
 
     assert.equal(revisarColocacion(objetoEnMargenTransparente, [parcela], terrenoSeco).ok, true);
     assert.equal(revisarColocacion(objetoQueSeEncima, [parcela], terrenoSeco).ok, false);
 });
 
 
-test('la huella del tocón usa solo el contorno visible del PNG y permite acercarse por su margen transparente', () => {
-    const huellaTocon = dimensionesDesdeSprite(1024, 1024, 30, {
-        izq: 300, arr: 280, der: 724, aba: 760
-    });
-    const tocon = { id: 'tocon', x: 100, y: 100, ...huellaTocon };
-    const cajaTocon = cajaDe(tocon);
-    const objetoEnMargen = { x: 100, y: cajaTocon.arr - 2, ancho: 2, alto: 2 };
-    const objetoQueInvadeTocon = { x: 100, y: (cajaTocon.arr + cajaTocon.aba) / 2, ancho: 2, alto: 2 };
+test('el tocón solo bloquea píxeles visibles del PNG', () => {
+    const mascara = {
+        ancho: 4, alto: 4, offsetX: -2, offsetY: -4,
+        filas: [[], [[1, 3]], [[1, 3]], []]
+    };
+    const tocon = { id: 'tocon', x: 100, y: 100, mascara, mascaraTierra: mascara };
+    const mascaraPrueba = mascaraSolida(1, 1, 0, 0);
+    const objetoEnMargen = { id: 'margen', x: 100, y: 96, mascara: mascaraPrueba, mascaraTierra: mascaraPrueba };
+    const objetoQueInvadeTocon = { ...objetoEnMargen, id: 'invade', y: 97 };
+
     assert.equal(revisarColocacion(objetoEnMargen, [tocon], terrenoSeco).ok, true);
     assert.equal(revisarColocacion(objetoQueInvadeTocon, [tocon], terrenoSeco).ok, false);
 });
 
 
-test('la huella inferior del molino permite que la parte alta sobresalga de la land', () => {
-    const huellaBaseMolino = dimensionesDesdeSprite(512, 1024, 205, {
-        izq: 180, arr: 696, der: 332, aba: 980
-    });
-    const molino = { id: 'molino', x: 128, y: 80, ...huellaBaseMolino };
-    const caja = cajaDe(molino);
+test('el molino solo exige que sus píxeles visibles de apoyo queden en tierra', () => {
+    const molino = {
+        id: 'molino',
+        x: 9,
+        y: 10,
+        mascara: mascaraSolida(4, 4, -2, -4),
+        mascaraTierra: mascaraSolida(2, 1, -1, -1)
+    };
+    const objetoEnTorre = { id: 'objeto', x: 8, y: 8, mascara: mascaraSolida(1, 1, 0, 0) };
 
-    // La torre puede extenderse por encima del mapa; solo se valida la base.
-    assert.ok(caja.arr >= 0);
-    assert.ok(caja.aba <= 256);
-    assert.equal(revisarColocacion(molino, [], terrenoSeco).ok, true);
-    assert.equal(revisarColocacion(
-        { x: molino.x, y: caja.arr + 2, ancho: 2, alto: 2 },
-        [molino],
-        terrenoSeco
-    ).ok, false);
+    const terreno = { ancho: 10, alto: 10, zonas: [{ x: 0, y: 0, ancho: 10, alto: 10 }] };
+    assert.equal(revisarColocacion(molino, [], terreno).ok, true);
+    assert.equal(revisarColocacion(molino, [objetoEnTorre], terreno).motivo, 'Ese lugar está ocupado.');
 });
 
 
 test('permite bordes en contacto y rechaza cualquier solapamiento, sin separación mínima', () => {
-    const a = { id: 'a', x: 40, y: 80, ancho: 20, alto: 20 };
-    const tocando = { id: 'b', x: 60, y: 80, ancho: 20, alto: 20 };
+    const a = objetoSolido('a', 40, 80, 20, 20);
+    const tocando = objetoSolido('b', 60, 80, 20, 20);
     const solapado = { ...tocando, x: 59.99 };
     assert.equal(revisarColocacion(tocando, [a], terrenoSeco).ok, true);
     assert.equal(revisarColocacion(solapado, [a], terrenoSeco).ok, false);
 });
 
-test('mover conserva la misma huella calculada y no deja una huella fantasma', () => {
-    const huella = dimensionesDesdeSprite(200, 300, 60, {
-        izq: 40, arr: 90, der: 160, aba: 270
-    });
-    const objeto = { id: 'sprite', x: 80, y: 100, ...huella };
+test('mover no deja ocupada la posición anterior', () => {
+    const objeto = objetoSolido('sprite', 80, 100, 20, 30);
     const lista = [objeto];
     assert.equal(moverObjeto(lista, 'sprite', 140, 150, terrenoSeco).ok, true);
-    assert.deepEqual(cajaDe(lista[0]), cajaDe({ x: 140, y: 150, ...huella }));
-    const lugarAnterior = { x: 80, y: 100, ancho: 1, alto: 1 };
+    const mascara = mascaraSolida(1, 1, 0, 0);
+    const lugarAnterior = { id: 'lugar-anterior', x: 80, y: 90, mascara, mascaraTierra: mascara };
     assert.equal(revisarColocacion(lugarAnterior, lista, terrenoSeco).ok, true);
 });
