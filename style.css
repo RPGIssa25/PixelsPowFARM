@@ -760,6 +760,58 @@
      margin-bottom: 10px;
  }
 
+ .backpack-capacity {
+     margin: 0 0 12px;
+     text-align: left;
+ }
+
+ .backpack-capacity label {
+     display: block;
+     margin-bottom: 4px;
+     color: #fff;
+     font-size: 13px;
+     font-weight: bold;
+ }
+
+ #backpack-capacity-progress {
+     display: block;
+     width: 100%;
+     height: 14px;
+     overflow: hidden;
+     border: 1px solid #1e8449;
+     border-radius: 8px;
+     background: #193b2b;
+     accent-color: #2ecc71;
+ }
+
+ #backpack-capacity-progress::-webkit-progress-bar {
+     border-radius: 8px;
+     background: #193b2b;
+ }
+
+ #backpack-capacity-progress::-webkit-progress-value {
+     border-radius: 8px;
+     background: #2ecc71;
+ }
+
+ #backpack-capacity-progress.capacidad-amarilla {
+     border-color: #f1c40f;
+     accent-color: #f1c40f;
+ }
+
+ #backpack-capacity-progress.capacidad-amarilla::-webkit-progress-value {
+     background: #f1c40f;
+ }
+
+ #backpack-capacity-progress.capacidad-roja {
+     border-color: #e74c3c;
+     accent-color: #e74c3c;
+ }
+
+ #backpack-capacity-progress.capacidad-roja::-webkit-progress-value {
+     background: #e74c3c;
+ }
+
  #modal-backpack #backpack-pestanas button {
      flex: 1 1 0;
      margin: 0;
@@ -1015,6 +1067,22 @@
     background: #4e342e;
 }
 
+.hotbar-slot-return {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(231, 76, 60, 0.9);
+    color: #fff;
+    cursor: pointer;
+    line-height: 20px;
+    z-index: 2;
+}
+
 .toptip-cultivo {
     position: fixed;
     z-index: 9999;
@@ -1063,11 +1131,11 @@
 /* Notificaciones del juego (reemplazan las alertas del navegador) */
 #notificaciones {
     position: fixed;
-    right: 16px;
+    left: 16px;
     bottom: 16px;
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
     gap: 8px;
     max-width: min(360px, 90vw);
     z-index: 200;

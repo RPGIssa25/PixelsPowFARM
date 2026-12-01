@@ -10,6 +10,7 @@ import { NFTS } from './data/nfts.js';
 import { ASSETS_PNG } from './data/assets.js';
 import { COMEDEROS, CAPACIDAD_COMEDERO, PUNTOS_POR_CARGA_COMEDERO, RADIO_COMEDERO_CASILLAS, CLASE_POR_TIPO_COMEDERO, SPRITES_COMEDEROS } from './data/comederos.js';
 import { consumirPasoRed } from './red_comederos.js';
+import { CAPACIDAD_INVENTARIO, agregarItemAlStack, normalizarContenidoCofre, tieneEspacioInventario } from './inventario.js';
 import { MISIONES, claveDelPeriodo, msHastaRenovacion } from './data/misiones.js';
 import { revisarColocacion as revisarGeometriaColocacion, snapParcelaToGrid, ordenarParaDibujar, dimensionesDesdeSprite, puntoDentroDeMascara } from './colocacion.js';
 
@@ -455,6 +456,7 @@ const recursosMochila = [
     { nombre: 'Banano', icono: '🍌', id: 'txt-banana', estado: 'banano' },
     { nombre: 'Arándano', icono: '🫐', id: 'txt-blueberry', estado: 'arandano' },
     { nombre: 'Coco', icono: '🥥', id: 'txt-coconut', estado: 'coco' },
+    { nombre: 'Aceituna', icono: '🫒', id: 'txt-aceituna', estado: 'aceituna' },
     { nombre: 'Miel', icono: '🍯', id: 'txt-honey', estado: 'miel' },
     { nombre: 'Comida de Gallina', sprite: ESTACIONES.comidas.comidaGallina.sprite, id: 'txt-comida-gallina', estado: 'comidaGallina' },
     { nombre: 'Comida de Cerdo', sprite: ESTACIONES.comidas.comidaCerdo.sprite, id: 'txt-comida-cerdo', estado: 'comidaCerdo' },
@@ -470,7 +472,6 @@ const recursosMochila = [
     { nombre: 'Aceite de oliva', icono: '🫒', id: 'txt-aceite-oliva', estado: 'aceiteOliva' },
     { nombre: 'Aderezo', icono: '🥫', id: 'txt-aderezo', estado: 'aderezo' },
     { nombre: 'Salsa de tomate', icono: '🍅', id: 'txt-salsa', estado: 'salsa' },
-    { nombre: 'Aceituna', icono: '🫒', id: 'txt-aceituna', estado: 'aceituna' },
     { nombre: 'Mango', icono: '🥭', id: 'txt-mango', estado: 'mango' },
     { nombre: 'Pollo', icono: '🍗', id: 'txt-pollo', estado: 'pollo' },
     { nombre: 'Azúcar', icono: '🍬', id: 'txt-azucar', estado: 'azucar' },
@@ -515,6 +516,7 @@ Object.entries(ANIMALES).forEach(([tipo, animal]) => {
 });
 recursosMochila.push({ nombre: 'Vaso con agua', icono: '💧', id: 'txt-vaso-lleno', estado: 'vasoLleno' });
 const hotbar = [null, null, null, null, null];
+const hotbarDirecto = [null, null, null, null, null];
 let animalesEnMapa = [];
 const comidaPorAnimal = {
     gallina: 'comidaGallina',
@@ -1664,12 +1666,131 @@ function actualizarNPCs() {
     refrescarMarcasNPC();
 }
 
+const IDS_INVENTARIO = new Set([
+    ...recursosMochila.map(recurso => recurso.estado),
+    ...objetosEquipables.flatMap(objeto => objeto.estado ? [objeto.estado] : []),
+    ...NFTS.map(nft => `nft_${nft.id}`),
+    'huevo', 'leche', 'carne'
+]);
+
+function contarItemsInventario() {
+    let total = 0;
+    IDS_INVENTARIO.forEach(id => {
+        const cantidad = estado[id];
+        if (Number.isFinite(cantidad)) total += Math.max(0, Math.floor(cantidad));
+    });
+    total += Object.values(estado.animalesEnMochila).reduce((suma, cantidad) =>
+        suma + Math.max(0, Math.floor(Number(cantidad) || 0)), 0);
+    return total;
+}
+
+function hayEspacioInventario(cantidad = 1) {
+    return tieneEspacioInventario(contarItemsInventario(), cantidad);
+}
+
+function puedeAgregarAlInventario(idItem, cantidad = 1, mensaje = 'Inventario Lleno') {
+    const tipoAnimal = idItem.startsWith('animal-') ? idItem.slice('animal-'.length) : null;
+    if ((!IDS_INVENTARIO.has(idItem) && !ANIMALES[tipoAnimal]) || !hayEspacioInventario(cantidad)) {
+        notificar(mensaje);
+        return false;
+    }
+    return true;
+}
+
+function cantidadEnInventario(idItem) {
+    const tipoAnimal = idItem.startsWith('animal-') ? idItem.slice('animal-'.length) : null;
+    if (ANIMALES[tipoAnimal]) return estado.animalesEnMochila[tipoAnimal] || 0;
+    return Number(estado[idItem]) || 0;
+}
+
+function quitarDelInventario(idItem, cantidad = 1) {
+    if (cantidadEnInventario(idItem) < cantidad) return false;
+    const tipoAnimal = idItem.startsWith('animal-') ? idItem.slice('animal-'.length) : null;
+    if (ANIMALES[tipoAnimal]) estado.animalesEnMochila[tipoAnimal] -= cantidad;
+    else estado[idItem] -= cantidad;
+    return true;
+}
+
+function agregarAlInventario(idItem, cantidad = 1, mensaje = 'Inventario Lleno') {
+    if (!puedeAgregarAlInventario(idItem, cantidad, mensaje)) return false;
+    if (idItem.startsWith('animal-')) {
+        const tipo = idItem.slice('animal-'.length);
+        estado.animalesEnMochila[tipo] = (estado.animalesEnMochila[tipo] || 0) + cantidad;
+    } else {
+        estado[idItem] = (estado[idItem] || 0) + cantidad;
+    }
+    return true;
+}
+
+function cantidadDirectaHotbar(idItem) {
+    return hotbarDirecto.filter(id => id === idItem).length;
+}
+
+function idHotbarParaItem(idItem) {
+    return objetosEquipables.find(objeto => objeto.estado === idItem)?.id ?? idItem;
+}
+
+function cantidadDisponible(idItem) {
+    return cantidadEnInventario(idItem) + cantidadDirectaHotbar(idItem);
+}
+
+function consumirUnidad(idItem) {
+    const indiceSeleccionado = espacioHotbarSeleccionado;
+    const indiceDirecto = hotbarDirecto[indiceSeleccionado] === idItem
+        ? indiceSeleccionado
+        : hotbarDirecto.findIndex(id => id === idItem);
+    if (indiceDirecto !== -1) {
+        hotbarDirecto[indiceDirecto] = null;
+        hotbar[indiceDirecto] = null;
+        if (espacioHotbarSeleccionado === indiceDirecto) {
+            espacioHotbarSeleccionado = null;
+            herramientaSeleccionada = null;
+        }
+    } else if (cantidadEnInventario(idItem) > 0) {
+        quitarDelInventario(idItem);
+    } else {
+        return false;
+    }
+    retirarSiAgotado(idItem);
+    return true;
+}
+
+function consumirObjetoEquipado(idObjeto, idItem) {
+    const indice = hotbar.indexOf(idObjeto);
+    if (indice !== -1 && hotbarDirecto[indice] === idItem) {
+        hotbarDirecto[indice] = null;
+        hotbar[indice] = null;
+        if (espacioHotbarSeleccionado === indice) {
+            espacioHotbarSeleccionado = null;
+            herramientaSeleccionada = null;
+        }
+    } else if (cantidadEnInventario(idItem) > 0) {
+        quitarDelInventario(idItem);
+    } else {
+        return false;
+    }
+    retirarSiAgotado(idObjeto);
+    return true;
+}
+
+function actualizarBarraCapacidadInventario() {
+    const barra = document.getElementById('backpack-capacity-progress');
+    const texto = document.getElementById('backpack-capacity-label');
+    if (!barra || !texto) return;
+    const cantidad = contarItemsInventario();
+    const porcentaje = Math.min(100, Math.round(cantidad / CAPACIDAD_INVENTARIO * 100));
+    barra.value = Math.min(CAPACIDAD_INVENTARIO, cantidad);
+    barra.classList.toggle('capacidad-amarilla', porcentaje >= 60 && porcentaje < 85);
+    barra.classList.toggle('capacidad-roja', porcentaje >= 85);
+    texto.textContent = `${porcentaje}% · ${cantidad}/${CAPACIDAD_INVENTARIO} ítems`;
+}
+
 function guardarProgresoLocal() {
     if (!almacenamientoLocalDisponible || reiniciandoPartida) return;
 
     try {
         localStorage.setItem(claveProgresoLocal, JSON.stringify({
-            version: 2,
+            version: 3,
             estado,
             habilidadesJugador,
             parcelas,
@@ -1677,6 +1798,7 @@ function guardarProgresoLocal() {
             industrias,
             libres,
             hotbar,
+            hotbarDirecto,
             animalesEnMapa,
             tiemposPlantado,
             tiemposTocon,
@@ -1726,7 +1848,7 @@ function cargarProgresoLocal() {
         }
         return false;
     }
-    if (!progreso || ![1, 2].includes(progreso.version)) return false;
+    if (!progreso || ![1, 2, 3].includes(progreso.version)) return false;
 
     if (progreso.estado && typeof progreso.estado === 'object') {
         Object.entries(progreso.estado).forEach(([clave, valor]) => {
@@ -1758,9 +1880,23 @@ function cargarProgresoLocal() {
         mapaLegado = progreso.mapa.map(fila => [...fila]);
     }
 
+    const idsHotbarValidos = new Set([
+        ...objetosEquipables.map(objeto => objeto.id),
+        ...objetosEquipables.flatMap(objeto => objeto.estado ? [objeto.estado] : []),
+        ...recursosMochila.map(recurso => recurso.estado),
+        ...NFTS.map(nft => `nft_${nft.id}`),
+        'huevo', 'leche', 'carne'
+    ]);
     if (Array.isArray(progreso.hotbar) && progreso.hotbar.length === hotbar.length &&
-        progreso.hotbar.every(id => id === null || objetosEquipables.some(objeto => objeto.id === id))) {
+        progreso.hotbar.every(id => id === null || idsHotbarValidos.has(id))) {
         hotbar.splice(0, hotbar.length, ...progreso.hotbar);
+    }
+    if (Array.isArray(progreso.hotbarDirecto) && progreso.hotbarDirecto.length === hotbarDirecto.length) {
+        progreso.hotbarDirecto.forEach((id, indice) => {
+            if (id === null || (idsHotbarValidos.has(id) && hotbar[indice] === idHotbarParaItem(id))) {
+                hotbarDirecto[indice] = id;
+            }
+        });
     }
 
     if (Array.isArray(progreso.animalesEnMapa)) {
@@ -1844,10 +1980,7 @@ function cargarProgresoLocal() {
         const idsCofres = new Set(libres.filter(objeto => objeto.tipo === 106).map(objeto => objeto.id));
         Object.entries(progreso.contenidoCofres).forEach(([id, contenido]) => {
             if (!idsCofres.has(id) || !Array.isArray(contenido)) return;
-            contenidoCofres[id] = Array.from({ length: 4 }, (_, indice) => {
-                const item = contenido[indice];
-                return typeof item === 'string' && Number.isFinite(estado[item]) ? item : null;
-            });
+            contenidoCofres[id] = normalizarContenidoCofre(contenido, item => idsHotbarValidos.has(item));
         });
     }
     libres.filter(objeto => objeto.tipo === 106).forEach(cofre => {
@@ -1898,7 +2031,7 @@ function sincronizarIndustriasDesbloqueadas() {
     Object.entries(INDUSTRIAS_POR_EXPANSION).forEach(([expansion, industria]) => {
         if (expansionActual < Number(expansion)) return;
         const yaColocada = industrias.some(objeto => objeto.tipo === industria.tipo);
-        if (!yaColocada && estado[industria.conteo] < 1) estado[industria.conteo] = 1;
+        if (!yaColocada && estado[industria.conteo] < 1) agregarAlInventario(industria.conteo);
     });
 }
 sincronizarIndustriasDesbloqueadas();
@@ -2057,6 +2190,8 @@ function expandirGranja() {
         renderizarExpansion();
         return;
     }
+    const industriaDesbloqueada = INDUSTRIAS_POR_EXPANSION[expansionActual + 1];
+    if (industriaDesbloqueada && !puedeAgregarAlInventario(industriaDesbloqueada.conteo)) return;
     if (!desbloquearZonaExpansion(zona, exp.recompensas)) {
         notificar("No hay espacio suficiente para las recompensas de esta expansión.");
         return;
@@ -2066,9 +2201,8 @@ function expandirGranja() {
     estado.madera -= exp.madera;
     estado.dinero -= exp.monedas;
     expansionActual++; registrarMision('expandir');
-    const industriaDesbloqueada = INDUSTRIAS_POR_EXPANSION[expansionActual];
     if (industriaDesbloqueada) {
-        estado[industriaDesbloqueada.conteo] += 1;
+        agregarAlInventario(industriaDesbloqueada.conteo);
         notificar(`¡Desbloqueaste la ${industriaDesbloqueada.nombre}! Ya puedes colocarla desde tu mochila.`);
     }
     sincronizarMarcadorExpansion();
@@ -2493,9 +2627,15 @@ function fabricar() {
 function recogerProducto(llave) {
     const listo = productosListosEstaciones[llave];
     if (!listo) return;
-    Object.entries(listo.salida).forEach(([id, cantidad]) => {
-        estado[id] = (estado[id] || 0) + cantidad;
-    });
+    const salida = Object.entries(listo.salida);
+    const total = salida.reduce((suma, [, cantidad]) => suma + cantidad, 0);
+    if (!hayEspacioInventario(total)) {
+        notificar('Inventario Lleno');
+        return;
+    }
+    for (const [id, cantidad] of salida) {
+        if (!agregarAlInventario(id, cantidad)) return;
+    }
     delete productosListosEstaciones[llave];
     registrarMision(listo.tipo === 'parrilla' ? 'cocinar' : 'fabricar');
     if (listo.receta) registrarRecetaCocinada(listo.receta);
@@ -2978,11 +3118,11 @@ function darDeComer() {
         return;
     }
     const receta = RECETAS_COCINA.find(item => item.id === personajePedido.tipo);
-    if (!receta || estado[receta.id] < 1) {
+    if (!receta || cantidadDisponible(receta.id) < 1) {
         notificar(`No tienes ${personajePedido.producto} para darle.`);
         return;
     }
-    estado[receta.id] -= 1;
+    if (!consumirUnidad(receta.id)) return;
     estado.hambre = Math.min(100, estado.hambre + valorHambre(receta));
     personajePedido = null;
     if (estado.hambre >= 100) estado.pideComida = false;
@@ -2993,11 +3133,11 @@ function darDeComer() {
 }
 
 function darDeBeber() {
-    if (estado.vasoLleno < 1) {
+    if (cantidadDisponible('vasoLleno') < 1) {
         notificar('No tienes un vaso con agua. Llénalo en el pozo primero.');
         return;
     }
-    estado.vasoLleno -= 1;
+    if (!consumirUnidad('vasoLleno')) return;
     estado.sed = Math.min(100, estado.sed + 40 * (1 + sumaEfectoNFT('sed')));
     if (estado.sed >= 100) estado.personajePideAgua = false;
     notificar('¡El personaje bebió agua!');
@@ -3007,11 +3147,11 @@ function darDeBeber() {
 
 // ---- Pozo y vaso ----
 function llenarVaso() {
-    if (estado.vasoLleno >= 1) {
+    if (cantidadDisponible('vasoLleno') >= 1) {
         notificar('El vaso ya está lleno.');
         return;
     }
-    estado.vasoLleno = 1;
+    if (!agregarAlInventario('vasoLleno')) return;
     notificar('¡Llenaste el vaso de agua!');
     actualizarUI();
 }
@@ -3184,9 +3324,10 @@ function comprarEstacion(id) {
         notificar(`Necesitas completar la expansión ${expansionIndustria} para comprar ${objeto.nombre}.`);
         return;
     }
+    if (!puedeAgregarAlInventario(objeto.estado)) return;
     if (estado.dinero < PRECIO_ESTACION_PRUEBA) { notificar(`Necesitas ${PRECIO_ESTACION_PRUEBA} monedas para comprar ${objeto.nombre}.`); return; }
     estado.dinero -= PRECIO_ESTACION_PRUEBA;
-    estado[objeto.estado] += 1;
+    agregarAlInventario(objeto.estado);
     notificar(`¡Compraste ${objeto.nombre}! Ya la puedes colocar.`);
     actualizarUI();
     abrirTienda();
@@ -3196,6 +3337,7 @@ function comprarNFT(id) {
     const nft = NFTS.find(item => item.id === id);
     if (!nft) return;
     if (estado[`nft_${id}`] > 0) { notificar('Ya tienes este NFT.'); return; }
+    if (!puedeAgregarAlInventario(`nft_${id}`)) return;
     if (estado.dinero < PRECIO_NFT_PRUEBA) { notificar(`Necesitas ${PRECIO_NFT_PRUEBA} monedas para ${nft.nombre}.`); return; }
     estado.dinero -= PRECIO_NFT_PRUEBA;
     activarNFT(id);
@@ -3222,8 +3364,9 @@ function comprarAnimal(tipo) {
         return;
     }
 
+    if (!puedeAgregarAlInventario(`animal-${tipo}`)) return;
     estado.dinero -= animal.precio;
-    estado.animalesEnMochila[tipo] = (estado.animalesEnMochila[tipo] || 0) + 1;
+    agregarAlInventario(`animal-${tipo}`);
     actualizarUI();
 }
 
@@ -3240,8 +3383,9 @@ function comprarSemilla(tipo, cantidad = 1) {
         return;
     }
 
+    if (!puedeAgregarAlInventario(estadoSemillas, unidades)) return;
     estado.dinero -= total;
-    estado[estadoSemillas] += unidades;
+    agregarAlInventario(estadoSemillas, unidades);
     notificar(`¡Compraste ${unidades} semillas de ${cultivo.nombre} por ${total} monedas!`);
     actualizarUI();
 }
@@ -3347,6 +3491,20 @@ function obtenerCantidadObjeto(objeto) {
     return estado[objeto.estado];
 }
 
+function obtenerObjetoHotbar(idObjeto) {
+    const equipable = objetosEquipables.find(item => item.id === idObjeto);
+    if (equipable) return equipable;
+    const recurso = recursosInventarioCofre().find(item => item.estado === idObjeto);
+    return recurso ? {
+        id: idObjeto,
+        nombre: recurso.nombre,
+        icono: recurso.icono,
+        sprite: recurso.sprite,
+        tipo: 'inventario',
+        estado: idObjeto
+    } : null;
+}
+
 // Tamaño del PNG en el hotbar para cada industria: el dibujo visible mide ~58 px y queda dentro del cuadro.
 const TAMANO_HOTBAR_INDUSTRIA = {
     horno: 80,
@@ -3390,7 +3548,7 @@ function centrarSpriteHotbar(imagen, src) {
 
 function renderizarHotbar() {
     document.querySelectorAll('.hotbar-slot').forEach((slot, indice) => {
-        const objeto = objetosEquipables.find(item => item.id === hotbar[indice]);
+        const objeto = obtenerObjetoHotbar(hotbar[indice]);
         slot.replaceChildren();
         delete slot.dataset.comida;
         slot.draggable = false;
@@ -3433,8 +3591,21 @@ function renderizarHotbar() {
         if (objeto.tipo === 'inventario' || objeto.tipo === 'animal') {
             const cantidad = document.createElement('span');
             cantidad.className = 'hotbar-slot-count';
-            cantidad.textContent = `x${obtenerCantidadObjeto(objeto)}`;
+            cantidad.textContent = `x${hotbarDirecto[indice] !== null ? 1 : obtenerCantidadObjeto(objeto)}`;
             slot.appendChild(cantidad);
+        }
+        if (hotbarDirecto[indice] !== null) {
+            const devolver = document.createElement('button');
+            devolver.type = 'button';
+            devolver.className = 'hotbar-slot-return';
+            devolver.title = 'Devolver a la mochila';
+            devolver.setAttribute('aria-label', `Devolver ${objeto.nombre} a la mochila`);
+            devolver.textContent = '↩';
+            devolver.addEventListener('click', event => {
+                event.stopPropagation();
+                devolverAMochila(objeto.id);
+            });
+            slot.appendChild(devolver);
         }
     });
 }
@@ -3453,7 +3624,7 @@ function renderizarMochila() {
     lista.replaceChildren();
 
     objetosEquipables.forEach(objeto => {
-        const cantidad = obtenerCantidadObjeto(objeto);
+        const cantidad = obtenerCantidadObjeto(objeto) + cantidadDirectaHotbar(objeto.estado ?? objeto.id);
         if (cantidad <= 0) return;
 
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
@@ -3557,7 +3728,7 @@ function equiparEnHotbar(idObjeto) {
 
     const espacioLibre = hotbar.indexOf(null);
     if (espacioLibre === -1) {
-        notificar('La Hotbar está llena. Libera un espacio antes de equipar otro objeto.');
+        notificar('Hotbar Lleno');
         return;
     }
 
@@ -3566,6 +3737,11 @@ function equiparEnHotbar(idObjeto) {
 }
 
 function devolverAMochila(idObjeto) {
+    const indice = hotbar.indexOf(idObjeto);
+    const itemDirecto = indice === -1 ? null : hotbarDirecto[indice];
+    if (itemDirecto) {
+        if (!agregarAlInventario(itemDirecto, 1, 'Inventario Lleno-usa tus cofres')) return;
+    }
     retirarDeHotbar(idObjeto);
     actualizarUI();
 }
@@ -3575,6 +3751,7 @@ function retirarDeHotbar(idObjeto) {
     if (indice === -1) return;
 
     hotbar[indice] = null;
+    hotbarDirecto[indice] = null;
     if (espacioHotbarSeleccionado === indice) {
         espacioHotbarSeleccionado = null;
         herramientaSeleccionada = null;
@@ -3585,7 +3762,8 @@ function retirarDeHotbar(idObjeto) {
 
 function retirarSiAgotado(idObjeto) {
     const objeto = objetosEquipables.find(item => item.id === idObjeto);
-    if (objeto && obtenerCantidadObjeto(objeto) <= 0) retirarDeHotbar(idObjeto);
+    if (objeto && obtenerCantidadObjeto(objeto) <= 0 &&
+        cantidadDirectaHotbar(objeto.estado ?? objeto.id) === 0) retirarDeHotbar(idObjeto);
 }
 
 function abrirCofre(id) {
@@ -3603,7 +3781,19 @@ function cerrarCofre() {
 }
 
 function recursosInventarioCofre() {
-    const recursos = [...recursosMochila];
+    const recursos = [
+        ...recursosMochila,
+        ...NFTS.map(nft => ({ nombre: nft.nombre, icono: nft.icono, estado: `nft_${nft.id}` })),
+        ...Object.entries(ANIMALES).map(([tipo, animal]) => ({
+            nombre: animal.nombre,
+            icono: animal.icono,
+            sprite: SPRITES_ANIMALES[tipo]?.src,
+            estado: `animal-${tipo}`
+        })),
+        { nombre: 'Huevos', icono: '🥚', id: 'txt-huevo', estado: 'huevo' },
+        { nombre: 'Leche', icono: '🥛', id: 'txt-leche', estado: 'leche' },
+        { nombre: 'Carne', icono: '🥩', id: 'txt-carne', estado: 'carne' }
+    ];
     const estadosIncluidos = new Set(recursos.map(recurso => recurso.estado));
     objetosEquipables.forEach(objeto => {
         if (typeof objeto.estado !== 'string' || estadosIncluidos.has(objeto.estado)) return;
@@ -3626,9 +3816,7 @@ function renderizarCofre() {
     casillas.replaceChildren();
 
     const recursos = recursosInventarioCofre();
-    const recursosDisponibles = recursos.filter(recurso =>
-        Number.isFinite(estado[recurso.estado]) && estado[recurso.estado] > 0
-    );
+    const recursosDisponibles = recursos.filter(recurso => cantidadEnInventario(recurso.estado) > 0);
     if (recursosDisponibles.length === 0) {
         const vacio = document.createElement('p');
         vacio.className = 'cofre-vacio';
@@ -3641,32 +3829,39 @@ function renderizarCofre() {
         fila.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
         const detalle = document.createElement('span');
         detalle.className = 'cofre-item-nombre';
-        detalle.textContent = `${recurso.nombre} ×${estado[recurso.estado]}`;
+        detalle.textContent = `${recurso.nombre} ×${cantidadEnInventario(recurso.estado)}`;
         const guardar = document.createElement('button');
         guardar.type = 'button';
         guardar.textContent = 'Guardar';
-        guardar.disabled = contenido.every(item => item !== null);
+        guardar.disabled = !contenido.some(item =>
+            item?.item === recurso.estado && item.cantidad < 99
+        ) && !contenido.some(item => item === null);
         guardar.addEventListener('click', () => guardarItemEnCofre(cofreAbiertoId, recurso.estado));
         fila.append(detalle, guardar);
         inventario.appendChild(fila);
     });
 
-    contenido.forEach((idItem, indice) => {
+    contenido.forEach((stack, indice) => {
         const casilla = document.createElement('div');
         casilla.className = 'cofre-casilla';
-        if (idItem === null) {
+        if (stack === null) {
             casilla.textContent = `Casilla ${indice + 1} · Vacía`;
         } else {
+            const idItem = stack.item;
             const recurso = recursos.find(item => item.estado === idItem);
             if (recurso) casilla.appendChild(crearIconoMochila(recurso.sprite, recurso.icono, recurso.nombre));
             const nombre = document.createElement('span');
             nombre.className = 'cofre-item-nombre';
-            nombre.textContent = recurso?.nombre ?? idItem;
+            nombre.textContent = `${recurso?.nombre ?? idItem} ×${stack.cantidad}/99`;
             const retirar = document.createElement('button');
             retirar.type = 'button';
             retirar.textContent = 'Retirar';
             retirar.addEventListener('click', () => retirarItemDeCofre(cofreAbiertoId, indice));
-            casilla.append(nombre, retirar);
+            const equipar = document.createElement('button');
+            equipar.type = 'button';
+            equipar.textContent = 'Equipar Hotbar';
+            equipar.addEventListener('click', () => equiparItemDeCofre(cofreAbiertoId, indice));
+            casilla.append(nombre, retirar, equipar);
         }
         casillas.appendChild(casilla);
     });
@@ -3676,24 +3871,44 @@ function guardarItemEnCofre(idCofre, idItem) {
     const cofre = libres.find(objeto => objeto.id === idCofre && objeto.tipo === 106);
     const recurso = recursosInventarioCofre().find(item => item.estado === idItem);
     const contenido = contenidoCofres[idCofre];
-    const indiceLibre = contenido?.indexOf(null) ?? -1;
-    if (!cofre || !recurso || !Number.isFinite(estado[idItem]) || estado[idItem] < 1) return;
-    if (indiceLibre === -1) {
+    if (!cofre || !recurso || cantidadEnInventario(idItem) < 1) return;
+    if (!agregarItemAlStack(contenido, idItem)) {
         notificar('El cofre está lleno.');
         return;
     }
-    contenido[indiceLibre] = idItem;
-    estado[idItem] -= 1;
-    retirarSiAgotado(idItem);
+    quitarDelInventario(idItem);
+    retirarSiAgotado(idHotbarParaItem(idItem));
     actualizarUI();
 }
 
 function retirarItemDeCofre(idCofre, indice) {
     const contenido = contenidoCofres[idCofre];
-    const idItem = contenido?.[indice];
-    if (!contenido || typeof idItem !== 'string' || !Number.isFinite(estado[idItem])) return;
-    estado[idItem] += 1;
-    contenido[indice] = null;
+    const stack = contenido?.[indice];
+    if (!contenido || !stack) return;
+    if (!agregarAlInventario(stack.item, 1, 'Inventario Lleno-usa tus cofres')) return;
+    stack.cantidad -= 1;
+    if (stack.cantidad === 0) contenido[indice] = null;
+    actualizarUI();
+}
+
+function equiparItemDeCofre(idCofre, indice) {
+    const contenido = contenidoCofres[idCofre];
+    const stack = contenido?.[indice];
+    if (!stack || !recursosInventarioCofre().some(recurso => recurso.estado === stack.item)) return;
+    const espacioLibre = hotbar.indexOf(null);
+    if (espacioLibre === -1) {
+        notificar('Hotbar Lleno');
+        return;
+    }
+    const idHotbar = idHotbarParaItem(stack.item);
+    if (hotbar.includes(idHotbar)) {
+        notificar('Ese ítem ya está en la Hotbar.');
+        return;
+    }
+    hotbar[espacioLibre] = idHotbar;
+    hotbarDirecto[espacioLibre] = stack.item;
+    stack.cantidad -= 1;
+    if (stack.cantidad === 0) contenido[indice] = null;
     actualizarUI();
 }
 
@@ -3702,8 +3917,9 @@ function abrirMercadoP2P() {
 }
 
 function seleccionarHerramienta(indiceEspacio) {
-    const objeto = objetosEquipables.find(item => item.id === hotbar[indiceEspacio]);
-    if (!Number.isInteger(indiceEspacio) || !objeto || obtenerCantidadObjeto(objeto) <= 0) return;
+    const objeto = obtenerObjetoHotbar(hotbar[indiceEspacio]);
+    const cantidad = hotbarDirecto[indiceEspacio] !== null ? 1 : (objeto ? obtenerCantidadObjeto(objeto) : 0);
+    if (!Number.isInteger(indiceEspacio) || !objeto || cantidad <= 0) return;
 
     if (espacioHotbarSeleccionado === indiceEspacio) {
         espacioHotbarSeleccionado = null;
@@ -4285,13 +4501,13 @@ function colocarIndustria(herramienta, px, py) {
         notificar(`${herramienta} se desbloquea al completar la expansión ${expansionRequerida}.`);
         return;
     }
-    if (estado[conteo] < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
+    if (cantidadDisponible(conteo) < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
     const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
+    if (!consumirObjetoEquipado(herramienta, conteo)) return;
     (TIPOS_INDUSTRIA.includes(tipo) ? industrias : libres).push(candidato);
     if (tipo === 106) contenidoCofres[candidato.id] = Array(4).fill(null);
-    estado[conteo] -= 1;
     retirarDeHotbar(herramienta);
     actualizarUI();
 }
@@ -4468,7 +4684,7 @@ function actualizarToptipCultivo(e) {
 }
 
 function colocarParcelaEn(px, py) {
-    if (estado.parcelas <= 0) { notificar("No tienes parcelas para colocar."); return; }
+    if (cantidadDisponible('parcelas') <= 0) { notificar("No tienes parcelas para colocar."); return; }
     const id = `p${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const punto = { x: px, y: py + 32 };
     const lista = [...parcelas, ...obstaculosParaParcela()];
@@ -4479,9 +4695,8 @@ function colocarParcelaEn(px, py) {
     }
     const revision = revisarColocacion(candidato, lista, terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
+    if (!consumirObjetoEquipado('parcela', 'parcelas')) return;
     parcelas.push(candidato);
-    estado.parcelas -= 1;
-    retirarSiAgotado('parcela');
     soltarSeleccionHotbar();
     actualizarUI();
 }
@@ -4530,9 +4745,12 @@ function manejarParcela(parcela, e) {
     if (herramientaSeleccionada === "tijera") {
         const tipoCultivo = cultivoListoPorId[cultivoId];
         if (tipoCultivo) {
+            const cantidad = (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) +
+                bonoTemporada(tipoCultivo) + sumaEfectoNFT('cosecha');
+            if (!puedeAgregarAlInventario(tipoCultivo, cantidad)) return true;
             if (!gastarEnergia(1)) return true;
+            if (!agregarAlInventario(tipoCultivo, cantidad)) return true;
             delete cultivoEnParcela[id];
-            estado[tipoCultivo] += (calcularExtra(habilidadesJugador.agricultura.nivel) ? 2 : 1) + bonoTemporada(tipoCultivo) + sumaEfectoNFT('cosecha');
             delete tiemposPlantado[id];
             delete cultivosRegados[id];
             ganarXPHabilidad('agricultura', 'cosechar'); registrarMision('cosechar');
@@ -4542,13 +4760,14 @@ function manejarParcela(parcela, e) {
         return true;
     }
 
-    const llaveSemilla = herramientaSeleccionada ? `semillas${herramientaSeleccionada[0].toUpperCase()}${herramientaSeleccionada.slice(1)}` : null;
-    if (cultivosMapa[herramientaSeleccionada] && !cultivoId && estado[llaveSemilla] > 0) {
+    const tipoSemilla = herramientaSeleccionada;
+    const llaveSemilla = tipoSemilla ? `semillas${tipoSemilla[0].toUpperCase()}${tipoSemilla.slice(1)}` : null;
+    if (cultivosMapa[tipoSemilla] && !cultivoId && cantidadDisponible(llaveSemilla) > 0) {
         if (!gastarEnergia(1)) return true;
-        cultivoEnParcela[id] = cultivosMapa[herramientaSeleccionada].creciendo;
+        if (!consumirUnidad(llaveSemilla)) return true;
+        cultivoEnParcela[id] = cultivosMapa[tipoSemilla].creciendo;
         tiemposPlantado[id] = Date.now();
-        estado[llaveSemilla] -= 1;
-        retirarSiAgotado(herramientaSeleccionada);
+        retirarSiAgotado(tipoSemilla);
         ganarXPHabilidad('agricultura', 'plantar');
         ganarXP(1);
         actualizarUI();
@@ -4876,13 +5095,12 @@ function alimentarAnimal(animal, idComida) {
         notificar('Esta comida no es para este animal.');
         return false;
     }
-    if (!(estado[idComida] > 0)) {
+    if (!(cantidadDisponible(idComida) > 0)) {
         notificar(`No tienes ${ESTACIONES.comidas[idComida].nombre}.`);
         return false;
     }
+    if (!consumirUnidad(idComida)) return false;
     animal.comida = Math.min(100, animal.comida + COMIDA_POR_ALIMENTACION);
-    estado[idComida] -= 1;
-    retirarSiAgotado(idComida);
     ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
     actualizarUI();
     return true;
@@ -4911,13 +5129,12 @@ function alimentarComedero(objeto, idComida) {
         notificar('El comedero ya está lleno.');
         return false;
     }
-    if (!(estado[idComida] > 0)) {
+    if (!(cantidadDisponible(idComida) > 0)) {
         notificar(`No tienes ${ESTACIONES.comidas[idComida].nombre}.`);
         return false;
     }
+    if (!consumirUnidad(idComida)) return false;
     objeto.comida = Math.min(CAPACIDAD_COMEDERO, (objeto.comida ?? 0) + PUNTOS_POR_CARGA_COMEDERO);
-    estado[idComida] -= 1;
-    retirarSiAgotado(idComida);
     actualizarTipoComedero(objeto);
     ganarXPHabilidad('ganaderia', 'alimentar'); registrarMision('alimentar');
     actualizarUI();
@@ -5039,10 +5256,12 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
-                if (!gastarEnergia(3)) return;
-                escribirTipo(3); tiemposTocon[llave] = Date.now();
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
-                estado.madera += Math.round((maderaExtra ? 20 : 10) * (1 + sumaEfectoNFT('madera')));
+                const cantidadMadera = Math.round((maderaExtra ? 20 : 10) * (1 + sumaEfectoNFT('madera')));
+                if (!puedeAgregarAlInventario('madera', cantidadMadera)) return;
+                if (!gastarEnergia(3)) return;
+                if (!agregarAlInventario('madera', cantidadMadera)) return;
+                escribirTipo(3); tiemposTocon[llave] = Date.now();
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
@@ -5054,38 +5273,46 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "pico") {
             if (tipoActual === 60) {
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                if (!puedeAgregarAlInventario('metal', cantidad)) return;
                 if (!gastarEnergia(3)) return;
+                if (!agregarAlInventario('metal', cantidad)) return;
                 escribirTipo(61); 
                 tiemposMina[llave] = Date.now(); 
-                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.metal += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                if (!puedeAgregarAlInventario('hierro', cantidad)) return;
                 if (!gastarEnergia(4)) return;
+                if (!agregarAlInventario('hierro', cantidad)) return;
                 escribirTipo(62); 
                 tiemposMina[llave] = Date.now(); 
-                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.hierro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                if (!puedeAgregarAlInventario('cobre', cantidad)) return;
                 if (!gastarEnergia(4)) return;
+                if (!agregarAlInventario('cobre', cantidad)) return;
                 escribirTipo(63); 
                 tiemposMina[llave] = Date.now(); 
-                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.cobre += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
+                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
+                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                if (!puedeAgregarAlInventario('oro', cantidad)) return;
                 if (!gastarEnergia(5)) return;
+                if (!agregarAlInventario('oro', cantidad)) return;
                 escribirTipo(65); 
                 tiemposMina[llave] = Date.now(); 
-                const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                estado.oro += Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
                 ganarXPHabilidad('mineria', 'minar'); registrarMision('minar');
                 ganarXP(2); actualizarUI();
@@ -5116,10 +5343,12 @@ function manejarAccion(e) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
+                    const producto = definicion.productoAlternativo && estado.nftPollo > 0 && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
+                    const cantidad = calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
+                    if (!puedeAgregarAlInventario(producto, cantidad)) return;
                     // Recoger el producto cuesta energía: gallina 1, cerdo 2, vaca 4.
                     if (!gastarEnergia(ENERGIA_RECOGER_ANIMAL[animalEnCasilla.tipo] ?? 1)) return;
-                    const producto = definicion.productoAlternativo && estado.nftPollo > 0 && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
-                    estado[producto] += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
+                    if (!agregarAlInventario(producto, cantidad)) return;
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
                     ganarXPHabilidad('ganaderia', 'recolectar'); registrarMision('recolectar');
@@ -5131,9 +5360,10 @@ function manejarAccion(e) {
             }
 
             if (tipoActual === 80) {
+                const cantidad = calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
+                if (!agregarAlInventario('miel', cantidad)) return;
                 escribirTipo(81);
                 panalesVacios[llave] = Date.now();
-                estado.miel += calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                 ganarXPHabilidad('ganaderia', 'recolectar');
                 actualizarUI();
                 return;
@@ -5143,46 +5373,34 @@ function manejarAccion(e) {
                 return;
             }
 
+            const recolectarFruta = (producto, arbolVacio, cantidad) => {
+                if (!agregarAlInventario(producto, cantidad)) return false;
+                escribirTipo(arbolVacio);
+                arbolesFrutalesVacios[llave] = Date.now();
+                return true;
+            };
+            const extraFruta = calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
+            let frutaRecolectada = false;
             if (tipoActual === 70) {
-                escribirTipo(71); 
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.manzana += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('manzana');
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('manzana', 71, extraFruta + bonoTemporada('manzana'));
             } else if (tipoActual === 72) {
-                escribirTipo(73); 
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.banano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('banano', 73, extraFruta);
             } else if (tipoActual === 74) {
-                escribirTipo(75); 
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.arandano += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('arandano', 75, extraFruta);
             } else if (tipoActual === 79) {
-                escribirTipo(82);
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.aceituna += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('aceituna', 82, extraFruta);
             } else if (tipoActual === 87) {
-                escribirTipo(89);
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.mango += (calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1) + bonoTemporada('mango');
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('mango', 89, extraFruta + bonoTemporada('mango'));
             } else if (tipoActual === 76) {
-                escribirTipo(78); 
-                arbolesFrutalesVacios[llave] = Date.now();
-                estado.coco += calcularExtra(habilidadesJugador.fruticultura.nivel) ? 2 : 1;
-                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
-                ganarXP(2); actualizarUI();
+                frutaRecolectada = recolectarFruta('coco', 78, extraFruta);
             } else if (tipoActual === 71 || tipoActual === 73 || tipoActual === 75 || tipoActual === 78 || tipoActual === 82 || tipoActual === 89) {
                 notificar("Este árbol no tiene frutas. Espera a que vuelvan a crecer.");
             } else {
                 notificar("Usa la cesta en un árbol frutal.");
+            }
+            if (frutaRecolectada) {
+                ganarXPHabilidad('fruticultura', 'recolectar'); registrarMision('cosechar');
+                ganarXP(2); actualizarUI();
             }
             return;
         }
@@ -5239,11 +5457,17 @@ function manejarAccion(e) {
 
             if (herramientaSeleccionada && herramientaSeleccionada.startsWith('animal-')) {
                 const tipoAnimal = herramientaSeleccionada.slice('animal-'.length);
+                if (cantidadDisponible(herramientaSeleccionada) < 1) {
+                    notificar(`No tienes ${ANIMALES[tipoAnimal]?.nombre ?? 'ese animal'} para colocar.`);
+                    return;
+                }
                 const x = px;
                 const y = py + 24;
                 const revision = revisarColocacion({ x, y, tipo: tipoAnimal, ...dimensionesAnimal(tipoAnimal) }, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
                 if (!revision.ok) { notificar(revision.motivo); return; }
 
+                if (!consumirObjetoEquipado(herramientaSeleccionada, herramientaSeleccionada)) return;
+                retirarDeHotbar(`animal-${tipoAnimal}`);
                 animalesEnMapa.push({
                     id: `${tipoAnimal}-${Date.now()}-${Math.round(x)}-${Math.round(y)}`,
                     tipo: tipoAnimal,
@@ -5254,8 +5478,6 @@ function manejarAccion(e) {
                     comida: 100,
                     productoListo: false
                 });
-                estado.animalesEnMochila[tipoAnimal] -= 1;
-                retirarDeHotbar(`animal-${tipoAnimal}`);
                 actualizarUI();
                 return;
             }
@@ -5426,6 +5648,7 @@ function actualizarUI() {
     actualizarContadoresProductos();
     actualizarHabilidadesUI();
     actualizarPerfilUI();
+    actualizarBarraCapacidadInventario();
     if (cofreAbiertoId) renderizarCofre();
     const temporadaMostrada = temporadaVistaPrevia || temporadaActual();
     const contadores = {

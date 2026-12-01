@@ -9,11 +9,12 @@ PixelsPowFARM es un juego de granja en navegador. La escena se dibuja en un canv
 
 - `index.html`: estructura de la interfaz y carga `game.js` como módulo ES.
 - `game.js`: estado del juego, ciclo de renderizado, controles, interacción con el canvas, validación de objetos y guardado local.
+- `inventario.js`: reglas puras de capacidad global y apilamiento/migración de cofres.
 - `colocacion.js`: geometría sin dependencias del DOM para máscaras, comprobación de terreno y solapamientos, movimiento, selección y snap de parcelas.
 - `data/`: definiciones de cultivos, árboles, animales, recetas, estaciones, expansiones, habilidades, minas, misiones y NFT.
 - `assets/`: sprites PNG del juego.
 - `style.css`: presentación de la interfaz.
-- `tests/colocacion.test.js`: pruebas unitarias para geometría, colocación, movimiento, colisiones y snap.
+- `tests/`: pruebas unitarias para capacidad/apilamiento del inventario y geometría, colocación, movimiento, colisiones y snap.
 
 El progreso se guarda localmente en el navegador. No hay un paso de compilación configurado: sirve la raíz del repositorio por HTTP para que el navegador pueda cargar los módulos y recursos.
 
@@ -95,4 +96,8 @@ El sistema de carga de imágenes está diseñado para garantizar que el juego nu
 
 ## F) Cofres de almacenamiento
 
-El cofre de madera se fabrica en la mesa de carpintería, se equipa desde la mochila/hotbar y se coloca como objeto libre. Su sprite usa la medición de máscara existente para validar el terreno, colisiones y selección; no se alteran las reglas geométricas. Cada cofre conserva cuatro espacios (una unidad por espacio) identificados por el ID estable del objeto, guardados junto con la partida local. Al hacer clic en un cofre se abre la interfaz para guardar o retirar unidades desde el inventario.
+El cofre de madera se fabrica en la mesa de carpintería, se equipa desde la mochila/hotbar y se coloca como objeto libre. Su sprite usa la medición de máscara existente para validar el terreno, colisiones y selección; no se alteran las reglas geométricas. Cada cofre conserva cuatro espacios apilables (hasta 99 unidades del mismo ítem por espacio), identificados por el ID estable del objeto y guardados junto con la partida local. Al hacer clic en un cofre se abre la interfaz para guardar o retirar unidades desde el inventario, o equiparlas directamente en la hotbar.
+
+## G) Capacidad del inventario
+
+El inventario general tiene una capacidad global de 50 unidades; cada unidad ocupa un 2 %. La hotbar conserva sus cinco espacios independientes y los ítems equipados directamente desde un cofre no ocupan capacidad del inventario general. Las adquisiciones que superen el límite se rechazan sin consumir monedas, productos pendientes, plantas maduras ni energía de recolección.

@@ -127,6 +127,10 @@
     <!-- Modal Mochila -->
     <div id="modal-backpack">
         <h2>Mochila</h2>
+        <div class="backpack-capacity">
+            <label id="backpack-capacity-label" for="backpack-capacity-progress">0% · 0/50 ítems</label>
+            <progress id="backpack-capacity-progress" max="50" value="0"></progress>
+        </div>
         <div id="backpack-pestanas">
             <button data-pestana="recursos" onclick="cambiarPestanaMochila('recursos')">Recursos</button>
             <button data-pestana="animales" onclick="cambiarPestanaMochila('animales')">Animales</button>
