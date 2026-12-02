@@ -54,7 +54,7 @@ const SPRITES_POR_TIPO = {
     80: { src: 'assets/colmena_llena.png', fallback: '🍯', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
-    91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null },
+    91: { src: 'assets/industrias/pozo_chibi.png', fallback: '🪣', altura: 2, huella: null },
     106: { src: 'assets/industrias/cofre_madera_chibi.png', fallback: '📦', altura: 1, huella: null }
 };
 const SPRITE_PARCELA = {
@@ -834,7 +834,7 @@ const objetosEquipables = [
     { id: 'parrilla', nombre: 'Parrilla', icono: '🍖', sprite: 'assets/parrilla.png', tipo: 'inventario', estado: 'parrillas', contador: 'txt-parrillas' },
     { id: 'mesa', nombre: 'Mesa de carpintería', icono: '🪚', sprite: 'assets/mesa_carpinteria.png', tipo: 'inventario', estado: 'mesas', contador: 'txt-mesas' },
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', sprite: 'assets/fundicion.png', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
-    { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
+    { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_chibi.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', sprite: 'assets/herramientas/herramienta_vaso.png', tipo: 'herramienta' },
     { id: 'pala', nombre: 'Pala', icono: '🪏', tipo: 'herramienta' },
     { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_vertical_chibi.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
