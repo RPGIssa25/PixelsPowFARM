@@ -458,7 +458,7 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
     const imagen = obtenerImagenSprite('assets/industrias/mesa_carpinteria_nueva_spritesheet.png');
     const trabajoActivo = !!trabajosEstaciones[industria.id];
     const fotograma = trabajoActivo
-        ? 1 + (Math.floor(Date.now() / 300) % 4)
+        ? 1 + (Math.floor(Date.now() / 400) % 4)
         : 0;
 
     if (!imagen || !imagen.complete || !imagen.naturalWidth || !imagen.naturalHeight) {
