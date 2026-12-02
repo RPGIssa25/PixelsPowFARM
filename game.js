@@ -453,30 +453,22 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, fil
     }
 }
 
-// La mesa se dibuja siempre desde la tira de cuatro fotogramas completos.
-// Cada cuadro comparte exactamente la misma caja de destino; solo cambia el martillo.
-// La mesa usa cinco PNG independientes con una caja de dibujo constante.
-// En reposo queda el martillo apoyado; durante la fabricación recorre los cuatro estados de trabajo.
+// La mesa usa una sola tira horizontal con cinco fotogramas: reposo y cuatro etapas del martillo.
 function dibujarMesaCarpinteria(industria, x, y, sprite) {
-    const fotogramas = [
-        'assets/industrias/mesa_carpinteria_nueva_reposo.png',
-        'assets/industrias/mesa_carpinteria_nueva_preparacion.png',
-        'assets/industrias/mesa_carpinteria_nueva_elevacion.png',
-        'assets/industrias/mesa_carpinteria_nueva_golpe.png',
-        'assets/industrias/mesa_carpinteria_nueva_retorno.png'
-    ];
+    const imagen = obtenerImagenSprite('assets/industrias/mesa_carpinteria_nueva_spritesheet.png');
     const trabajoActivo = !!trabajosEstaciones[industria.id];
     const fotograma = trabajoActivo
         ? 1 + (Math.floor(Date.now() / 300) % 4)
         : 0;
-    const imagen = obtenerImagenSprite(fotogramas[fotograma]);
 
     if (!imagen || !imagen.complete || !imagen.naturalWidth || !imagen.naturalHeight) {
         dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
         return;
     }
 
-    // Conserva exactamente la caja de reproducción y el anclaje de la mesa anterior.
+    // Cinco celdas iguales. Se conserva la caja de dibujo y el anclaje que ya tenía la mesa.
+    const anchoFotograma = imagen.naturalWidth / 5;
+    const altoFotograma = imagen.naturalHeight;
     const alto = TAMANO_CUADRO * sprite.altura;
     const ancho = 307 * (alto / 432);
     const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
@@ -488,8 +480,11 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
     const calidadAnterior = ctx.imageSmoothingQuality;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(imagen, 0, 0, imagen.naturalWidth, imagen.naturalHeight,
-        drawX, drawY, anchoDestino, altoDestino);
+    ctx.drawImage(
+        imagen,
+        fotograma * anchoFotograma, 0, anchoFotograma, altoFotograma,
+        drawX, drawY, anchoDestino, altoDestino
+    );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.imageSmoothingQuality = calidadAnterior;
 }
