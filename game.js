@@ -438,6 +438,7 @@ const objetosEquipables = [
     { id: 'fundicion', nombre: 'Fundición', icono: '🏭', sprite: 'assets/fundicion.png', tipo: 'inventario', estado: 'fundiciones', contador: 'txt-fundiciones' },
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', sprite: 'assets/herramientas/herramienta_vaso.png', tipo: 'herramienta' },
+    { id: 'pala', nombre: 'Pala', icono: '🪏', tipo: 'herramienta' },
     { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_nueva.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
@@ -5203,6 +5204,47 @@ function alimentarComedero(objeto, idComida) {
     return true;
 }
 
+// Pala: quita un objeto de la isla y lo devuelve a la mochila (nunca al hotbar).
+// No se quitan: árboles (normales, tocones y frutales), el molino, el granjero, el cartel de expansión.
+const TIPOS_NO_QUITABLES_PALA = new Set([...TIPOS_ARBOL, 54, 90, 77]);
+// Herramienta y clave de conteo en la mochila para un tipo de objeto (null si no tiene ítem).
+function itemDeTipoParaPala(tipo) {
+    const herramienta = Object.keys(HERRAMIENTA_A_TIPO).find(clave => HERRAMIENTA_A_TIPO[clave] === tipo);
+    return herramienta ? { herramienta, conteo: CONTEO_ESTACION[herramienta] } : null;
+}
+function quitarConPala(px, py) {
+    const animal = animalEnPunto(px, py);
+    if (animal) {
+        if (!agregarAlInventario(`animal-${animal.tipo}`, 1, 'Inventario Lleno')) return;
+        animalesEnMapa = animalesEnMapa.filter(a => a !== animal);
+        notificar(`Quitaste ${ANIMALES[animal.tipo]?.nombre ?? 'el animal'} a la mochila.`);
+        guardarProgresoLocal();
+        actualizarUI();
+        return;
+    }
+    const industria = industriaEnPunto(px, py);
+    const objeto = industria ?? libreEnPunto(px, py);
+    if (!objeto) {
+        if (parcelaEnPunto(px, py)) notificar('La pala no quita el terreno.');
+        return;
+    }
+    if (TIPOS_NO_QUITABLES_PALA.has(objeto.tipo)) { notificar('La pala no puede quitar eso.'); return; }
+    const item = itemDeTipoParaPala(objeto.tipo);
+    if (!item) { notificar('Eso no se puede guardar en la mochila.'); return; }
+    if (objeto.tipo === 106 && (contenidoCofres[objeto.id] ?? []).some(stack => stack)) {
+        notificar('Vacía el cofre antes de quitarlo.');
+        return;
+    }
+    if (!agregarAlInventario(item.conteo, 1, 'Inventario Lleno')) return;
+    if (industria) industrias = industrias.filter(i => i !== industria);
+    else libres = libres.filter(o => o !== objeto);
+    delete contenidoCofres[objeto.id];
+    const nombre = objetosEquipables.find(o => o.id === item.herramienta)?.nombre ?? 'el objeto';
+    notificar(`Quitaste ${nombre} a la mochila.`);
+    guardarProgresoLocal();
+    actualizarUI();
+}
+
 function manejarAccion(e) {
     const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
 
@@ -5215,6 +5257,11 @@ function manejarAccion(e) {
         const libreAqui = libreEnPunto(px, py);
         const tipoActual = libreAqui?.tipo ?? 0;
         const llave = libreAqui?.id ?? '';
+
+        if (herramientaSeleccionada === 'pala') {
+            if (e.button === 0) quitarConPala(px, py);
+            return;
+        }
         const escribirTipo = valor => { if (libreAqui) libreAqui.tipo = valor; };
 
         if (e.button === 0 && tipoActual === 77 && !objetoMoviendose) {
