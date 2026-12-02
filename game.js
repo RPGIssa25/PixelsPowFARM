@@ -470,26 +470,56 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
 
     const cantidadFotogramas = 4;
     const anchoFotograma = hoja.naturalWidth / cantidadFotogramas;
-    // Un ciclo completo dura 1,2 s: el golpe del martillo se ve más pausado.
+    const altoFotograma = hoja.naturalHeight;
+
+    // Cada fotograma permanece 300 ms: un ciclo completo dura 1,2 segundos.
     const fotograma = Math.floor(Date.now() / 300) % cantidadFotogramas;
+
+    // Caja de dibujo exacta que utiliza el PNG estático de la mesa.
     const altoBase = TAMANO_CUADRO * sprite.altura;
-    const anchoBase = mesaBase.naturalWidth * altoBase / mesaBase.naturalHeight;
-    // El arte de la tira ocupa algo más de su lienzo que el PNG estático.
-    // Se normaliza ligeramente el fotograma y se ancla abajo al centro para
-    // que la mesa conserve el mismo tamaño visual y no "respire" al animarse.
-    const escalaFotograma = 0.94;
-    const ancho = anchoBase * escalaFotograma;
-    const alto = altoBase * escalaFotograma;
-    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
-    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
+    const escalaBase = altoBase / mesaBase.naturalHeight;
+    const anchoBase = mesaBase.naturalWidth * escalaBase;
+    const baseX = Math.round(x + (TAMANO_CUADRO - anchoBase) / 2);
+    const baseY = Math.round(y + TAMANO_CUADRO - altoBase - 4);
+
+    // Límites visuales de la mesa (sin el martillo) medidos en el PNG estático.
+    // Los cuatro fotogramas tienen pequeñas diferencias de margen y anchura;
+    // se ajustan individualmente a esta misma caja de referencia.
+    const mesaEstatico = { izquierda: 13, derecha: 294, arriba: 207, abajo: 420 };
+    const escalaObjetivoX = escalaBase;
+    const escalaObjetivoY = escalaBase;
+    const destinoMesa = {
+        izquierda: baseX + mesaEstatico.izquierda * escalaObjetivoX,
+        derecha: baseX + mesaEstatico.derecha * escalaObjetivoX,
+        arriba: baseY + mesaEstatico.arriba * escalaObjetivoY,
+        abajo: baseY + mesaEstatico.abajo * escalaObjetivoY
+    };
+
+    // Caja de la mesa dentro de cada celda de 436 x 608 px.
+    // Se normaliza el cuerpo de la mesa; el martillo conserva su movimiento.
+    const cajasFotogramas = [
+        { izquierda: 20, derecha: 421, arriba: 237, abajo: 598 },
+        { izquierda: 25, derecha: 418, arriba: 237, abajo: 598 },
+        { izquierda: 19, derecha: 411, arriba: 237, abajo: 598 },
+        { izquierda: 19, derecha: 414, arriba: 237, abajo: 598 }
+    ];
+    const caja = cajasFotogramas[fotograma];
+    const escalaX = (destinoMesa.derecha - destinoMesa.izquierda) / (caja.derecha - caja.izquierda);
+    const escalaY = (destinoMesa.abajo - destinoMesa.arriba) / (caja.abajo - caja.arriba);
+    const drawX = destinoMesa.izquierda - caja.izquierda * escalaX;
+    const drawY = destinoMesa.arriba - caja.arriba * escalaY;
+    const anchoDestino = anchoFotograma * escalaX;
+    const altoDestino = altoFotograma * escalaY;
+
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     const calidadAnterior = ctx.imageSmoothingQuality;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(
         hoja,
-        fotograma * anchoFotograma, 0, anchoFotograma, hoja.naturalHeight,
-        drawX, drawY, Math.round(ancho), Math.round(alto)
+        fotograma * anchoFotograma, 0, anchoFotograma, altoFotograma,
+        Math.round(drawX), Math.round(drawY),
+        Math.round(anchoDestino), Math.round(altoDestino)
     );
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.imageSmoothingQuality = calidadAnterior;
