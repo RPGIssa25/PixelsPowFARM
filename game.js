@@ -555,7 +555,16 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
     const cache = prepararFotogramasMesaCarpinteria(imagen, sprite);
     const drawX = Math.round(x + (TAMANO_CUADRO - cache.ancho) / 2);
     const drawY = Math.round(y + TAMANO_CUADRO - cache.alto - 4);
+
+    // La cámara mantiene el suavizado global desactivado para el pixel art.
+    // Esta mesa necesita suavizado propio al aplicar el zoom del canvas.
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    const calidadAnterior = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(cache.fotogramas[fotograma], drawX, drawY);
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+    ctx.imageSmoothingQuality = calidadAnterior;
 }
 function crearImagenSprite(src, fallback, alt, className = 'sprite-ui') {
     const imagen = document.createElement('img');
