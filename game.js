@@ -263,9 +263,17 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     if (!particulas.length || ahora - particulas[particulas.length - 1].nace > 220) {
         particulas.push({ nace: ahora });
     }
-    const vivas = particulas.filter(p => ahora - p.nace < 3200);
-    HUMO_INDUSTRIA.set(industria.id, vivas);
-    HUMO_PENDIENTE.push({ x: dx + puntos.humo.x * ancho, y: dy + puntos.humo.y * alto, particulas: vivas, transformacion: ctx.getTransform() });
+    // Compacta la lista en el mismo arreglo para evitar crear un array nuevo en cada fotograma.
+    let cantidadVivas = 0;
+    for (let i = 0; i < particulas.length; i++) {
+        const particula = particulas[i];
+        if (ahora - particula.nace < 3200) {
+            particulas[cantidadVivas++] = particula;
+        }
+    }
+    particulas.length = cantidadVivas;
+    HUMO_INDUSTRIA.set(industria.id, particulas);
+    HUMO_PENDIENTE.push({ x: dx + puntos.humo.x * ancho, y: dy + puntos.humo.y * alto, particulas, transformacion: ctx.getTransform() });
 }
 // Dibuja el humo encima de todo (incluidos los temporizadores). Sube alto y se desvanece.
 function dibujarHumoPendiente() {
@@ -281,11 +289,10 @@ function dibujarHumoPendiente() {
             // Entrada gradual: la nube nace transparente para no aparecer de golpe (ese salto se veía como parpadeo).
             const entrada = Math.min(1, vida / 0.2);
             ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
-            // Nube: tres bocanadas suaves, una central y dos laterales, sin bordes de círculo.
-            [[0, 0, 1], [-radio * 0.6, radio * 0.25, 0.8], [radio * 0.6, radio * 0.2, 0.85]].forEach(([dx, dy, escala]) => {
-                const x = cx + dx, y = cy + dy, r = radio * escala;
+            // Tres bocanadas suaves, dibujadas sin crear un arreglo temporal por partícula.
+            const color = vida < 0.5 ? '235, 235, 235' : '190, 190, 190';
+            const dibujarBocanada = (x, y, r) => {
                 const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
-                const color = vida < 0.5 ? '235, 235, 235' : '190, 190, 190';
                 degradado.addColorStop(0, `rgba(${color}, 1)`);
                 degradado.addColorStop(0.6, `rgba(${color}, 0.85)`);
                 degradado.addColorStop(1, `rgba(${color}, 0)`);
@@ -293,7 +300,10 @@ function dibujarHumoPendiente() {
                 ctx.beginPath();
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
-            });
+            };
+            dibujarBocanada(cx, cy, radio);
+            dibujarBocanada(cx - radio * 0.6, cy + radio * 0.25, radio * 0.8);
+            dibujarBocanada(cx + radio * 0.6, cy + radio * 0.2, radio * 0.85);
         });
         ctx.restore();
     });
@@ -2762,11 +2772,15 @@ function recargarEnergiaRayo() {
 }
 
 let ultimoTextoRayo = '';
+let ultimoEstadoVisibleRayo = null;
 function actualizarBotonRayo() {
     const boton = document.getElementById('btn-rayo-energia');
     if (!boton) return;
     const mostrar = estado.energia <= 0;
-    boton.style.display = mostrar ? 'inline-block' : 'none';
+    if (mostrar !== ultimoEstadoVisibleRayo) {
+        boton.style.display = mostrar ? 'inline-block' : 'none';
+        ultimoEstadoVisibleRayo = mostrar;
+    }
     if (!mostrar) return;
     const restante = (estado.recargaRayoHasta ?? 0) - Date.now();
     const texto = restante > 0 ? `⏳ ${formatoRestante(restante)}` : '⚡ Recargar';
