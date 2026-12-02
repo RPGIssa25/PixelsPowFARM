@@ -68,8 +68,13 @@ Object.assign(SPRITES_POR_TIPO, SPRITES_COMEDEROS);
 const TIPO_BASE_NFT = 200;
 const TIPO_NFT = Object.fromEntries(NFTS.map((nft, i) => [nft.id, TIPO_BASE_NFT + i]));
 const RUTA_NFT = (nft) => `assets/nft/nft_${nft.archivo ?? nft.id}.png`;
-// Altura visible en la isla (un animal mide 0.8). Se ajusta visualmente.
+// Altura visible en la isla, en casillas. Por defecto; prepararNFTs la ajusta a cada NFT.
 const ALTURA_NFT_TIERRA = 0.92;
+// NFT de animales: un poco más grandes que el animal de la granja (medido por su parte visible).
+const NFT_ANIMALES = new Set(['gallina_dorada', 'vaca_premium', 'cerdo_feliz']);
+const FACTOR_NFT_ANIMAL = 1.12;
+// Resto de NFT: altura visible fija, en casillas.
+const ALTURA_NFT_DECORACION = 0.6;
 // Ancho visible máximo en casillas, para que un NFT muy ancho no se vea enorme.
 const ANCHO_MAXIMO_NFT = 1.2;
 // Tamaño en el hotbar: 80% de la casilla de 70 px.
@@ -82,15 +87,28 @@ NFTS.forEach(nft => {
 
 // Normaliza los PNG de NFT: los PNG tienen tamaños y márgenes distintos.
 // Calcula la altura en la isla según su parte visible y guarda el recorte para el hotbar.
+// Altura visible media de los animales de granja, en casillas.
+function alturaVisibleAnimalesGranja() {
+    const alturas = Object.values(SPRITES_ANIMALES).map(sprite => {
+        const imagen = obtenerImagenSprite(sprite.src);
+        if (!imagen || !imagen.complete || !imagen.naturalWidth) return null;
+        const limites = medirLimitesVisibles(imagen);
+        return limites ? sprite.altura * limites.alto / imagen.naturalHeight : null;
+    }).filter(altura => altura !== null);
+    return alturas.length ? alturas.reduce((suma, altura) => suma + altura, 0) / alturas.length : ALTURA_NFT_TIERRA;
+}
+
 function prepararNFTs() {
+    const alturaAnimal = alturaVisibleAnimalesGranja();
     NFTS.forEach(nft => {
         const imagen = obtenerImagenSprite(RUTA_NFT(nft));
         if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
         const limites = medirLimitesVisibles(imagen);
         if (!limites) return;
         const sprite = SPRITES_POR_TIPO[TIPO_NFT[nft.id]];
+        const objetivo = NFT_ANIMALES.has(nft.id) ? alturaAnimal * FACTOR_NFT_ANIMAL : ALTURA_NFT_DECORACION;
         sprite.altura = Math.min(
-            ALTURA_NFT_TIERRA * imagen.naturalHeight / limites.alto,
+            objetivo * imagen.naturalHeight / limites.alto,
             ANCHO_MAXIMO_NFT * imagen.naturalHeight / limites.ancho
         );
         const lienzo = document.createElement('canvas');
