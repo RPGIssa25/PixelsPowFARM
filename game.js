@@ -185,6 +185,98 @@ async function imagenContornoSuave(imagen) {
     return suave;
 }
 
+// Luz y humo de industrias en uso. Solo en horno de pan, fundición y parrilla. Se dibuja encima del PNG.
+const EFECTOS_INDUSTRIA = {
+    50: { tipo: 'horno', color: [255, 140, 40] },
+    53: { tipo: 'fundicion', color: [255, 140, 40] },
+    51: { tipo: 'parrilla', color: [255, 50, 30] }
+};
+const PUNTOS_EFECTO = {}; // tipo -> { fuego: {x, y}, humo: {x, y} } en fracciones del PNG
+const HUMO_INDUSTRIA = new Map(); // id -> partículas de humo
+// Localiza el fuego (zona naranja más brillante) y el humo (centro de la parte alta) leyendo el PNG.
+function prepararPuntosEfecto(tipo, imagen) {
+    const ancho = imagen.naturalWidth, alto = imagen.naturalHeight;
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho; lienzo.height = alto;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    contexto.drawImage(imagen, 0, 0);
+    const datos = contexto.getImageData(0, 0, ancho, alto).data;
+    const limites = medirLimitesVisibles(imagen);
+    if (!limites) return;
+    let fx = 0, fy = 0, peso = 0;
+    if (tipo === 51) {
+        // Parrilla: brillo debajo de la carne, en el tercio inferior del dibujo.
+        PUNTOS_EFECTO[tipo] = {
+            fuego: { x: (limites.izq + limites.der) / 2 / ancho, y: (limites.arr + limites.alto * 0.82) / alto },
+            humo: null
+        };
+        return;
+    }
+    let hx = 0, hy = 0, pesoHumo = 0;
+    const altoArriba = limites.arr + limites.alto * 0.2;
+    for (let y = 0; y < alto; y++) {
+        for (let x = 0; x < ancho; x++) {
+            const i = (y * ancho + x) * 4;
+            if (datos[i + 3] < 200) continue;
+            const r = datos[i], g = datos[i + 1], b = datos[i + 2];
+            if (r > 200 && g > 90 && g < 200 && b < 110) { fx += x; fy += y; peso++; }
+            if (y < altoArriba) { hx += x; hy += y; pesoHumo++; }
+        }
+    }
+    PUNTOS_EFECTO[tipo] = {
+        fuego: peso ? { x: fx / peso / ancho, y: fy / peso / alto } : { x: 0.5, y: 0.7 },
+        humo: pesoHumo ? { x: hx / pesoHumo / ancho, y: hy / pesoHumo / alto } : { x: 0.5, y: 0.05 }
+    };
+}
+// Dibuja la luz y el humo de una industria con la misma geometría que dibujarSpriteCanvas.
+function dibujarEfectosIndustria(industria, x, y, sprite) {
+    const efecto = EFECTOS_INDUSTRIA[industria.tipo];
+    const puntos = PUNTOS_EFECTO[industria.tipo];
+    if (!efecto || !puntos) return;
+    const imagen = obtenerImagenSprite(sprite.src);
+    if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
+    const alto = TAMANO_CUADRO * sprite.altura;
+    const ancho = imagen.naturalWidth * alto / imagen.naturalHeight;
+    const dx = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
+    const dy = Math.round(y + TAMANO_CUADRO - alto - 4);
+    const encendida = efecto.tipo === 'parrilla' ? parrillaEncendida(industria.id) : !!trabajosEstaciones[industria.id];
+    if (!encendida) { HUMO_INDUSTRIA.delete(industria.id); return; }
+    const ahora = Date.now();
+    const pulso = 0.75 + 0.25 * Math.sin(ahora / 260);
+    const [r, g, b] = efecto.color;
+    const px = dx + puntos.fuego.x * ancho;
+    const py = dy + puntos.fuego.y * alto;
+    const radio = ancho * 0.45;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
+    luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.55 * pulso})`);
+    luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    ctx.fillStyle = luz;
+    ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
+    ctx.restore();
+    if (efecto.tipo === 'parrilla' || !puntos.humo) return;
+    // Humo: sale de la parte alta, sube y se desvanece.
+    const particulas = HUMO_INDUSTRIA.get(industria.id) ?? [];
+    if (!particulas.length || ahora - particulas[particulas.length - 1].nace > 380) {
+        particulas.push({ nace: ahora });
+    }
+    const hx = dx + puntos.humo.x * ancho;
+    const hy = dy + puntos.humo.y * alto;
+    const vivas = particulas.filter(p => ahora - p.nace < 2200);
+    HUMO_INDUSTRIA.set(industria.id, vivas);
+    ctx.save();
+    vivas.forEach(p => {
+        const vida = (ahora - p.nace) / 2200;
+        ctx.globalAlpha = 0.45 * (1 - vida);
+        ctx.fillStyle = '#b8b8b8';
+        ctx.beginPath();
+        ctx.arc(hx + Math.sin(vida * 5) * 3, hy - vida * 34, 3 + vida * 7, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    ctx.restore();
+}
+
 // Halo pre-renderizado a la resolución original del PNG, para que siga nítido al hacer zoom.
 // Se calcula una vez; en cada cuadro solo se dibuja escalado (sin volver a aplicar filtros).
 const NFT_HALO = {};
@@ -230,6 +322,11 @@ function alturaVisibleAnimalesGranja() {
 }
 
 function prepararNFTs() {
+    Object.keys(EFECTOS_INDUSTRIA).forEach(tipo => {
+        const sprite = SPRITES_POR_TIPO[tipo];
+        const imagen = sprite && obtenerImagenSprite(sprite.src);
+        if (imagen && imagen.complete && imagen.naturalWidth) prepararPuntosEfecto(Number(tipo), imagen);
+    });
     const alturaAnimal = alturaVisibleAnimalesGranja();
     NFTS.forEach(nft => {
         const imagen = obtenerImagenSprite(RUTA_NFT(nft));
@@ -4610,6 +4707,7 @@ function dibujar() {
         const sprite = SPRITES_POR_TIPO[industria.tipo];
         const posicion = posicionVisualDeObjeto('industria', industria);
         dibujarSpriteCanvas(sprite.src, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
+        dibujarEfectosIndustria(industria, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite);
     });
     // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
     [...animalesEnMapa].sort((a, b) =>
