@@ -2701,6 +2701,14 @@ window.recogerDesdeFab = recogerDesdeFab;
 window.encenderParrilla = encenderParrilla;
 window.recargarEnergiaRayo = recargarEnergiaRayo;
 
+// TEMPORAL (solo pruebas): recarga 100 monedas. Quitar al lanzar el juego oficialmente.
+function recargarMonedasPrueba() {
+    estado.dinero += 100;
+    notificar('+100 monedas (prueba)');
+    actualizarUI();
+}
+document.getElementById('btn-recargar-monedas')?.addEventListener('click', recargarMonedasPrueba);
+
 // Entrega los platillos terminados. Corre en cada cuadro, así también funciona con el juego cerrado.
 function registrarRecetaCocinada(idReceta) {
     const receta = RECETAS_COCINA.find(item => item.id === idReceta);

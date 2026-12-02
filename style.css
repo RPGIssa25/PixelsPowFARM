@@ -1449,6 +1449,20 @@
 #carga-barra { width: 0%; height: 100%; background: #2ecc71; transition: width 0.15s; }
 #carga-texto { margin: 0; font-size: 14px; color: #fff; }
 
+/* TEMPORAL (solo pruebas): quitar al lanzar el juego oficialmente. */
+.btn-recargar-prueba {
+    margin-left: 6px;
+    padding: 0 6px;
+    border: 2px solid #f1c40f;
+    border-radius: 12px;
+    background: #f4d03f;
+    color: #222;
+    font-weight: bold;
+    font-size: 14px;
+    line-height: 1.2;
+    cursor: pointer;
+}
+
 #btn-rayo-energia {
     margin-left: 6px;
     padding: 2px 8px;
