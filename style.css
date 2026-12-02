@@ -1495,3 +1495,9 @@
     width: 80px;
     height: 80px;
 }
+
+/* Campo de cantidad al guardar en un cofre */
+.cofre-cantidad {
+    width: 64px;
+    margin: 0 6px;
+}

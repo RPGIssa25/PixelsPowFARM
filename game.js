@@ -4305,11 +4305,19 @@ function renderizarCofre() {
         const detalle = document.createElement('span');
         detalle.className = 'cofre-item-nombre';
         detalle.textContent = `${recurso.nombre} ×${cantidadEnInventario(recurso.estado)}`;
+        const cantidadInput = document.createElement('input');
+        cantidadInput.type = 'number';
+        cantidadInput.min = '1';
+        cantidadInput.max = String(Math.max(1, cantidadEnInventario(recurso.estado)));
+        cantidadInput.className = 'cofre-cantidad';
+        cantidadInput.setAttribute('aria-label', `Cantidad de ${recurso.nombre} a guardar`);
+        cantidadInput.value = String(cantidadGuardarCofre[recurso.estado] ?? 1);
+        cantidadInput.addEventListener('input', () => { cantidadGuardarCofre[recurso.estado] = Number(cantidadInput.value); });
         const guardar = document.createElement('button');
         guardar.type = 'button';
         guardar.textContent = 'Guardar';
-        guardar.addEventListener('click', () => guardarItemEnCofre(cofreAbiertoId, recurso.estado));
-        fila.append(detalle, guardar);
+        guardar.addEventListener('click', () => guardarItemEnCofre(cofreAbiertoId, recurso.estado, Number(cantidadInput.value)));
+        fila.append(detalle, cantidadInput, guardar);
         inventario.appendChild(fila);
     });
 
@@ -4337,16 +4345,25 @@ function renderizarCofre() {
     });
 }
 
-function guardarItemEnCofre(idCofre, idItem) {
+// Última cantidad escrita para cada ítem en el campo de «Guardar».
+const cantidadGuardarCofre = {};
+
+function guardarItemEnCofre(idCofre, idItem, cantidad = 1) {
     const cofre = libres.find(objeto => objeto.id === idCofre && objeto.tipo === 106);
     const recurso = recursosInventarioCofre().find(item => item.estado === idItem);
     const contenido = contenidoCofres[idCofre];
-    if (!cofre || !recurso || cantidadEnInventario(idItem) < 1) return;
-    if (!agregarItemAlStack(contenido, idItem)) {
+    if (!cofre || !recurso || !contenido) return;
+    const pedida = Math.min(Math.floor(Number(cantidad)) || 0, cantidadEnInventario(idItem));
+    if (pedida < 1) return;
+    // Guarda de a una unidad hasta completar la cantidad o llenar el cofre.
+    let guardadas = 0;
+    while (guardadas < pedida && agregarItemAlStack(contenido, idItem)) guardadas += 1;
+    if (guardadas === 0) {
         notificar('El cofre está lleno.');
         return;
     }
-    quitarDelInventario(idItem);
+    quitarDelInventario(idItem, guardadas);
+    if (guardadas < pedida) notificar(`El cofre se llenó: se guardaron ${guardadas} de ${pedida}.`);
     retirarSiAgotado(idHotbarParaItem(idItem));
     actualizarUI();
 }
