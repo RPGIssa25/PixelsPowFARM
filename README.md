@@ -62,9 +62,16 @@ El borde solo se dibuja mientras la parcela está en estado de movimiento; al de
 
 ## D) ADN visual del juego
 
-Dirección artística aprobada: **Adorable Chibi Kawaii 16-bit Pixel Art RPG aesthetic** (referencias de sensibilidad: Harvest Moon / Stardew Valley / Sprout Lands). Los sprites se preparan sobre **fondo blanco puro (`#FFFFFF`) para recorte**, con **contorno marrón oscuro (`#3b2314`)** y **vista frontal 2.5D**.
+Estilo oficial: **Pixel art de 16 bits suavizado** (no realista), con **proporciones chibi regordetas**.
 
-Las parcelas son planas, sin marcos 3D, y llevan textura de dithering. No cambies las dimensiones ni la escala de los sprites existentes sin autorización explícita.
+- **Estilo:** pixel art de 16 bits suavizado, no realista. Proporciones chibi regordetas.
+- **Contorno:** contorno grueso marrón oscuro (`#3b2314`).
+- **Texturas:** colores sólidos con sombreado simple en bloques (cel-shading). Evitar brillos metálicos complejos o vetas de madera fotorrealistas.
+- **Perspectiva:** vista 2.5D frontal, con fondo blanco puro (`#FFFFFF`) para recorte.
+
+No cambies las dimensiones ni la escala de los sprites existentes sin autorización explícita.
+
+Cualquier nuevo sprite que se genere DEBE seguir este estilo para mantener la coherencia visual.
 
 ## Regla de cambios
 
