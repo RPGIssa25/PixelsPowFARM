@@ -63,6 +63,43 @@ const SPRITE_PARCELA = {
     huella: null
 };
 Object.assign(SPRITES_POR_TIPO, SPRITES_COMEDEROS);
+
+// NFT: un tipo de libre por cada NFT (200 en adelante). Son únicos: cada uno ocupa una casilla de la isla.
+const TIPO_BASE_NFT = 200;
+const TIPO_NFT = Object.fromEntries(NFTS.map((nft, i) => [nft.id, TIPO_BASE_NFT + i]));
+const RUTA_NFT = (nft) => `assets/nft/nft_${nft.archivo ?? nft.id}.png`;
+// Altura visible en la isla (un animal mide 0.8). Se ajusta visualmente.
+const ALTURA_NFT_TIERRA = 0.92;
+// Ancho visible máximo en casillas, para que un NFT muy ancho no se vea enorme.
+const ANCHO_MAXIMO_NFT = 1.2;
+// Tamaño en el hotbar: 80% de la casilla de 70 px.
+const TAMANO_HOTBAR_NFT = 56;
+// Recorte del área visible de cada NFT (para el hotbar). Se llena al cargar.
+const NFT_RECORTE = {};
+NFTS.forEach(nft => {
+    SPRITES_POR_TIPO[TIPO_NFT[nft.id]] = { src: RUTA_NFT(nft), fallback: nft.icono, altura: ALTURA_NFT_TIERRA, huella: null };
+});
+
+// Normaliza los PNG de NFT: los PNG tienen tamaños y márgenes distintos.
+// Calcula la altura en la isla según su parte visible y guarda el recorte para el hotbar.
+function prepararNFTs() {
+    NFTS.forEach(nft => {
+        const imagen = obtenerImagenSprite(RUTA_NFT(nft));
+        if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
+        const limites = medirLimitesVisibles(imagen);
+        if (!limites) return;
+        const sprite = SPRITES_POR_TIPO[TIPO_NFT[nft.id]];
+        sprite.altura = Math.min(
+            ALTURA_NFT_TIERRA * imagen.naturalHeight / limites.alto,
+            ANCHO_MAXIMO_NFT * imagen.naturalHeight / limites.ancho
+        );
+        const lienzo = document.createElement('canvas');
+        lienzo.width = limites.ancho;
+        lienzo.height = limites.alto;
+        lienzo.getContext('2d').drawImage(imagen, limites.izq, limites.arr, limites.ancho, limites.alto, 0, 0, limites.ancho, limites.alto);
+        NFT_RECORTE[nft.id] = { url: lienzo.toDataURL(), ancho: limites.ancho, alto: limites.alto };
+    });
+}
 const SPRITES_ANIMALES = {
     gallina: { src: 'assets/gallina.png', fallback: '🐔', altura: 0.8, huella: { anchoImagen: 308, altoImagen: 432, izq: 43, arr: 123, der: 266, aba: 372 } },
     vaca: { src: 'assets/vaquita_nueva.png', fallback: '🐄', altura: 0.8, huella: { anchoImagen: 307, altoImagen: 432, izq: 25, arr: 114, der: 268, aba: 373 } },
@@ -412,6 +449,7 @@ const objetosEquipables = [
 ];
 // Comederos: se equipan en la hotbar como cualquier objeto de mochila y se colocan con el mismo flujo de las industrias.
 Object.values(COMEDEROS).forEach(c => objetosEquipables.push({ id: c.herramienta, nombre: c.nombre, icono: c.icono, tipo: 'inventario', estado: c.herramienta }));
+NFTS.forEach(nft => objetosEquipables.push({ id: `nft_${nft.id}`, nombre: nft.nombre, icono: nft.icono, tipo: 'inventario', estado: `nft_${nft.id}`, nftId: nft.id, sprite: RUTA_NFT(nft) }));
 // Receta de la mesa de carpintería para cada comedero (usa madera).
 function recetasComederos() {
     return Object.values(COMEDEROS).map(c => ({
@@ -547,13 +585,17 @@ let cultivoEnParcela = {};
 let industrias = [];
 // Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105, 106];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105, 106, ...NFTS.map(nft => TIPO_NFT[nft.id])];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
 const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105, cofreMadera: 106 };
 const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo', cofreMadera: 'cofreMadera' };
+NFTS.forEach(nft => {
+    HERRAMIENTA_A_TIPO[`nft_${nft.id}`] = TIPO_NFT[nft.id];
+    CONTEO_ESTACION[`nft_${nft.id}`] = `nft_${nft.id}`;
+});
 const contenidoCofres = {};
 let cofreAbiertoId = null;
 // Una unidad de cada industria se entrega al completar su expansión correspondiente.
@@ -1375,7 +1417,7 @@ function productoDisponible(id) {
 }
 
 function recetaDisponible(receta) {
-    if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (receta.requiereNFT && !(nftActivo('gallina_dorada'))) return false;
     if (estado[ESTACION_DE_RECETA[receta.estacion ?? 'parrilla']] < 1) return false;
     if (Object.keys(receta.ingredientes).some(id => ESTACION_DE_INGREDIENTE[id] && estado[ESTACION_DE_INGREDIENTE[id]] < 1)) return false;
     if (receta.secreta && !estado[`descubierta_${receta.id}`]) return false;
@@ -1488,7 +1530,7 @@ function itemDisponible(tipo) {
     const receta = recetasDeFabricacion().find(item => item.salida ? Object.prototype.hasOwnProperty.call(item.salida, tipo) : item.id === tipo);
     if (receta?.nivelRequerido !== undefined && (!Number.isInteger(receta.nivelRequerido) || receta.nivelRequerido < 1 || estado.nivel < receta.nivelRequerido)) return false;
     const recetaCocina = RECETAS_COCINA.find(item => item.id === tipo);
-    if (recetaCocina?.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (recetaCocina?.requiereNFT && !(nftActivo('gallina_dorada'))) return false;
     if (recetaCocina?.secreta && !estado[`descubierta_${recetaCocina.id}`]) return false;
     return expansionNecesariaPara(tipo) <= expansionActual;
 }
@@ -2441,7 +2483,7 @@ function nombreRecurso(id) {
 }
 
 function estaDesbloqueada(receta) {
-    if (receta.requiereNFT && !(estado.nftPollo > 0)) return false;
+    if (receta.requiereNFT && !(nftActivo('gallina_dorada'))) return false;
     return receta.nivelRequerido === undefined || estado.nivel >= receta.nivelRequerido;
 }
 
@@ -2490,7 +2532,7 @@ function renderizarEstacion() {
         const oculta = receta.secreta && !estado[`descubierta_${receta.id}`];
         const nombreVisible = oculta ? 'Receta secreta' : receta.nombre;
         descripcion.textContent = !desbloqueada
-            ? `🔒 ${receta.requiereNFT && !(estado.nftPollo > 0) ? 'Requiere NFT de gallina' : `Nivel ${receta.nivelRequerido}`} · ${nombreVisible}`
+            ? `🔒 ${receta.requiereNFT && !(nftActivo('gallina_dorada')) ? 'Requiere NFT de gallina' : `Nivel ${receta.nivelRequerido}`} · ${nombreVisible}`
             : oculta
                 ? `❔ ${nombreVisible} · ⏱ ${formatoTiempo(receta.duracion)}`
                 : `${receta.icono ? `${receta.icono} ` : ''}${receta.nombre}: ${ingredientes} · ⏱ ${formatoTiempo(receta.duracion)}`;
@@ -2963,8 +3005,17 @@ function refrescarMisionesAbiertas() {
 // ---- Energía ----
 // Gasta energía de la cuenta. Si no alcanza, avisa y no deja hacer la acción.
 // Suma los valores de los NFT que el jugador tiene para un tipo de efecto.
+// Un NFT solo hace efecto mientras está colocado en la isla (no en el hotbar ni en la mochila).
+function nftActivo(id) { return libres.some(objeto => objeto.nftId === id); }
+// El jugador tiene el NFT en cualquier lugar: mochila, hotbar, isla o cofre.
+function nftPoseido(id) {
+    const item = `nft_${id}`;
+    if (cantidadDisponible(item) > 0 || nftActivo(id)) return true;
+    return Object.values(contenidoCofres).some(contenido =>
+        Array.isArray(contenido) && contenido.some(stack => stack?.item === item));
+}
 function sumaEfectoNFT(tipo) {
-    return NFTS.filter(nft => estado[`nft_${nft.id}`] > 0 && nft.efecto.tipo === tipo)
+    return NFTS.filter(nft => nftActivo(nft.id) && nft.efecto.tipo === tipo)
         .reduce((suma, nft) => suma + nft.efecto.valor, 0);
 }
 function factorCrecimiento() { return Math.max(0.25, 1 + sumaEfectoNFT('crecimiento')); }
@@ -2980,8 +3031,7 @@ function activarNFT(id) {
     const nft = NFTS.find(item => item.id === id);
     if (!nft) { notificar('No existe ese NFT.'); return; }
     estado[`nft_${id}`] = 1;
-    if (nft.efecto.tipo === 'pollo') estado.nftPollo = 1;
-    notificar(`¡Tienes el NFT ${nft.nombre}! (modo prueba)`);
+    notificar(`¡Compraste ${nft.nombre}! Colócalo en tu isla para que haga efecto. (modo prueba)`);
     actualizarHabilidadesUI();
     actualizarUI();
 }
@@ -3275,7 +3325,7 @@ function abrirTienda() {
         detalle.textContent = `${nft.icono} ${nft.nombre} · ${nft.descripcion}`;
         const boton = document.createElement('button');
         boton.className = 'btn-comprar';
-        const comprado = estado[`nft_${nft.id}`] > 0;
+        const comprado = nftPoseido(nft.id);
         boton.textContent = comprado ? 'Comprado' : `Comprar ${PRECIO_NFT_PRUEBA} monedas`;
         boton.disabled = comprado;
         boton.addEventListener('click', () => comprarNFT(nft.id));
@@ -3342,7 +3392,7 @@ function comprarEstacion(id) {
 function comprarNFT(id) {
     const nft = NFTS.find(item => item.id === id);
     if (!nft) return;
-    if (estado[`nft_${id}`] > 0) { notificar('Ya tienes este NFT.'); return; }
+    if (nftPoseido(id)) { notificar('Ya tienes este NFT.'); return; }
     if (!puedeAgregarAlInventario(`nft_${id}`)) return;
     if (estado.dinero < PRECIO_NFT_PRUEBA) { notificar(`Necesitas ${PRECIO_NFT_PRUEBA} monedas para ${nft.nombre}.`); return; }
     estado.dinero -= PRECIO_NFT_PRUEBA;
@@ -3573,9 +3623,10 @@ function renderizarHotbar() {
         slot.setAttribute('aria-label', `Espacio ${indice + 1}: ${objeto.nombre}`);
         marcarComidaArrastrable(slot, objeto.id);
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
+        const recorteNFT = objeto.nftId ? NFT_RECORTE[objeto.nftId] : null;
         const esComida = objeto.id === 'comidaGallina' || objeto.id === 'comidaCerdo' || objeto.id === 'comidaVaca';
         const icono = objeto.sprite
-            ? crearImagenSprite(objeto.sprite, objeto.icono ?? '', objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${esComida ? ' hotbar-slot-comida' : ''}${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
+            ? crearImagenSprite(recorteNFT?.url ?? objeto.sprite, objeto.icono ?? '', objeto.nombre, `hotbar-slot-icon sprite-ui hotbar-slot-grande${esComida ? ' hotbar-slot-comida' : ''}${TAMANO_HOTBAR_INDUSTRIA[objeto.id] ? ' hotbar-slot-industria' : ''}`)
             : spriteAnimal
                 ? crearImagenSprite(spriteAnimal.src, spriteAnimal.fallback, objeto.nombre, 'hotbar-slot-icon sprite-ui hotbar-slot-grande hotbar-slot-animal')
                 : document.createElement('span');
@@ -3588,7 +3639,12 @@ function renderizarHotbar() {
             icono.className = 'hotbar-slot-icon';
             icono.textContent = objeto.icono;
         }
-        if (icono.tagName === 'IMG') centrarSpriteHotbar(icono, objeto.sprite ?? spriteAnimal.src);
+        if (recorteNFT) {
+            // NFT: ocupa el 80% de la casilla, con su parte visible y proporción propias.
+            const escala = TAMANO_HOTBAR_NFT / Math.max(recorteNFT.ancho, recorteNFT.alto);
+            icono.style.width = `${Math.round(recorteNFT.ancho * escala)}px`;
+            icono.style.height = `${Math.round(recorteNFT.alto * escala)}px`;
+        } else if (icono.tagName === 'IMG') centrarSpriteHotbar(icono, objeto.sprite ?? spriteAnimal.src);
         const nombre = document.createElement('span');
         nombre.className = 'hotbar-slot-name';
         nombre.textContent = objeto.nombre;
@@ -4508,7 +4564,7 @@ function colocarIndustria(herramienta, px, py) {
         return;
     }
     if (cantidadDisponible(conteo) < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
-    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo) };
+    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo), ...(herramienta.startsWith('nft_') ? { nftId: herramienta.slice(4) } : {}) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     if (!consumirObjetoEquipado(herramienta, conteo)) return;
@@ -5046,7 +5102,7 @@ function textoEfectoNFT(nft) {
 // NFT activos que afectan a esta habilidad. Se suman a su beneficio, no lo reemplazan.
 function nftsDeHabilidad(id) {
     const tipos = HABILIDADES[id].nftEfectos ?? [];
-    return NFTS.filter(nft => nft.implementado && estado[`nft_${nft.id}`] > 0 && tipos.includes(nft.efecto.tipo))
+    return NFTS.filter(nft => nft.implementado && nftActivo(nft.id) && tipos.includes(nft.efecto.tipo))
         .map(nft => `${nft.icono} ${nft.nombre}: ${textoEfectoNFT(nft)}`);
 }
 
@@ -5349,7 +5405,7 @@ function manejarAccion(e) {
                     animalEnCasilla.productoListo = true;
                 }
                 if (animalEnCasilla.productoListo) {
-                    const producto = definicion.productoAlternativo && estado.nftPollo > 0 && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
+                    const producto = definicion.productoAlternativo && nftActivo('gallina_dorada') && Math.random() < definicion.productoAlternativo.probabilidad ? definicion.productoAlternativo.producto : definicion.producto;
                     const cantidad = calcularExtra(habilidadesJugador.ganaderia.nivel) ? 2 : 1;
                     if (!puedeAgregarAlInventario(producto, cantidad)) return;
                     // Recoger el producto cuesta energía: gallina 1, cerdo 2, vaca 4.
@@ -5803,6 +5859,7 @@ function iniciarCarga() {
 
     const ocultar = () => {
         if (terminado) return;
+        prepararNFTs();
         prepararMascarasColocacion();
         terminado = true;
         listos = lista.length;
