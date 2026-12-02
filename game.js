@@ -123,6 +123,68 @@ function filtroDeTipoNFT(tipo) {
     const nft = NFTS[tipo - TIPO_BASE_NFT];
     return nft && NFT_COLOR[nft.id] ? filtroNFT(NFT_COLOR[nft.id]) : 'none';
 }
+// Suaviza solo el canal de transparencia de los bordes. Nunca crea píxeles nuevos (los transparentes
+// siguen transparentes), así que la silueta, la máscara de colisión y el tamaño no cambian.
+const SRC_CONTORNO_SUAVE = new Set(
+    Object.values(SPRITES_POR_TIPO).map(sprite => sprite.src).filter(src => /arbol_|granjero/.test(src))
+);
+// Imagen original de esos sprites: las máscaras de colisión se miden siempre con ella.
+const IMAGENES_ORIGINALES = new Map();
+function imagenParaMascara(src) {
+    return IMAGENES_ORIGINALES.get(src) ?? obtenerImagenSprite(src);
+}
+async function imagenContornoSuave(imagen) {
+    const ancho = imagen.naturalWidth;
+    const alto = imagen.naturalHeight;
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    contexto.drawImage(imagen, 0, 0);
+    const datos = contexto.getImageData(0, 0, ancho, alto);
+    const original = new Uint8ClampedArray(datos.data);
+    const alfa = new Uint8ClampedArray(ancho * alto);
+    for (let i = 0; i < alfa.length; i++) alfa[i] = original[i * 4 + 3];
+    const pesos = [[-1, -1, 1], [0, -1, 2], [1, -1, 1], [-1, 0, 2], [0, 0, 4], [1, 0, 2], [-1, 1, 1], [0, 1, 2], [1, 1, 1]];
+    const vecino = (x, y) => [Math.min(ancho - 1, Math.max(0, x)), Math.min(alto - 1, Math.max(0, y))];
+    for (let y = 0; y < alto; y++) {
+        for (let x = 0; x < ancho; x++) {
+            const i = y * ancho + x;
+            if (alfa[i] === 0) continue;
+            // Píxel de contorno: tiene un vecino transparente. Se promedia su color con los vecinos visibles.
+            const esBorde = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
+                const [nx, ny] = vecino(x + dx, y + dy);
+                return alfa[ny * ancho + nx] === 0;
+            });
+            let suma = 0;
+            let rojo = 0, verde = 0, azul = 0, pesoColor = 0;
+            for (const [dx, dy, peso] of pesos) {
+                const [nx, ny] = vecino(x + dx, y + dy);
+                const j = ny * ancho + nx;
+                suma += alfa[j] * peso;
+                if (esBorde && alfa[j] > 0) {
+                    const p = alfa[j] * peso;
+                    rojo += original[j * 4] * p;
+                    verde += original[j * 4 + 1] * p;
+                    azul += original[j * 4 + 2] * p;
+                    pesoColor += p;
+                }
+            }
+            if (esBorde && pesoColor > 0) {
+                datos.data[i * 4] = Math.round(rojo / pesoColor);
+                datos.data[i * 4 + 1] = Math.round(verde / pesoColor);
+                datos.data[i * 4 + 2] = Math.round(azul / pesoColor);
+            }
+            datos.data[i * 4 + 3] = Math.round(suma / 16);
+        }
+    }
+    contexto.putImageData(datos, 0, 0);
+    const suave = new Image();
+    suave.src = lienzo.toDataURL('image/png');
+    await suave.decode();
+    return suave;
+}
+
 // Halo pre-renderizado a la resolución original del PNG, para que siga nítido al hacer zoom.
 // Se calcula una vez; en cada cuadro solo se dibuja escalado (sin volver a aplicar filtros).
 const NFT_HALO = {};
@@ -788,7 +850,7 @@ function medirHuellaParcela(imagen) {
 // Si la máscara de colocación de un sprite aún no existe y su PNG ya está listo, se mide en ese momento.
 function asegurarMascaraSprite(sprite) {
     if (!sprite || sprite.mascara) return sprite;
-    const imagen = obtenerImagenSprite(sprite.src);
+    const imagen = imagenParaMascara(sprite.src);
     if (!imagen.complete || !imagen.naturalWidth) return sprite;
     try {
         medirMascaraSprite(sprite, imagen, new Map());
@@ -1268,7 +1330,7 @@ function prepararMascarasColocacion() {
     const cache = new Map();
     const sprites = [...Object.values(SPRITES_POR_TIPO), ...Object.values(SPRITES_ANIMALES), SPRITE_PARCELA];
     sprites.forEach(sprite => {
-        const imagen = obtenerImagenSprite(sprite.src);
+        const imagen = imagenParaMascara(sprite.src);
         if (!imagen.complete || !imagen.naturalWidth) {
             console.error(`No se pudo preparar la máscara de colocación: ${sprite.src}.`);
             return;
@@ -6034,6 +6096,15 @@ function iniciarCarga() {
     // Una imagen que falla se vuelve a pedir; si nunca carga, la pantalla de carga muestra el error y no se oculta.
     const decodificar = imagen => (imagen.decode ? imagen.decode().catch(() => {}) : Promise.resolve());
     const cargarPng = async src => {
+        const ok = await cargarPngBase(src);
+        // Contornos suaves solo en granjero, árboles y tocones. Mismo tamaño y misma silueta.
+        if (ok && SRC_CONTORNO_SUAVE.has(src)) {
+            IMAGENES_ORIGINALES.set(src, obtenerImagenSprite(src));
+            IMAGENES_SPRITES.set(src, await imagenContornoSuave(obtenerImagenSprite(src)));
+        }
+        return ok;
+    };
+    const cargarPngBase = async src => {
         for (let intento = 1; intento <= 4; intento++) {
             const imagen = obtenerImagenSprite(src);
             if (imagen.complete && imagen.naturalWidth > 0) {
