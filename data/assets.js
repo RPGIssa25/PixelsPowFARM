@@ -105,7 +105,7 @@ export const ASSETS_PNG = [
     'assets/industrias/mesa_carpinteria_nueva_preparacion.png',
     'assets/industrias/mesa_carpinteria_nueva_reposo.png',
     'assets/industrias/mesa_carpinteria_nueva_retorno.png',
-    'assets/industrias/lecheria_nueva.png',
+    'assets/industrias/lecheria_vertical.png',
     'assets/industrias/licuadora_nueva.png',
     'assets/industrias/pozo_nuevo.png',
     'assets/industrias/prensa_nueva.png',
