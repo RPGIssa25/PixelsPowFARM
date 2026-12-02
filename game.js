@@ -2394,7 +2394,7 @@ function cargarProgresoLocal() {
         const idsCofresVistos = new Set();
         libres.forEach(objeto => {
             if (objeto.tipo !== 106) return;
-            if (idsCofresVistos.has(objeto.id)) objeto.id = `i${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            if (idsCofresVistos.has(objeto.id)) objeto.id = nuevoIdCofre();
             idsCofresVistos.add(objeto.id);
         });
     }
@@ -4950,6 +4950,15 @@ function industriaEnPunto(px, py) {
     )) || null;
 }
 
+// ID único para un cofre nuevo: nunca coincide con otro cofre del mundo.
+function nuevoIdCofre() {
+    let id;
+    do {
+        id = `cofre-${Date.now()}-${Math.floor(Math.random() * 1e9)}`;
+    } while (libres.some(objeto => objeto.id === id) || industrias.some(objeto => objeto.id === id));
+    return id;
+}
+
 function colocarIndustria(herramienta, px, py) {
     const tipo = HERRAMIENTA_A_TIPO[herramienta];
     const conteo = CONTEO_ESTACION[herramienta];
@@ -4959,7 +4968,7 @@ function colocarIndustria(herramienta, px, py) {
         return;
     }
     if (cantidadDisponible(conteo) < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
-    const candidato = { id: `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo), ...(herramienta.startsWith('nft_') ? { nftId: herramienta.slice(4) } : {}) };
+    const candidato = { id: tipo === 106 ? nuevoIdCofre() : `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo), ...(herramienta.startsWith('nft_') ? { nftId: herramienta.slice(4) } : {}) };
     const revision = revisarColocacion(candidato, [...parcelas, ...obstaculosParaParcela()], terrenoLibre());
     if (!revision.ok) { notificar(revision.motivo); return; }
     if (!consumirObjetoEquipado(herramienta, conteo)) return;
