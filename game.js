@@ -6076,8 +6076,8 @@ function gameLoop() {
     actualizarBotonRayo();
     refrescarMisionesAbiertas();
     dibujar();
-    dibujarTemporizadores();
     dibujarHumoPendiente();
+    dibujarTemporizadores();
     requestAnimationFrame(gameLoop);
 }
 
