@@ -474,7 +474,8 @@ function dibujarMinaCanvas(sprite, x, y, alpha = 1) {
     }
     // Todas las minas usan una caja de dibujo común: los estados vacío/lleno
     // nunca cambian de tamaño aunque sus PNG difieran un píxel de ancho.
-    const alto = TAMANO_CUADRO * 2;
+    // Escala visual +20 %: solo cambia el dibujo; la base sigue anclada al suelo y la colisión no cambia.
+    const alto = TAMANO_CUADRO * 2 * 1.2;
     const ancho = alto * (imagen.naturalWidth / imagen.naturalHeight);
     const drawX = x + (TAMANO_CUADRO - ancho) / 2;
     const drawY = y + TAMANO_CUADRO - alto - 4;
