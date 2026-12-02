@@ -2390,6 +2390,13 @@ function cargarProgresoLocal() {
         libres = progreso.libres
             .filter(o => o && typeof o.id === 'string' && TIPOS_LIBRES.includes(o.tipo) && Number.isFinite(o.x) && Number.isFinite(o.y))
             .map(o => ({ ...o, ...dimensionesColision(o.tipo) }));
+        // Dos cofres con el mismo ID compartirían contenido: el repetido recibe un ID propio y empieza vacío.
+        const idsCofresVistos = new Set();
+        libres.forEach(objeto => {
+            if (objeto.tipo !== 106) return;
+            if (idsCofresVistos.has(objeto.id)) objeto.id = `i${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            idsCofresVistos.add(objeto.id);
+        });
     }
     if (progreso.contenidoCofres && typeof progreso.contenidoCofres === 'object' && !Array.isArray(progreso.contenidoCofres)) {
         const idsCofres = new Set(libres.filter(objeto => objeto.tipo === 106).map(objeto => objeto.id));
