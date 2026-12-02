@@ -98,6 +98,7 @@ export const ASSETS_PNG = [
     'assets/herramientas/herramienta_vaso.png',
     'assets/horno_pan.png',
     'assets/industrias/cofre_madera.png',
+    'assets/industrias/mesa_carpinteria_animacion.png',
     'assets/industrias/lecheria_nueva.png',
     'assets/industrias/licuadora_nueva.png',
     'assets/industrias/pozo_nuevo.png',
