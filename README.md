@@ -100,4 +100,4 @@ El cofre de madera se fabrica en la mesa de carpintería, se equipa desde la moc
 
 ## G) Capacidad del inventario
 
-El inventario general tiene una capacidad global de 50 unidades; cada unidad ocupa un 2 %. La hotbar conserva sus cinco espacios independientes y los ítems equipados directamente desde un cofre no ocupan capacidad del inventario general. Las adquisiciones que superen el límite se rechazan sin consumir monedas, productos pendientes, plantas maduras ni energía de recolección.
+El inventario general tiene una capacidad global de 100 unidades; cada unidad ocupa un 1 %. La hotbar conserva sus cinco espacios independientes y los ítems equipados directamente desde un cofre no ocupan capacidad del inventario general. Las adquisiciones que superen el límite se rechazan sin consumir monedas, productos pendientes, plantas maduras ni energía de recolección.

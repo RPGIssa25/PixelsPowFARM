@@ -6,11 +6,11 @@ import {
     tieneEspacioInventario
 } from '../inventario.js';
 
-test('el inventario acepta hasta 50 unidades y rechaza el exceso', () => {
-    assert.equal(tieneEspacioInventario(49, 1), true);
-    assert.equal(tieneEspacioInventario(48, 2), true);
-    assert.equal(tieneEspacioInventario(49, 2), false);
-    assert.equal(tieneEspacioInventario(50, 1), false);
+test('el inventario acepta hasta 100 unidades y rechaza el exceso', () => {
+    assert.equal(tieneEspacioInventario(99, 1), true);
+    assert.equal(tieneEspacioInventario(98, 2), true);
+    assert.equal(tieneEspacioInventario(99, 2), false);
+    assert.equal(tieneEspacioInventario(100, 1), false);
 });
 
 test('cada espacio del cofre apila hasta 99 unidades del mismo ítem', () => {

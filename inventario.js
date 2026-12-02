@@ -1,4 +1,4 @@
-export const CAPACIDAD_INVENTARIO = 50;
+export const CAPACIDAD_INVENTARIO = 100;
 
 export function tieneEspacioInventario(cantidadActual, cantidad = 1) {
     return Number.isInteger(cantidadActual) && cantidadActual >= 0 &&
