@@ -87,6 +87,43 @@ NFTS.forEach(nft => {
 
 // Normaliza los PNG de NFT: los PNG tienen tamaños y márgenes distintos.
 // Calcula la altura en la isla según su parte visible y guarda el recorte para el hotbar.
+// Color del halo de cada NFT. Se calcula de su imagen; los fijos se definen aquí.
+const COLOR_NFT_FIJO = { vaca_premium: '#b15cff' };
+const NFT_COLOR = {};
+// Color más brillante de la imagen: pondera los píxeles vivos y luego sube su brillo al máximo.
+function colorBrillanteNFT(imagen) {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = imagen.naturalWidth;
+    lienzo.height = imagen.naturalHeight;
+    const contexto = lienzo.getContext('2d', { willReadFrequently: true });
+    contexto.drawImage(imagen, 0, 0);
+    const datos = contexto.getImageData(0, 0, lienzo.width, lienzo.height).data;
+    const suma = [0, 0, 0];
+    let pesoTotal = 0;
+    for (let i = 0; i < datos.length; i += 4) {
+        if (datos[i + 3] < 200) continue;
+        const r = datos[i] / 255, g = datos[i + 1] / 255, b = datos[i + 2] / 255;
+        const max = Math.max(r, g, b), min = Math.min(r, g, b);
+        const saturacion = max === 0 ? 0 : (max - min) / max;
+        if (saturacion < 0.35 || max < 0.35) continue;
+        const peso = saturacion * max;
+        suma[0] += r * peso; suma[1] += g * peso; suma[2] += b * peso;
+        pesoTotal += peso;
+    }
+    if (pesoTotal === 0) return '#ffd54a';
+    const [r, g, b] = suma.map(canal => canal / pesoTotal);
+    const escala = 1 / Math.max(r, g, b);
+    return `rgb(${Math.round(r * escala * 255)}, ${Math.round(g * escala * 255)}, ${Math.round(b * escala * 255)})`;
+}
+// Halo fino y brillante alrededor del NFT (dos resplandores pequeños, sin engrosar el contorno).
+function filtroNFT(color) {
+    return `drop-shadow(0 0 2px ${color}) drop-shadow(0 0 1px ${color})`;
+}
+function filtroDeTipoNFT(tipo) {
+    const nft = NFTS[tipo - TIPO_BASE_NFT];
+    return nft && NFT_COLOR[nft.id] ? filtroNFT(NFT_COLOR[nft.id]) : 'none';
+}
+
 // Altura visible media de los animales de granja, en casillas.
 function alturaVisibleAnimalesGranja() {
     const alturas = Object.values(SPRITES_ANIMALES).map(sprite => {
@@ -106,6 +143,7 @@ function prepararNFTs() {
         const limites = medirLimitesVisibles(imagen);
         if (!limites) return;
         const sprite = SPRITES_POR_TIPO[TIPO_NFT[nft.id]];
+        NFT_COLOR[nft.id] = COLOR_NFT_FIJO[nft.id] ?? colorBrillanteNFT(imagen);
         const objetivo = NFT_ANIMALES.has(nft.id) ? alturaAnimal * FACTOR_NFT_ANIMAL : ALTURA_NFT_DECORACION;
         sprite.altura = Math.min(
             objetivo * imagen.naturalHeight / limites.alto,
@@ -3671,6 +3709,7 @@ function renderizarHotbar() {
             const escala = TAMANO_HOTBAR_NFT / Math.max(recorteNFT.ancho, recorteNFT.alto);
             icono.style.width = `${Math.round(recorteNFT.ancho * escala)}px`;
             icono.style.height = `${Math.round(recorteNFT.alto * escala)}px`;
+            icono.style.filter = filtroNFT(NFT_COLOR[objeto.nftId] ?? '#ffd54a');
         } else if (icono.tagName === 'IMG') centrarSpriteHotbar(icono, objeto.sprite ?? spriteAnimal.src);
         const nombre = document.createElement('span');
         nombre.className = 'hotbar-slot-name';
@@ -4449,7 +4488,7 @@ function dibujar() {
                     else if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
-                    else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
+                    else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1, tipo >= TIPO_BASE_NFT ? filtroDeTipoNFT(tipo) : 'none');
                     if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, tipo, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
                     if (tipo === 90 && (estado.pideComida || estado.personajePideAgua)) {
                         ctx.fillStyle = "#e53935";
