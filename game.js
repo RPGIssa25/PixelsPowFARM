@@ -3891,6 +3891,9 @@ function actualizarPieEquipo(pie) {
     boton.classList.toggle('backpack-equip-button-equipar', !enHotbar);
 }
 
+// Únicas comidas que se equipan desde Recursos (para alimentar animales desde la hotbar).
+const ESTADOS_COMIDA_EQUIPABLE = ['comidaGallina', 'comidaCerdo', 'comidaVaca'];
+
 function renderizarRecursosMochila() {
     const lista = document.getElementById('backpack-resources-list');
 
@@ -3919,8 +3922,8 @@ function renderizarRecursosMochila() {
                 ['comidaGallina', 'comidaCerdo', 'comidaVaca'].includes(recurso.estado)
             ));
             item.append(cabecera, visual);
-            const objetoEquipable = objetosEquipables.find(objeto => objeto.id === recurso.estado && objeto.tipo === 'inventario');
-            if (objetoEquipable) item.appendChild(crearPieEquipo(objetoEquipable.id));
+            // Los cultivos y recursos no tienen EQUIPAR: solo las comidas se equipan desde aquí.
+            if (ESTADOS_COMIDA_EQUIPABLE.includes(recurso.estado)) item.appendChild(crearPieEquipo(recurso.estado));
             marcarComidaArrastrable(item, recurso.estado);
             lista.appendChild(item);
         }
@@ -4086,12 +4089,19 @@ function crearIconoMochila(sprite, icono, nombre, esComida = false) {
 }
 
 function renderizarMochila() {
-    const lista = document.getElementById('backpack-equipment-list');
-    lista.replaceChildren();
+    const listas = {
+        semillas: document.getElementById('backpack-seeds-list'),
+        animales: document.getElementById('backpack-animal-list'),
+        equipo: document.getElementById('backpack-equipment-list')
+    };
+    Object.values(listas).forEach(lista => lista.replaceChildren());
 
     objetosEquipables.forEach(objeto => {
+        // Los recursos de la pestaña Recursos (comidas) no se repiten aquí.
+        if (objeto.estado && recursosMochila.some(recurso => recurso.estado === objeto.estado)) return;
         const cantidad = obtenerCantidadObjeto(objeto) + cantidadDirectaHotbar(objeto.estado ?? objeto.id);
         if (cantidad <= 0) return;
+        const lista = objeto.tipo === 'animal' ? listas.animales : objeto.esSemilla ? listas.semillas : listas.equipo;
 
         const spriteAnimal = objeto.tipo === 'animal' ? SPRITES_ANIMALES[objeto.animalTipo] : null;
         const tarjeta = document.createElement('div');
@@ -4149,16 +4159,8 @@ function renderizarMochila() {
 }
 
 function actualizarContadoresProductos() {
-    const modal = document.getElementById('modal-backpack');
-    let seccion = document.getElementById('backpack-animal-resources');
-    if (!seccion) {
-        seccion = document.createElement('div');
-        seccion.id = 'backpack-animal-resources';
-        const titulo = document.createElement('h3');
-        titulo.textContent = 'Productos animales';
-        seccion.appendChild(titulo);
-        modal.insertBefore(seccion, document.getElementById('backpack-equipment-list'));
-    }
+    // Huevo, leche y carne viven en la pestaña Recursos.
+    const seccion = document.getElementById('backpack-resources-list');
 
     [
         { id: 'txt-huevo', nombre: 'Huevos', icono: '🥚', recurso: 'huevo' },
@@ -4299,9 +4301,6 @@ function renderizarCofre() {
         const guardar = document.createElement('button');
         guardar.type = 'button';
         guardar.textContent = 'Guardar';
-        guardar.disabled = !contenido.some(item =>
-            item?.item === recurso.estado && item.cantidad < 99
-        ) && !contenido.some(item => item === null);
         guardar.addEventListener('click', () => guardarItemEnCofre(cofreAbiertoId, recurso.estado));
         fila.append(detalle, guardar);
         inventario.appendChild(fila);
@@ -4321,13 +4320,11 @@ function renderizarCofre() {
             nombre.textContent = `${recurso?.nombre ?? idItem} ×${stack.cantidad}/99`;
             const retirar = document.createElement('button');
             retirar.type = 'button';
-            retirar.textContent = 'Retirar';
+            retirar.textContent = '🎒';
+            retirar.title = 'Pasar a la mochila';
+            retirar.setAttribute('aria-label', 'Pasar a la mochila');
             retirar.addEventListener('click', () => retirarItemDeCofre(cofreAbiertoId, indice));
-            const equipar = document.createElement('button');
-            equipar.type = 'button';
-            equipar.textContent = 'Equipar Hotbar';
-            equipar.addEventListener('click', () => equiparItemDeCofre(cofreAbiertoId, indice));
-            casilla.append(nombre, retirar, equipar);
+            casilla.append(nombre, retirar);
         }
         casillas.appendChild(casilla);
     });
@@ -4352,27 +4349,6 @@ function retirarItemDeCofre(idCofre, indice) {
     const stack = contenido?.[indice];
     if (!contenido || !stack) return;
     if (!agregarAlInventario(stack.item, 1, 'Inventario Lleno-usa tus cofres')) return;
-    stack.cantidad -= 1;
-    if (stack.cantidad === 0) contenido[indice] = null;
-    actualizarUI();
-}
-
-function equiparItemDeCofre(idCofre, indice) {
-    const contenido = contenidoCofres[idCofre];
-    const stack = contenido?.[indice];
-    if (!stack || !recursosInventarioCofre().some(recurso => recurso.estado === stack.item)) return;
-    const espacioLibre = hotbar.indexOf(null);
-    if (espacioLibre === -1) {
-        notificar('Hotbar Lleno');
-        return;
-    }
-    const idHotbar = idHotbarParaItem(stack.item);
-    if (hotbar.includes(idHotbar)) {
-        notificar('Ese ítem ya está en la Hotbar.');
-        return;
-    }
-    hotbar[espacioLibre] = idHotbar;
-    hotbarDirecto[espacioLibre] = stack.item;
     stack.cantidad -= 1;
     if (stack.cantidad === 0) contenido[indice] = null;
     actualizarUI();

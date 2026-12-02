@@ -134,15 +134,19 @@
             <progress id="backpack-capacity-progress" max="100" value="0"></progress>
         </div>
         <div id="backpack-pestanas">
+            <button data-pestana="semillas" onclick="cambiarPestanaMochila('semillas')">Semillas</button>
             <button data-pestana="recursos" onclick="cambiarPestanaMochila('recursos')">Recursos</button>
             <button data-pestana="animales" onclick="cambiarPestanaMochila('animales')">Animales</button>
             <button data-pestana="equipo" onclick="cambiarPestanaMochila('equipo')">Equipo</button>
+        </div>
+        <div class="backpack-panel" data-panel="semillas">
+            <div id="backpack-seeds-list"></div>
         </div>
         <div class="backpack-panel" data-panel="recursos">
             <div id="backpack-resources-list"></div>
         </div>
         <div class="backpack-panel" data-panel="animales">
-            <div id="backpack-animal-resources"></div>
+            <div id="backpack-animal-list"></div>
         </div>
         <div class="backpack-panel" data-panel="equipo">
             <div id="backpack-equipment-list"></div>
