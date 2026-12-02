@@ -5235,6 +5235,14 @@ function quitarConPala(px, py) {
         notificar('Vacía el cofre antes de quitarlo.');
         return;
     }
+    if (industria && productosListosEstaciones[industria.id]) {
+        notificar(`Primero recoge ${productosListosEstaciones[industria.id].nombre} de tu ${productosListosEstaciones[industria.id].estacion}. Luego podrás quitarla.`);
+        return;
+    }
+    if (industria && trabajosEstaciones[industria.id]) {
+        notificar(`Espera a que termine ${trabajosEstaciones[industria.id].nombre} antes de quitar la ${trabajosEstaciones[industria.id].estacion}.`);
+        return;
+    }
     if (!agregarAlInventario(item.conteo, 1, 'Inventario Lleno')) return;
     if (industria) industrias = industrias.filter(i => i !== industria);
     else libres = libres.filter(o => o !== objeto);
