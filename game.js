@@ -193,6 +193,7 @@ const EFECTOS_INDUSTRIA = {
 };
 const PUNTOS_EFECTO = {}; // tipo -> { fuego: {x, y}, humo: {x, y} } en fracciones del PNG
 const HUMO_INDUSTRIA = new Map(); // id -> partículas de humo
+const HUMO_PENDIENTE = []; // humo de este cuadro, dibujado al final
 // Localiza el fuego (zona naranja más brillante) y el humo (centro de la parte alta) leyendo el PNG.
 function prepararPuntosEfecto(tipo, imagen) {
     const ancho = imagen.naturalWidth, alto = imagen.naturalHeight;
@@ -256,25 +257,32 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
     ctx.restore();
     if (efecto.tipo === 'parrilla' || !puntos.humo) return;
-    // Humo: sale de la parte alta, sube y se desvanece.
+    // Humo: se guarda para dibujarlo después de los temporizadores, así no lo tapan.
     const particulas = HUMO_INDUSTRIA.get(industria.id) ?? [];
-    if (!particulas.length || ahora - particulas[particulas.length - 1].nace > 380) {
+    if (!particulas.length || ahora - particulas[particulas.length - 1].nace > 220) {
         particulas.push({ nace: ahora });
     }
-    const hx = dx + puntos.humo.x * ancho;
-    const hy = dy + puntos.humo.y * alto;
-    const vivas = particulas.filter(p => ahora - p.nace < 2200);
+    const vivas = particulas.filter(p => ahora - p.nace < 3200);
     HUMO_INDUSTRIA.set(industria.id, vivas);
-    ctx.save();
-    vivas.forEach(p => {
-        const vida = (ahora - p.nace) / 2200;
-        ctx.globalAlpha = 0.45 * (1 - vida);
-        ctx.fillStyle = '#b8b8b8';
-        ctx.beginPath();
-        ctx.arc(hx + Math.sin(vida * 5) * 3, hy - vida * 34, 3 + vida * 7, 0, Math.PI * 2);
-        ctx.fill();
+    HUMO_PENDIENTE.push({ x: dx + puntos.humo.x * ancho, y: dy + puntos.humo.y * alto, particulas: vivas, transformacion: ctx.getTransform() });
+}
+// Dibuja el humo encima de todo (incluidos los temporizadores). Sube alto y se desvanece.
+function dibujarHumoPendiente() {
+    const ahora = Date.now();
+    HUMO_PENDIENTE.forEach(humo => {
+        ctx.save();
+        ctx.setTransform(humo.transformacion);
+        humo.particulas.forEach(p => {
+            const vida = (ahora - p.nace) / 3200;
+            ctx.globalAlpha = 0.7 * (1 - vida) * (1 - vida * 0.3);
+            ctx.fillStyle = vida < 0.5 ? '#d4d4d4' : '#a8a8a8';
+            ctx.beginPath();
+            ctx.arc(humo.x + Math.sin(vida * 6 + p.nace) * 4, humo.y - vida * 80, 4 + vida * 12, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.restore();
     });
-    ctx.restore();
+    HUMO_PENDIENTE.length = 0;
 }
 
 // Halo pre-renderizado a la resolución original del PNG, para que siga nítido al hacer zoom.
@@ -6069,6 +6077,7 @@ function gameLoop() {
     refrescarMisionesAbiertas();
     dibujar();
     dibujarTemporizadores();
+    dibujarHumoPendiente();
     requestAnimationFrame(gameLoop);
 }
 
