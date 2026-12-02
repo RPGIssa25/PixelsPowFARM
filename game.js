@@ -453,6 +453,43 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, fil
     }
 }
 
+// La mesa usa cuatro fotogramas horizontales. Solo anima mientras tiene una receta en proceso.
+function dibujarMesaCarpinteria(industria, x, y, sprite) {
+    const trabajoActivo = !!trabajosEstaciones[industria.id];
+    if (!trabajoActivo) {
+        dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
+        return;
+    }
+
+    const hoja = obtenerImagenSprite('assets/industrias/mesa_carpinteria_animacion.png');
+    const mesaBase = obtenerImagenSprite(sprite.src);
+    if (!hoja || !hoja.complete || !hoja.naturalWidth || !mesaBase || !mesaBase.complete || !mesaBase.naturalWidth) {
+        dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
+        return;
+    }
+
+    const cantidadFotogramas = 4;
+    const anchoFotograma = hoja.naturalWidth / cantidadFotogramas;
+    const fotograma = Math.floor(Date.now() / 125) % cantidadFotogramas;
+    const alto = TAMANO_CUADRO * sprite.altura;
+    // El ancho y alto de destino se calculan desde el PNG estático actual:
+    // los fotogramas no alteran el tamaño, la posición ni la huella de la mesa.
+    const ancho = mesaBase.naturalWidth * alto / mesaBase.naturalHeight;
+    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
+    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    const calidadAnterior = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(
+        hoja,
+        fotograma * anchoFotograma, 0, anchoFotograma, hoja.naturalHeight,
+        drawX, drawY, Math.round(ancho), Math.round(alto)
+    );
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+    ctx.imageSmoothingQuality = calidadAnterior;
+}
+
 function crearImagenSprite(src, fallback, alt, className = 'sprite-ui') {
     const imagen = document.createElement('img');
     imagen.alt = alt;
@@ -4739,8 +4776,14 @@ function dibujar() {
     ).forEach(industria => {
         const sprite = SPRITES_POR_TIPO[industria.tipo];
         const posicion = posicionVisualDeObjeto('industria', industria);
-        dibujarSpriteCanvas(sprite.src, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite.altura, sprite.fallback);
-        dibujarEfectosIndustria(industria, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO, sprite);
+        const xIndustria = offsetX + posicion.x - TAMANO_CUADRO / 2;
+        const yIndustria = offsetY + posicion.y - TAMANO_CUADRO;
+        if (industria.tipo === 52) {
+            dibujarMesaCarpinteria(industria, xIndustria, yIndustria, sprite);
+        } else {
+            dibujarSpriteCanvas(sprite.src, xIndustria, yIndustria, sprite.altura, sprite.fallback);
+        }
+        dibujarEfectosIndustria(industria, xIndustria, yIndustria, sprite);
     });
     // Los animales ya no están en una casilla: se dibujan al final, de arriba hacia abajo.
     [...animalesEnMapa].sort((a, b) =>
