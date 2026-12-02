@@ -278,7 +278,9 @@ function dibujarHumoPendiente() {
             const cx = humo.x + Math.sin(vida * 6 + p.nace) * 4;
             const cy = humo.y - vida * 46;
             const radio = 6 + vida * 10;
-            ctx.globalAlpha = 0.95 * (1 - vida) * (1 - vida * 0.3);
+            // Entrada gradual: la nube nace transparente para no aparecer de golpe (ese salto se veía como parpadeo).
+            const entrada = Math.min(1, vida / 0.2);
+            ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
             // Nube: tres bocanadas suaves, una central y dos laterales, sin bordes de círculo.
             [[0, 0, 1], [-radio * 0.6, radio * 0.25, 0.8], [radio * 0.6, radio * 0.2, 0.85]].forEach(([dx, dy, escala]) => {
                 const x = cx + dx, y = cy + dy, r = radio * escala;
