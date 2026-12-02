@@ -24,7 +24,7 @@ const SPRITES_POR_TIPO = {
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, topeVisible: true, huella:{ anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
-    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 1.55, alturaVisual: 2.45, huella: null },
+    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 1.55, alturaVisual: 1.8, huella: null },
     56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
@@ -287,31 +287,15 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         const py = dy + puntos.fuego.y * alto;
 
         ctx.save();
-        if (esLecheria) {
-            const radioX = ancho * 0.22;
-            const radioY = alto * 0.035;
-            ctx.globalAlpha = pulso;
-            ctx.shadowColor = 'rgba(255, 115, 20, 0.9)';
-            ctx.shadowBlur = 16;
-            const llama = ctx.createRadialGradient(px, py, 0, px, py, radioX);
-            llama.addColorStop(0, 'rgba(255, 238, 125, 0.98)');
-            llama.addColorStop(0.48, 'rgba(255, 145, 35, 0.86)');
-            llama.addColorStop(1, 'rgba(220, 55, 15, 0)');
-            ctx.fillStyle = llama;
-            ctx.beginPath();
-            ctx.ellipse(px, py, radioX, radioY, 0, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            const [r, g, b] = efecto.color;
-            const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
-            ctx.globalCompositeOperation = 'lighter';
-            const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
-            luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
-            luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
-            luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-            ctx.fillStyle = luz;
-            ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
-        }
+        const [r, g, b] = efecto.color;
+        const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
+        ctx.globalCompositeOperation = 'lighter';
+        const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
+        luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
+        luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
+        luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        ctx.fillStyle = luz;
+        ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
         ctx.restore();
     }
 
