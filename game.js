@@ -123,6 +123,32 @@ function filtroDeTipoNFT(tipo) {
     const nft = NFTS[tipo - TIPO_BASE_NFT];
     return nft && NFT_COLOR[nft.id] ? filtroNFT(NFT_COLOR[nft.id]) : 'none';
 }
+// Halo ya dibujado a tamaño de juego: se calcula una vez, no en cada cuadro (el filtro es muy costoso por cuadro).
+const NFT_HALO = {};
+const PADDING_HALO = 4;
+function prepararHaloNFT(tipo, imagen, altura) {
+    const escala = TAMANO_CUADRO * altura / imagen.naturalHeight;
+    const ancho = Math.ceil(imagen.naturalWidth * escala);
+    const alto = Math.ceil(TAMANO_CUADRO * altura);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho + PADDING_HALO * 2;
+    lienzo.height = alto + PADDING_HALO * 2;
+    const contexto = lienzo.getContext('2d');
+    contexto.imageSmoothingEnabled = true;
+    contexto.imageSmoothingQuality = 'high';
+    contexto.filter = filtroDeTipoNFT(tipo);
+    contexto.drawImage(imagen, PADDING_HALO, PADDING_HALO, ancho, alto);
+    NFT_HALO[tipo] = lienzo;
+}
+// Dibuja un NFT con su halo ya listo, en la misma posición que dibujarSpriteCanvas.
+function dibujarNFTHalo(tipo, x, y) {
+    const lienzo = NFT_HALO[tipo];
+    const alto = lienzo.height - PADDING_HALO * 2;
+    const ancho = lienzo.width - PADDING_HALO * 2;
+    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2) - PADDING_HALO;
+    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4) - PADDING_HALO;
+    ctx.drawImage(lienzo, drawX, drawY);
+}
 
 // Altura visible media de los animales de granja, en casillas.
 function alturaVisibleAnimalesGranja() {
@@ -149,6 +175,7 @@ function prepararNFTs() {
             objetivo * imagen.naturalHeight / limites.alto,
             ANCHO_MAXIMO_NFT * imagen.naturalHeight / limites.ancho
         );
+        prepararHaloNFT(TIPO_NFT[nft.id], imagen, sprite.altura);
         const lienzo = document.createElement('canvas');
         lienzo.width = limites.ancho;
         lienzo.height = limites.alto;
@@ -4488,7 +4515,8 @@ function dibujar() {
                     else if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
-                    else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1, tipo >= TIPO_BASE_NFT ? filtroDeTipoNFT(tipo) : 'none');
+                    else if (NFT_HALO[tipo]) dibujarNFTHalo(tipo, x, y);
+                    else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, tipo, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
                     if (tipo === 90 && (estado.pideComida || estado.personajePideAgua)) {
                         ctx.fillStyle = "#e53935";
