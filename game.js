@@ -463,6 +463,49 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, fil
     }
 }
 
+// Los cinco fotogramas se preparan una sola vez; cada mesa reutiliza el mismo
+// lienzo ya escalado, evitando recortar y suavizar el spritesheet en cada frame.
+let CACHE_MESA_CARPINTERIA = null;
+
+function prepararFotogramasMesaCarpinteria(imagen, sprite) {
+    const alto = TAMANO_CUADRO * sprite.altura;
+    const ancho = 307 * (alto / 432);
+    const anchoDestino = Math.round(ancho);
+    const altoDestino = Math.round(alto);
+
+    if (
+        CACHE_MESA_CARPINTERIA?.imagen === imagen &&
+        CACHE_MESA_CARPINTERIA.ancho === anchoDestino &&
+        CACHE_MESA_CARPINTERIA.alto === altoDestino
+    ) {
+        return CACHE_MESA_CARPINTERIA;
+    }
+
+    const anchoFotograma = imagen.naturalWidth / 5;
+    const fotogramas = Array.from({ length: 5 }, (_, indice) => {
+        const lienzo = document.createElement('canvas');
+        lienzo.width = anchoDestino;
+        lienzo.height = altoDestino;
+        const contexto = lienzo.getContext('2d');
+        contexto.imageSmoothingEnabled = true;
+        contexto.imageSmoothingQuality = 'high';
+        contexto.drawImage(
+            imagen,
+            indice * anchoFotograma, 0, anchoFotograma, imagen.naturalHeight,
+            0, 0, anchoDestino, altoDestino
+        );
+        return lienzo;
+    });
+
+    CACHE_MESA_CARPINTERIA = {
+        imagen,
+        ancho: anchoDestino,
+        alto: altoDestino,
+        fotogramas
+    };
+    return CACHE_MESA_CARPINTERIA;
+}
+
 // La mesa usa una sola tira horizontal con cinco fotogramas: reposo y cuatro etapas del martillo.
 function dibujarMesaCarpinteria(industria, x, y, sprite) {
     const imagen = obtenerImagenSprite('assets/industrias/mesa_carpinteria_nueva_spritesheet.png');
@@ -476,27 +519,10 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
         return;
     }
 
-    // Cinco celdas iguales. Se conserva la caja de dibujo y el anclaje que ya tenía la mesa.
-    const anchoFotograma = imagen.naturalWidth / 5;
-    const altoFotograma = imagen.naturalHeight;
-    const alto = TAMANO_CUADRO * sprite.altura;
-    const ancho = 307 * (alto / 432);
-    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
-    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
-    const anchoDestino = Math.round(ancho);
-    const altoDestino = Math.round(alto);
-
-    const suavizadoAnterior = ctx.imageSmoothingEnabled;
-    const calidadAnterior = ctx.imageSmoothingQuality;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(
-        imagen,
-        fotograma * anchoFotograma, 0, anchoFotograma, altoFotograma,
-        drawX, drawY, anchoDestino, altoDestino
-    );
-    ctx.imageSmoothingEnabled = suavizadoAnterior;
-    ctx.imageSmoothingQuality = calidadAnterior;
+    const cache = prepararFotogramasMesaCarpinteria(imagen, sprite);
+    const drawX = Math.round(x + (TAMANO_CUADRO - cache.ancho) / 2);
+    const drawY = Math.round(y + TAMANO_CUADRO - cache.alto - 4);
+    ctx.drawImage(cache.fotogramas[fotograma], drawX, drawY);
 }
 function crearImagenSprite(src, fallback, alt, className = 'sprite-ui') {
     const imagen = document.createElement('img');
