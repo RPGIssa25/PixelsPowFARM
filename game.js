@@ -24,7 +24,7 @@ const SPRITES_POR_TIPO = {
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, topeVisible: true, huella:{ anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
-    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 2.45, huella: null },
+    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 1.55, alturaVisual: 2.45, huella: null },
     56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
@@ -245,7 +245,7 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     if (!efecto || !puntos) return;
     const imagen = obtenerImagenSprite(sprite.src);
     if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
-    const alto = TAMANO_CUADRO * sprite.altura;
+    const alto = TAMANO_CUADRO * (sprite.alturaVisual ?? sprite.altura);
     const ancho = imagen.naturalWidth * alto / imagen.naturalHeight;
     const dx = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
     const dy = Math.round(y + TAMANO_CUADRO - alto - 4);
@@ -4868,7 +4868,7 @@ function dibujar() {
         if (industria.tipo === 52) {
             dibujarMesaCarpinteria(industria, xIndustria, yIndustria, sprite);
         } else {
-            dibujarSpriteCanvas(sprite.src, xIndustria, yIndustria, sprite.altura, sprite.fallback);
+            dibujarSpriteCanvas(sprite.src, xIndustria, yIndustria, sprite.alturaVisual ?? sprite.altura, sprite.fallback);
         }
         dibujarEfectosIndustria(industria, xIndustria, yIndustria, sprite);
     });
