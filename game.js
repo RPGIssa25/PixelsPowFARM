@@ -123,31 +123,37 @@ function filtroDeTipoNFT(tipo) {
     const nft = NFTS[tipo - TIPO_BASE_NFT];
     return nft && NFT_COLOR[nft.id] ? filtroNFT(NFT_COLOR[nft.id]) : 'none';
 }
-// Halo ya dibujado a tamaño de juego: se calcula una vez, no en cada cuadro (el filtro es muy costoso por cuadro).
+// Halo pre-renderizado a la resolución original del PNG, para que siga nítido al hacer zoom.
+// Se calcula una vez; en cada cuadro solo se dibuja escalado (sin volver a aplicar filtros).
 const NFT_HALO = {};
-const PADDING_HALO = 4;
+const PADDING_HALO_FUENTE = 16;
 function prepararHaloNFT(tipo, imagen, altura) {
+    const pad = PADDING_HALO_FUENTE;
     const escala = TAMANO_CUADRO * altura / imagen.naturalHeight;
-    const ancho = Math.ceil(imagen.naturalWidth * escala);
-    const alto = Math.ceil(TAMANO_CUADRO * altura);
+    const k = 1 / escala; // 1 px de pantalla equivale a k px del PNG original
     const lienzo = document.createElement('canvas');
-    lienzo.width = ancho + PADDING_HALO * 2;
-    lienzo.height = alto + PADDING_HALO * 2;
+    lienzo.width = imagen.naturalWidth + pad * 2;
+    lienzo.height = imagen.naturalHeight + pad * 2;
     const contexto = lienzo.getContext('2d');
-    contexto.imageSmoothingEnabled = true;
-    contexto.imageSmoothingQuality = 'high';
-    contexto.filter = filtroDeTipoNFT(tipo);
-    contexto.drawImage(imagen, PADDING_HALO, PADDING_HALO, ancho, alto);
-    NFT_HALO[tipo] = lienzo;
+    contexto.filter = `${filtroNFT(NFT_COLOR[NFTS[tipo - TIPO_BASE_NFT].id]).replace(/(\d+)px/g, (_, n) => `${n * k}px`)}`;
+    contexto.drawImage(imagen, pad, pad);
+    NFT_HALO[tipo] = { lienzo, altura, pad };
 }
-// Dibuja un NFT con su halo ya listo, en la misma posición que dibujarSpriteCanvas.
+// Dibuja un NFT con su halo, en la misma posición que dibujarSpriteCanvas.
 function dibujarNFTHalo(tipo, x, y) {
-    const lienzo = NFT_HALO[tipo];
-    const alto = lienzo.height - PADDING_HALO * 2;
-    const ancho = lienzo.width - PADDING_HALO * 2;
-    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2) - PADDING_HALO;
-    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4) - PADDING_HALO;
-    ctx.drawImage(lienzo, drawX, drawY);
+    const { lienzo, altura, pad } = NFT_HALO[tipo];
+    const alto = TAMANO_CUADRO * altura;
+    const escala = alto / (lienzo.height - pad * 2);
+    const ancho = (lienzo.width - pad * 2) * escala;
+    const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
+    const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
+    const suavizadoAnterior = ctx.imageSmoothingEnabled;
+    const calidadAnterior = ctx.imageSmoothingQuality;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(lienzo, drawX - pad * escala, drawY - pad * escala, lienzo.width * escala, lienzo.height * escala);
+    ctx.imageSmoothingEnabled = suavizadoAnterior;
+    ctx.imageSmoothingQuality = calidadAnterior;
 }
 
 // Altura visible media de los animales de granja, en casillas.
