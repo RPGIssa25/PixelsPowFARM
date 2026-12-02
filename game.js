@@ -208,7 +208,7 @@ function prepararPuntosEfecto(tipo, imagen) {
     if (tipo === 51) {
         // Parrilla: brillo debajo de la carne, en el tercio inferior del dibujo.
         PUNTOS_EFECTO[tipo] = {
-            fuego: { x: (limites.izq + limites.der) / 2 / ancho, y: (limites.arr + limites.alto * 0.82) / alto },
+            fuego: { x: (limites.izq + limites.der) / 2 / ancho, y: (limites.arr + limites.alto * 0.3) / alto },
             humo: null
         };
         return;
@@ -247,11 +247,12 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     const [r, g, b] = efecto.color;
     const px = dx + puntos.fuego.x * ancho;
     const py = dy + puntos.fuego.y * alto;
-    const radio = ancho * 0.45;
+    const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
-    luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.55 * pulso})`);
+    luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
+    luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
     luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
     ctx.fillStyle = luz;
     ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
@@ -274,11 +275,23 @@ function dibujarHumoPendiente() {
         ctx.setTransform(humo.transformacion);
         humo.particulas.forEach(p => {
             const vida = (ahora - p.nace) / 3200;
-            ctx.globalAlpha = 0.7 * (1 - vida) * (1 - vida * 0.3);
-            ctx.fillStyle = vida < 0.5 ? '#d4d4d4' : '#a8a8a8';
-            ctx.beginPath();
-            ctx.arc(humo.x + Math.sin(vida * 6 + p.nace) * 4, humo.y - vida * 80, 4 + vida * 12, 0, Math.PI * 2);
-            ctx.fill();
+            const cx = humo.x + Math.sin(vida * 6 + p.nace) * 4;
+            const cy = humo.y - vida * 46;
+            const radio = 6 + vida * 10;
+            ctx.globalAlpha = 0.95 * (1 - vida) * (1 - vida * 0.3);
+            // Nube: tres bocanadas suaves, una central y dos laterales, sin bordes de círculo.
+            [[0, 0, 1], [-radio * 0.6, radio * 0.25, 0.8], [radio * 0.6, radio * 0.2, 0.85]].forEach(([dx, dy, escala]) => {
+                const x = cx + dx, y = cy + dy, r = radio * escala;
+                const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
+                const color = vida < 0.5 ? '235, 235, 235' : '190, 190, 190';
+                degradado.addColorStop(0, `rgba(${color}, 1)`);
+                degradado.addColorStop(0.6, `rgba(${color}, 0.85)`);
+                degradado.addColorStop(1, `rgba(${color}, 0)`);
+                ctx.fillStyle = degradado;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            });
         });
         ctx.restore();
     });
@@ -3138,14 +3151,24 @@ function dibujarTemporizadores() {
         return objeto ? objeto.tipo : undefined;
     };
 
+    // Molino: la barra y el LISTO quedan a mitad de su altura, sobre la puerta.
+    const topeEstacion = (llave, y) => {
+        const tipo = tipoDeEstacion(llave);
+        if (tipo === 54) {
+            const mitad = y + TAMANO_CUADRO - 4 - TAMANO_CUADRO * SPRITES_POR_TIPO[54].altura / 2;
+            return Math.round(mitad + 15);
+        }
+        return topeDeSprite(y, tipo);
+    };
+
     Object.entries(trabajosEstaciones).forEach(([llave, trabajo]) => {
         const { x, y } = origenDeLlave(llave, offsetX, offsetY);
-        dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion, topeDeSprite(y, tipoDeEstacion(llave)));
+        dibujarEtiquetaTiempo(x, y, trabajo.fin - ahora, trabajo.duracion, topeEstacion(llave, y));
     });
 
     Object.keys(productosListosEstaciones).forEach(llave => {
         const { x, y } = origenDeLlave(llave, offsetX, offsetY);
-        dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', topeDeSprite(y, tipoDeEstacion(llave)));
+        dibujarEtiquetaTexto(x, y, '✔ Listo', '#2e7d32', topeEstacion(llave, y));
     });
 }
 
