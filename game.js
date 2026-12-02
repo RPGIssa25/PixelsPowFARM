@@ -24,7 +24,7 @@ const SPRITES_POR_TIPO = {
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, topeVisible: true, huella:{ anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
-    55: { src: 'assets/industrias/lecheria_nueva.png', fallback: '🧀', altura: 1.55, huella: null },
+    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 2.45, huella: null },
     56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
@@ -189,7 +189,8 @@ async function imagenContornoSuave(imagen) {
 const EFECTOS_INDUSTRIA = {
     50: { tipo: 'horno', color: [255, 140, 40] },
     53: { tipo: 'fundicion', color: [255, 140, 40] },
-    51: { tipo: 'parrilla', color: [255, 50, 30] }
+    51: { tipo: 'parrilla', color: [255, 50, 30] },
+    55: { tipo: 'lecheria', color: [255, 145, 35] }
 };
 const PUNTOS_EFECTO = {}; // tipo -> { fuego: {x, y}, humo: {x, y} } en fracciones del PNG
 const HUMO_INDUSTRIA = new Map(); // id -> partículas de humo
@@ -197,6 +198,14 @@ const HUMO_PENDIENTE = []; // humo de este cuadro, dibujado al final
 // Localiza el fuego (zona naranja más brillante) y el humo (centro de la parte alta) leyendo el PNG.
 function prepararPuntosEfecto(tipo, imagen) {
     const ancho = imagen.naturalWidth, alto = imagen.naturalHeight;
+    if (tipo === 55) {
+        // Coordenadas relativas al PNG vertical: fuego en la base y vapor sobre el caldero.
+        PUNTOS_EFECTO[tipo] = {
+            fuego: { x: 0.5, y: 0.875 },
+            humo: { x: 0.5, y: 0.645 }
+        };
+        return;
+    }
     const lienzo = document.createElement('canvas');
     lienzo.width = ancho; lienzo.height = alto;
     const contexto = lienzo.getContext('2d', { willReadFrequently: true });
@@ -241,39 +250,79 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     const dx = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
     const dy = Math.round(y + TAMANO_CUADRO - alto - 4);
     const encendida = efecto.tipo === 'parrilla' ? parrillaEncendida(industria.id) : !!trabajosEstaciones[industria.id];
-    if (!encendida) { HUMO_INDUSTRIA.delete(industria.id); return; }
+    const esLecheria = efecto.tipo === 'lecheria';
     const ahora = Date.now();
-    const pulso = 0.75 + 0.25 * Math.sin(ahora / 260);
-    const [r, g, b] = efecto.color;
-    const px = dx + puntos.fuego.x * ancho;
-    const py = dy + puntos.fuego.y * alto;
-    const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
-    luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
-    luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
-    luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-    ctx.fillStyle = luz;
-    ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
-    ctx.restore();
-    if (efecto.tipo === 'parrilla' || !puntos.humo) return;
-    // Humo: se guarda para dibujarlo después de los temporizadores, así no lo tapan.
     const particulas = HUMO_INDUSTRIA.get(industria.id) ?? [];
-    if (!particulas.length || ahora - particulas[particulas.length - 1].nace > 220) {
-        particulas.push({ nace: ahora });
+
+    // En la lechería, al detenerse no nacen más partículas: las existentes terminan su ciclo.
+    if (!encendida && !esLecheria) {
+        HUMO_INDUSTRIA.delete(industria.id);
+        return;
     }
-    // Compacta la lista en el mismo arreglo para evitar crear un array nuevo en cada fotograma.
-    let cantidadVivas = 0;
-    for (let i = 0; i < particulas.length; i++) {
-        const particula = particulas[i];
-        if (ahora - particula.nace < 3200) {
-            particulas[cantidadVivas++] = particula;
+
+    if (puntos.humo) {
+        // Compacta el mismo arreglo y elimina partículas vencidas sin crear arreglos temporales.
+        let cantidadVivas = 0;
+        for (let i = 0; i < particulas.length; i++) {
+            const particula = particulas[i];
+            if (ahora - particula.nace < 3200) {
+                particulas[cantidadVivas++] = particula;
+            }
         }
+        particulas.length = cantidadVivas;
+
+        if (encendida && particulas.length < 20 &&
+            (!particulas.length || ahora - particulas[particulas.length - 1].nace > 220)) {
+            particulas.push({ nace: ahora });
+        }
+
+        if (particulas.length) HUMO_INDUSTRIA.set(industria.id, particulas);
+        else HUMO_INDUSTRIA.delete(industria.id);
     }
-    particulas.length = cantidadVivas;
-    HUMO_INDUSTRIA.set(industria.id, particulas);
-    HUMO_PENDIENTE.push({ x: dx + puntos.humo.x * ancho, y: dy + puntos.humo.y * alto, particulas, transformacion: ctx.getTransform() });
+
+    // El fuego solo aparece mientras existe una receta en progreso.
+    if (encendida) {
+        const pulso = 0.72 + 0.28 * Math.sin(ahora / 360);
+        const px = dx + puntos.fuego.x * ancho;
+        const py = dy + puntos.fuego.y * alto;
+
+        ctx.save();
+        if (esLecheria) {
+            const radioX = ancho * 0.22;
+            const radioY = alto * 0.035;
+            ctx.globalAlpha = pulso;
+            ctx.shadowColor = 'rgba(255, 115, 20, 0.9)';
+            ctx.shadowBlur = 16;
+            const llama = ctx.createRadialGradient(px, py, 0, px, py, radioX);
+            llama.addColorStop(0, 'rgba(255, 238, 125, 0.98)');
+            llama.addColorStop(0.48, 'rgba(255, 145, 35, 0.86)');
+            llama.addColorStop(1, 'rgba(220, 55, 15, 0)');
+            ctx.fillStyle = llama;
+            ctx.beginPath();
+            ctx.ellipse(px, py, radioX, radioY, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            const [r, g, b] = efecto.color;
+            const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
+            ctx.globalCompositeOperation = 'lighter';
+            const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
+            luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
+            luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
+            luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.fillStyle = luz;
+            ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
+        }
+        ctx.restore();
+    }
+
+    if (efecto.tipo === 'parrilla' || !puntos.humo || !particulas.length) return;
+    // El humo se dibuja al final del cuadro, incluso si la lechería acaba de detenerse.
+    HUMO_PENDIENTE.push({
+        x: dx + puntos.humo.x * ancho,
+        y: dy + puntos.humo.y * alto,
+        particulas,
+        transformacion: ctx.getTransform()
+    });
 }
 // Dibuja el humo encima de todo (incluidos los temporizadores). Sube alto y se desvanece.
 function dibujarHumoPendiente() {
@@ -781,7 +830,7 @@ const objetosEquipables = [
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', sprite: 'assets/herramientas/herramienta_vaso.png', tipo: 'herramienta' },
     { id: 'pala', nombre: 'Pala', icono: '🪏', tipo: 'herramienta' },
-    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_nueva.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
+    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_vertical.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
