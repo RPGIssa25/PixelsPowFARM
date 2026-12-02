@@ -24,7 +24,7 @@ const SPRITES_POR_TIPO = {
     52: { src: 'assets/mesa_carpinteria.png', fallback: '🪚', altura: 1.55, topeVisible: true, huella:{ anchoImagen: 307, altoImagen: 432, izq: 12, arr: 86, der: 288, aba: 321 } },
     53: { src: 'assets/fundicion.png', fallback: '🏭', altura: 1.55, topeVisible: true, huella: { anchoImagen: 308, altoImagen: 432, izq: 51, arr: 63, der: 272, aba: 329 } },
     54: { src: 'assets/molino_alto.png', fallback: '🌾', altura: 3.2, huella: null, esMolino: true },
-    55: { src: 'assets/industrias/lecheria_vertical.png', fallback: '🧀', altura: 1.55, alturaVisual: 1.8, huella: null },
+    55: { src: 'assets/industrias/lecheria_vertical_chibi.png', fallback: '🧀', altura: 1.55, alturaVisual: 2.0, huella: null },
     56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
@@ -238,10 +238,30 @@ function prepararPuntosEfecto(tipo, imagen) {
         humo: pesoHumo ? { x: hx / pesoHumo / ancho, y: hy / pesoHumo / alto } : { x: 0.5, y: 0.05 }
     };
 }
+// Puntos fijos de la lechería (fracciones del PNG chibi): boca del horno y tapa superior del barril.
+const PUNTOS_LECHERIA = { fuego: { x: 0.62, y: 0.87 }, humo: { x: 0.47, y: 0.07 } };
+// Óvalo de fuego de la lechería: naranja con núcleo amarillo, con pulso suave.
+function dibujarLlamaLecheria(px, py, ancho, pulso) {
+    const radio = ancho * 0.16;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(px, py);
+    ctx.scale(0.7, 1.4);
+    const llama = ctx.createRadialGradient(0, 0, 0, 0, 0, radio);
+    llama.addColorStop(0, `rgba(255, 235, 120, ${0.9 * pulso})`);
+    llama.addColorStop(0.45, `rgba(255, 140, 40, ${0.75 * pulso})`);
+    llama.addColorStop(1, 'rgba(255, 90, 20, 0)');
+    ctx.fillStyle = llama;
+    ctx.beginPath();
+    ctx.arc(0, 0, radio, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
 // Dibuja la luz y el humo de una industria con la misma geometría que dibujarSpriteCanvas.
 function dibujarEfectosIndustria(industria, x, y, sprite) {
     const efecto = EFECTOS_INDUSTRIA[industria.tipo];
-    const puntos = PUNTOS_EFECTO[industria.tipo];
+    const puntos = industria.tipo === 55 ? PUNTOS_LECHERIA : PUNTOS_EFECTO[industria.tipo];
     if (!efecto || !puntos) return;
     const imagen = obtenerImagenSprite(sprite.src);
     if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
@@ -254,8 +274,8 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
     const ahora = Date.now();
     const particulas = HUMO_INDUSTRIA.get(industria.id) ?? [];
 
-    // En la lechería, al detenerse no nacen más partículas: las existentes terminan su ciclo.
-    if (!encendida && !esLecheria) {
+    // Si la estación está inactiva, no se ve ni fuego ni humo (la lechería incluida).
+    if (!encendida) {
         HUMO_INDUSTRIA.delete(industria.id);
         return;
     }
@@ -286,17 +306,21 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         const px = dx + puntos.fuego.x * ancho;
         const py = dy + puntos.fuego.y * alto;
 
-        ctx.save();
-        const [r, g, b] = efecto.color;
-        const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
-        ctx.globalCompositeOperation = 'lighter';
-        const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
-        luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
-        luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
-        luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
-        ctx.fillStyle = luz;
-        ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
-        ctx.restore();
+        if (esLecheria) {
+            dibujarLlamaLecheria(px, py, ancho, pulso);
+        } else {
+            ctx.save();
+            const [r, g, b] = efecto.color;
+            const radio = ancho * (efecto.tipo === 'parrilla' ? 0.38 : 0.45);
+            ctx.globalCompositeOperation = 'lighter';
+            const luz = ctx.createRadialGradient(px, py, 0, px, py, radio);
+            luz.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.95 * pulso})`);
+            luz.addColorStop(0.5, `rgba(${r}, ${g}, ${b}, ${0.5 * pulso})`);
+            luz.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+            ctx.fillStyle = luz;
+            ctx.fillRect(px - radio, py - radio, radio * 2, radio * 2);
+            ctx.restore();
+        }
     }
 
     if (efecto.tipo === 'parrilla' || !puntos.humo || !particulas.length) return;
@@ -305,6 +329,8 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         x: dx + puntos.humo.x * ancho,
         y: dy + puntos.humo.y * alto,
         particulas,
+        // La lechería usa gris medio: el gris claro se pierde sobre la nieve.
+        colores: efecto.tipo === 'lecheria' ? ['150, 150, 150', '105, 105, 105'] : ['235, 235, 235', '190, 190, 190'],
         transformacion: ctx.getTransform()
     });
 }
@@ -323,7 +349,7 @@ function dibujarHumoPendiente() {
             const entrada = Math.min(1, vida / 0.2);
             ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
             // Tres bocanadas suaves, dibujadas sin crear un arreglo temporal por partícula.
-            const color = vida < 0.5 ? '235, 235, 235' : '190, 190, 190';
+            const color = vida < 0.5 ? humo.colores[0] : humo.colores[1];
             const dibujarBocanada = (x, y, r) => {
                 const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
                 degradado.addColorStop(0, `rgba(${color}, 1)`);
@@ -811,7 +837,7 @@ const objetosEquipables = [
     { id: 'pozo', nombre: 'Pozo de agua', icono: '🪣', sprite: 'assets/industrias/pozo_nuevo.png', tipo: 'inventario', estado: 'pozos', contador: 'txt-pozos' },
     { id: 'vaso', nombre: 'Vaso', sprite: 'assets/herramientas/herramienta_vaso.png', tipo: 'herramienta' },
     { id: 'pala', nombre: 'Pala', icono: '🪏', tipo: 'herramienta' },
-    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_vertical.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
+    { id: 'lecheria', nombre: 'Lechería', icono: '🧀', sprite: 'assets/industrias/lecheria_vertical_chibi.png', tipo: 'inventario', estado: 'lecherias', contador: 'txt-lecherias' },
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
