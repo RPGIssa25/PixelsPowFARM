@@ -28,14 +28,14 @@ const SPRITES_POR_TIPO = {
     56: { src: 'assets/industrias/prensa_nueva.png', fallback: '🫒', altura: 1.35, huella: null },
     57: { src: 'assets/industrias/licuadora_nueva.png', fallback: '🥤', altura: 1.55, huella: null },
     58: { src: 'assets/conserva.png', fallback: '🫙', altura: 1.55, huella: { anchoImagen: 256, altoImagen: 341, izq: 13, arr: 0, der: 243, aba: 256 } },
-    60: { src: 'assets/minas/mina_metal_llena.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
-    61: { src: 'assets/minas/mina_metal.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
-    64: { src: 'assets/minas/mina_hierro_llena.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
-    62: { src: 'assets/minas/mina_hierro.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
-    66: { src: 'assets/minas/mina_cobre_llena.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
-    63: { src: 'assets/minas/mina_cobre.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
-    68: { src: 'assets/minas/mina_oro_llena.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
-    65: { src: 'assets/minas/mina_oro.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
+    60: { src: 'assets/minas/mina_metal_nueva_llena.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
+    61: { src: 'assets/minas/mina_metal_nueva_vacia.png', fallback: '⛏️', altura: 2, esMina: true, huella: null },
+    64: { src: 'assets/minas/mina_hierro_nueva_llena.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
+    62: { src: 'assets/minas/mina_hierro_nueva_vacia.png', fallback: '⚫', altura: 2, esMina: true, huella: null },
+    66: { src: 'assets/minas/mina_cobre_nueva_llena.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
+    63: { src: 'assets/minas/mina_cobre_nueva_vacia.png', fallback: '🟤', altura: 2, esMina: true, huella: null },
+    68: { src: 'assets/minas/mina_oro_nueva_llena.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
+    65: { src: 'assets/minas/mina_oro_nueva_vacia.png', fallback: '🟡', altura: 2, esMina: true, huella: null },
     3: { src: 'assets/arbol_tocon.png', fallback: '🪵', altura: 1, esTocon: true, huella: null },
     2: { src: 'assets/arbol_normal.png', fallback: '🌳', altura: 1.55, esArbol: true, familia: 'normal', huella: null },
     70: { src: 'assets/arbol_manzano.png', fallback: '🍎', altura: 1.55, esArbol: true, familia: 'manzano', huella: null },
@@ -475,7 +475,7 @@ function dibujarMinaCanvas(sprite, x, y, alpha = 1) {
     // Todas las minas usan una caja de dibujo común: los estados vacío/lleno
     // nunca cambian de tamaño aunque sus PNG difieran un píxel de ancho.
     const alto = TAMANO_CUADRO * 2;
-    const ancho = alto * (1376 / 768);
+    const ancho = alto * (imagen.naturalWidth / imagen.naturalHeight);
     const drawX = x + (TAMANO_CUADRO - ancho) / 2;
     const drawY = y + TAMANO_CUADRO - alto - 4;
     const alphaAnterior = ctx.globalAlpha;
@@ -1531,7 +1531,7 @@ function medirMascaraSprite(sprite, imagen, cache) {
     let altoRender;
     if (sprite.esMina) {
         altoRender = TAMANO_CUADRO * 2;
-        anchoRender = altoRender * (1376 / 768);
+        anchoRender = altoRender * (imagen.naturalWidth / imagen.naturalHeight);
     } else {
         altoRender = sprite.escalaArbol
             ? imagen.naturalHeight * sprite.escalaArbol
