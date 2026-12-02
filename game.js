@@ -462,16 +462,11 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
         return;
     }
 
-    // La caja de destino conserva exactamente las dimensiones y el anclaje
-    // que tenía el PNG estático de la mesa antes de la animación.
-    const mesaBase = obtenerImagenSprite(sprite.src);
-    if (!mesaBase || !mesaBase.complete || !mesaBase.naturalWidth || !mesaBase.naturalHeight) {
-        dibujarSpriteCanvas(sprite.src, x, y, sprite.altura, sprite.fallback);
-        return;
-    }
-
+    // Geometría original de la mesa (PNG estático: 307 × 432 px).
+    // Se conserva como referencia numérica para que los cuatro cuadros usen
+    // siempre la misma caja, sin depender del PNG estático para dibujar.
     const alto = TAMANO_CUADRO * sprite.altura;
-    const ancho = mesaBase.naturalWidth * (alto / mesaBase.naturalHeight);
+    const ancho = 307 * (alto / 432);
     const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
     const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
     const anchoDestino = Math.round(ancho);
