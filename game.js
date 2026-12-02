@@ -5840,7 +5840,7 @@ function manejarAccion(e) {
         if (e.button === 0 && herramientaSeleccionada === "pico") {
             if (tipoActual === 60) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('metal', cantidad)) return;
                 if (!gastarEnergia(3)) return;
                 if (!agregarAlInventario('metal', cantidad)) return;
@@ -5851,7 +5851,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 64) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('hierro', cantidad)) return;
                 if (!gastarEnergia(4)) return;
                 if (!agregarAlInventario('hierro', cantidad)) return;
@@ -5862,7 +5862,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 66) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('cobre', cantidad)) return;
                 if (!gastarEnergia(4)) return;
                 if (!agregarAlInventario('cobre', cantidad)) return;
@@ -5873,7 +5873,7 @@ function manejarAccion(e) {
                 ganarXP(2); actualizarUI();
             } else if (tipoActual === 68) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
-                const cantidad = Math.round((mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
+                const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('oro', cantidad)) return;
                 if (!gastarEnergia(5)) return;
                 if (!agregarAlInventario('oro', cantidad)) return;
