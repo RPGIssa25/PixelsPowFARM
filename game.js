@@ -468,59 +468,53 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
         return;
     }
 
-    const cantidadFotogramas = 4;
-    const anchoFotograma = hoja.naturalWidth / cantidadFotogramas;
-    const altoFotograma = hoja.naturalHeight;
-
-    // Cada fotograma permanece 300 ms: un ciclo completo dura 1,2 segundos.
-    const fotograma = Math.floor(Date.now() / 300) % cantidadFotogramas;
-
-    // Caja de dibujo exacta que utiliza el PNG estático de la mesa.
+    // La mesa estática se dibuja siempre con su caja original. Nunca se escala
+    // ni se desplaza durante la animación; únicamente se sustituye el martillo.
     const altoBase = TAMANO_CUADRO * sprite.altura;
     const escalaBase = altoBase / mesaBase.naturalHeight;
     const anchoBase = mesaBase.naturalWidth * escalaBase;
     const baseX = Math.round(x + (TAMANO_CUADRO - anchoBase) / 2);
     const baseY = Math.round(y + TAMANO_CUADRO - altoBase - 4);
 
-    // Límites visuales de la mesa (sin el martillo) medidos en el PNG estático.
-    // Los cuatro fotogramas tienen pequeñas diferencias de margen y anchura;
-    // se ajustan individualmente a esta misma caja de referencia.
-    const mesaEstatico = { izquierda: 13, derecha: 294, arriba: 207, abajo: 420 };
-    const escalaObjetivoX = escalaBase;
-    const escalaObjetivoY = escalaBase;
-    const destinoMesa = {
-        izquierda: baseX + mesaEstatico.izquierda * escalaObjetivoX,
-        derecha: baseX + mesaEstatico.derecha * escalaObjetivoX,
-        arriba: baseY + mesaEstatico.arriba * escalaObjetivoY,
-        abajo: baseY + mesaEstatico.abajo * escalaObjetivoY
-    };
-
-    // Caja de la mesa dentro de cada celda de 436 x 608 px.
-    // Se normaliza el cuerpo de la mesa; el martillo conserva su movimiento.
-    const cajasFotogramas = [
-        { izquierda: 20, derecha: 421, arriba: 237, abajo: 598 },
-        { izquierda: 25, derecha: 418, arriba: 237, abajo: 598 },
-        { izquierda: 19, derecha: 411, arriba: 237, abajo: 598 },
-        { izquierda: 19, derecha: 414, arriba: 237, abajo: 598 }
-    ];
-    const caja = cajasFotogramas[fotograma];
-    const escalaX = (destinoMesa.derecha - destinoMesa.izquierda) / (caja.derecha - caja.izquierda);
-    const escalaY = (destinoMesa.abajo - destinoMesa.arriba) / (caja.abajo - caja.arriba);
-    const drawX = destinoMesa.izquierda - caja.izquierda * escalaX;
-    const drawY = destinoMesa.arriba - caja.arriba * escalaY;
-    const anchoDestino = anchoFotograma * escalaX;
-    const altoDestino = altoFotograma * escalaY;
-
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
     const calidadAnterior = ctx.imageSmoothingQuality;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+
+    // Cuerpo fijo: misma función, escala y coordenadas que el estado inactivo.
+    ctx.drawImage(mesaBase, baseX, baseY, Math.round(anchoBase), Math.round(altoBase));
+
+    // Se cubre el martillo vertical incluido en el PNG estático con una
+    // pequeña muestra de la superficie de madera de la tira de animación.
+    // La muestra se coloca en coordenadas relativas al PNG estático.
+    const escala = altoBase / mesaBase.naturalHeight;
     ctx.drawImage(
         hoja,
-        fotograma * anchoFotograma, 0, anchoFotograma, altoFotograma,
-        Math.round(drawX), Math.round(drawY),
-        Math.round(anchoDestino), Math.round(altoDestino)
+        205, 270, 62, 78,
+        baseX + 124 * escala, baseY + 98 * escala,
+        62 * escala, 78 * escala
     );
+
+    // Recortes independientes del martillo en cada uno de los cuatro cuadros.
+    // El resto de la tira (mesa, sierra y tablones) no participa en la animación.
+    const fotogramasMartillo = [
+        { sx: 185, sy: 78, sw: 120, sh: 130, dx: 112, dy: 12, dw: 56, dh: 61 },
+        { sx: 180, sy: 112, sw: 115, sh: 126, dx: 108, dy: 28, dw: 54, dh: 59 },
+        { sx: 128, sy: 190, sw: 135, sh: 130, dx: 104, dy: 75, dw: 63, dh: 61 },
+        { sx: 180, sy: 78, sw: 120, sh: 130, dx: 112, dy: 12, dw: 56, dh: 61 }
+    ];
+    const fotograma = Math.floor(Date.now() / 300) % fotogramasMartillo.length;
+    const martillo = fotogramasMartillo[fotograma];
+    const escalaX = anchoBase / mesaBase.naturalWidth;
+    const escalaY = altoBase / mesaBase.naturalHeight;
+    ctx.drawImage(
+        hoja,
+        martillo.sx + fotograma * (hoja.naturalWidth / 4), martillo.sy,
+        martillo.sw, martillo.sh,
+        baseX + martillo.dx * escalaX, baseY + martillo.dy * escalaY,
+        martillo.dw * escalaX, martillo.dh * escalaY
+    );
+
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.imageSmoothingQuality = calidadAnterior;
 }
