@@ -470,11 +470,16 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
 
     const cantidadFotogramas = 4;
     const anchoFotograma = hoja.naturalWidth / cantidadFotogramas;
-    const fotograma = Math.floor(Date.now() / 125) % cantidadFotogramas;
-    const alto = TAMANO_CUADRO * sprite.altura;
-    // El ancho y alto de destino se calculan desde el PNG estático actual:
-    // los fotogramas no alteran el tamaño, la posición ni la huella de la mesa.
-    const ancho = mesaBase.naturalWidth * alto / mesaBase.naturalHeight;
+    // Un ciclo completo dura 1,2 s: el golpe del martillo se ve más pausado.
+    const fotograma = Math.floor(Date.now() / 300) % cantidadFotogramas;
+    const altoBase = TAMANO_CUADRO * sprite.altura;
+    const anchoBase = mesaBase.naturalWidth * altoBase / mesaBase.naturalHeight;
+    // El arte de la tira ocupa algo más de su lienzo que el PNG estático.
+    // Se normaliza ligeramente el fotograma y se ancla abajo al centro para
+    // que la mesa conserve el mismo tamaño visual y no "respire" al animarse.
+    const escalaFotograma = 0.94;
+    const ancho = anchoBase * escalaFotograma;
+    const alto = altoBase * escalaFotograma;
     const drawX = Math.round(x + (TAMANO_CUADRO - ancho) / 2);
     const drawY = Math.round(y + TAMANO_CUADRO - alto - 4);
     const suavizadoAnterior = ctx.imageSmoothingEnabled;
