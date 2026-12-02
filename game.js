@@ -496,8 +496,8 @@ function dibujarSpriteCanvas(src, x, y, alturaRelativa, fallback, alpha = 1, fil
     }
 }
 
-// Los cinco fotogramas se preparan una sola vez; cada mesa reutiliza el mismo
-// lienzo ya escalado, evitando recortar y suavizar el spritesheet en cada frame.
+// Se conserva el spritesheet en su resolución original. Cada mesa recorta
+// directamente su fotograma al dibujarlo y aplica un solo escalado en el canvas.
 let CACHE_MESA_CARPINTERIA = null;
 
 function prepararFotogramasMesaCarpinteria(imagen, sprite) {
@@ -505,36 +505,23 @@ function prepararFotogramasMesaCarpinteria(imagen, sprite) {
     const ancho = 307 * (alto / 432);
     const anchoDestino = Math.round(ancho);
     const altoDestino = Math.round(alto);
+    const anchoFotograma = imagen.naturalWidth / 5;
 
     if (
         CACHE_MESA_CARPINTERIA?.imagen === imagen &&
         CACHE_MESA_CARPINTERIA.ancho === anchoDestino &&
-        CACHE_MESA_CARPINTERIA.alto === altoDestino
+        CACHE_MESA_CARPINTERIA.alto === altoDestino &&
+        CACHE_MESA_CARPINTERIA.anchoFotograma === anchoFotograma
     ) {
         return CACHE_MESA_CARPINTERIA;
     }
 
-    const anchoFotograma = imagen.naturalWidth / 5;
-    const fotogramas = Array.from({ length: 5 }, (_, indice) => {
-        const lienzo = document.createElement('canvas');
-        lienzo.width = anchoDestino;
-        lienzo.height = altoDestino;
-        const contexto = lienzo.getContext('2d');
-        contexto.imageSmoothingEnabled = true;
-        contexto.imageSmoothingQuality = 'high';
-        contexto.drawImage(
-            imagen,
-            indice * anchoFotograma, 0, anchoFotograma, imagen.naturalHeight,
-            0, 0, anchoDestino, altoDestino
-        );
-        return lienzo;
-    });
-
     CACHE_MESA_CARPINTERIA = {
         imagen,
+        anchoFotograma,
+        altoFotograma: imagen.naturalHeight,
         ancho: anchoDestino,
-        alto: altoDestino,
-        fotogramas
+        alto: altoDestino
     };
     return CACHE_MESA_CARPINTERIA;
 }
@@ -556,15 +543,16 @@ function dibujarMesaCarpinteria(industria, x, y, sprite) {
     const drawX = Math.round(x + (TAMANO_CUADRO - cache.ancho) / 2);
     const drawY = Math.round(y + TAMANO_CUADRO - cache.alto - 4);
 
-    // La cámara mantiene el suavizado global desactivado para el pixel art.
-    // Esta mesa necesita suavizado propio al aplicar el zoom del canvas.
-    const suavizadoAnterior = ctx.imageSmoothingEnabled;
-    const calidadAnterior = ctx.imageSmoothingQuality;
+    // Recorte desde el PNG original: se evita el preescalado que emborronaba los detalles.
+    ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(cache.fotogramas[fotograma], drawX, drawY);
-    ctx.imageSmoothingEnabled = suavizadoAnterior;
-    ctx.imageSmoothingQuality = calidadAnterior;
+    ctx.drawImage(
+        cache.imagen,
+        fotograma * cache.anchoFotograma, 0, cache.anchoFotograma, cache.altoFotograma,
+        drawX, drawY, cache.ancho, cache.alto
+    );
+    ctx.restore();
 }
 function crearImagenSprite(src, fallback, alt, className = 'sprite-ui') {
     const imagen = document.createElement('img');
