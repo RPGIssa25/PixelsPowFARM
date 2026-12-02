@@ -97,7 +97,7 @@ export const ASSETS_PNG = [
     'assets/herramientas/herramienta_tijera.png',
     'assets/herramientas/herramienta_vaso.png',
     'assets/horno_pan.png',
-    'assets/industrias/cofre_madera.png',
+    'assets/industrias/cofre_madera_chibi.png',
     'assets/industrias/mesa_carpinteria_animacion.png',
     'assets/industrias/mesa_carpinteria_nueva_spritesheet.png',
     'assets/industrias/mesa_carpinteria_nueva_elevacion.png',

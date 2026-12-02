@@ -55,7 +55,7 @@ const SPRITES_POR_TIPO = {
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
     91: { src: 'assets/industrias/pozo_nuevo.png', fallback: '🪣', altura: 2, huella: null },
-    106: { src: 'assets/industrias/cofre_madera.png', fallback: '📦', altura: 1, huella: null }
+    106: { src: 'assets/industrias/cofre_madera_chibi.png', fallback: '📦', altura: 1, huella: null }
 };
 const SPRITE_PARCELA = {
     src: 'assets/cultivos/parcela_seca_2.png',
@@ -841,7 +841,7 @@ const objetosEquipables = [
     { id: 'prensa', nombre: 'Prensa', icono: '🫒', sprite: 'assets/industrias/prensa_nueva.png', tipo: 'inventario', estado: 'prensas', contador: 'txt-prensas' },
     { id: 'licuadora', nombre: 'Licuadora', icono: '🥤', sprite: 'assets/industrias/licuadora_nueva.png', tipo: 'inventario', estado: 'licuadoras', contador: 'txt-licuadoras' },
     { id: 'conserva', nombre: 'Conserva', icono: '🫙', sprite: 'assets/conserva.png', tipo: 'inventario', estado: 'conservas', contador: 'txt-conservas' },
-    { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', tipo: 'inventario', estado: 'cofreMadera' },
+    { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera_chibi.png', tipo: 'inventario', estado: 'cofreMadera' },
     { id: 'comidaGallina', nombre: ESTACIONES.comidas.comidaGallina.nombre, sprite: ESTACIONES.comidas.comidaGallina.sprite, tipo: 'inventario', estado: 'comidaGallina' },
     { id: 'comidaCerdo', nombre: ESTACIONES.comidas.comidaCerdo.nombre, sprite: ESTACIONES.comidas.comidaCerdo.sprite, tipo: 'inventario', estado: 'comidaCerdo' },
     { id: 'comidaVaca', nombre: ESTACIONES.comidas.comidaVaca.nombre, sprite: ESTACIONES.comidas.comidaVaca.sprite, tipo: 'inventario', estado: 'comidaVaca' }
@@ -2755,7 +2755,7 @@ const RECETAS_ESTACION = {
     ],
     mesa: [
         ...recetasComederos(),
-        { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera.png', ingredientes: { tablas: 4 }, salida: { cofreMadera: 1 }, duracion: 10 * MINUTO },
+        { id: 'cofreMadera', nombre: 'Cofre de madera', icono: '📦', sprite: 'assets/industrias/cofre_madera_chibi.png', ingredientes: { tablas: 4 }, salida: { cofreMadera: 1 }, duracion: 10 * MINUTO },
         { id: 'tablas', nombre: 'Tablas', icono: '🪵', ingredientes: { madera: 3 }, salida: { tablas: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion1', nombre: 'Puente de madera 1', icono: '🪵', ingredientes: { tablas: 8 }, salida: { puenteExpansion1: 1 }, duracion: 5 * MINUTO },
         { id: 'puenteExpansion2', nombre: 'Puente de madera 2', icono: '🪵', ingredientes: { tablas: 8, vigaMetal: 4, tornillosMetal: 6 }, salida: { puenteExpansion2: 1 }, duracion: 5 * MINUTO },
