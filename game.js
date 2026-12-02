@@ -3874,7 +3874,7 @@ function crearPieEquipo(idObjeto) {
     boton.className = 'backpack-equip-button';
     boton.type = 'button';
     boton.addEventListener('click', () => {
-        if (hotbar.includes(idObjeto)) devolverAMochila(idObjeto);
+        if (indiceHotbarDeMochila(idObjeto) !== -1) devolverAMochila(idObjeto);
         else equiparEnHotbar(idObjeto);
     });
     pie.append(estadoEquipo, boton);
@@ -3882,7 +3882,7 @@ function crearPieEquipo(idObjeto) {
 }
 
 function actualizarPieEquipo(pie) {
-    const indice = hotbar.indexOf(pie.dataset.equipo);
+    const indice = indiceHotbarDeMochila(pie.dataset.equipo);
     const enHotbar = indice !== -1;
     pie.querySelector('.backpack-equipped').textContent = enHotbar ? `En Hotbar ${indice + 1}` : '';
     const boton = pie.querySelector('.backpack-equip-button');
@@ -3942,8 +3942,16 @@ function obtenerCantidadObjeto(objeto) {
     return estado[objeto.estado];
 }
 
+// Índice del slot de hotbar que ocupa un objeto de la mochila (no uno traído desde un cofre).
+function indiceHotbarDeMochila(idObjeto) {
+    const indice = hotbar.indexOf(idObjeto);
+    return indice !== -1 && hotbarDirecto[indice] === null ? indice : -1;
+}
+
 function obtenerObjetoHotbar(idObjeto) {
-    const equipable = objetosEquipables.find(item => item.id === idObjeto);
+    // Un cultivo traído desde un cofre comparte ID con su semilla (ej. 'trigo'): si el slot es directo, manda el cultivo.
+    const esDirecto = idObjeto !== null && hotbarDirecto.includes(idObjeto);
+    const equipable = esDirecto ? null : objetosEquipables.find(item => item.id === idObjeto);
     if (equipable) return equipable;
     const recurso = recursosInventarioCofre().find(item => item.estado === idObjeto);
     return recurso ? {
@@ -4122,7 +4130,7 @@ function renderizarMochila() {
         const boton = document.createElement('button');
         boton.className = 'backpack-equip-button';
         boton.type = 'button';
-        const indiceEquipado = hotbar.indexOf(objeto.id);
+        const indiceEquipado = indiceHotbarDeMochila(objeto.id);
         if (indiceEquipado !== -1) {
             estado.textContent = `En Hotbar ${indiceEquipado + 1}`;
             boton.textContent = 'DESEQUIPAR';
@@ -4219,7 +4227,7 @@ function retirarDeHotbar(idObjeto) {
 }
 
 function retirarSiAgotado(idObjeto) {
-    const objeto = objetosEquipables.find(item => item.id === idObjeto);
+    const objeto = obtenerObjetoHotbar(idObjeto);
     if (objeto && obtenerCantidadObjeto(objeto) <= 0 &&
         cantidadDirectaHotbar(objeto.estado ?? objeto.id) === 0) retirarDeHotbar(idObjeto);
 }
@@ -5228,7 +5236,9 @@ function manejarParcela(parcela, e) {
 
     const tipoSemilla = herramientaSeleccionada;
     const llaveSemilla = tipoSemilla ? `semillas${tipoSemilla[0].toUpperCase()}${tipoSemilla.slice(1)}` : null;
-    if (cultivosMapa[tipoSemilla] && !cultivoId && cantidadDisponible(llaveSemilla) > 0) {
+    // Un cultivo equipado desde un cofre nunca siembra: solo las semillas de la mochila siembran.
+    const slotDeCofre = espacioHotbarSeleccionado !== null && hotbarDirecto[espacioHotbarSeleccionado] !== null;
+    if (cultivosMapa[tipoSemilla] && !cultivoId && !slotDeCofre && cantidadDisponible(llaveSemilla) > 0) {
         if (!gastarEnergia(1)) return true;
         if (!consumirUnidad(llaveSemilla)) return true;
         cultivoEnParcela[id] = cultivosMapa[tipoSemilla].creciendo;
