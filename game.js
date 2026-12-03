@@ -1483,7 +1483,25 @@ function dibujarToconCanvas(sprite, x, y) {
     ctx.imageSmoothingEnabled = suavizadoAnterior;
 }
 
-function dibujarArbolCanvas(sprite, x, y) {
+// Talar un árbol normal requiere varios golpes de hacha; cada clic cuenta.
+const GOLPES_PARA_TALAR = 3;
+const VENTANA_GOLPES_MS = 4000;
+const DURACION_BALANCEO_MS = 350;
+const golpesArbol = {};   // llave -> { n, ultimo }; solo en sesión, no se guarda
+const balanceoArbol = {}; // llave -> instante del último golpe
+
+function anguloBalanceoArbol(llave) {
+    const inicio = balanceoArbol[llave];
+    if (!inicio) return 0;
+    const t = (Date.now() - inicio) / DURACION_BALANCEO_MS;
+    if (t >= 1) {
+        delete balanceoArbol[llave];
+        return 0;
+    }
+    return Math.sin(t * Math.PI * 2) * 0.07 * (1 - t);
+}
+
+function dibujarArbolCanvas(sprite, x, y, llave = '') {
     const imagen = obtenerImagenSprite(sprite.src);
     if (!imagen.complete || !imagen.naturalWidth || !sprite.huella || !sprite.escalaArbol) {
         ctx.font = '24px Arial';
@@ -1499,6 +1517,14 @@ function dibujarArbolCanvas(sprite, x, y) {
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     // Se conserva el lienzo original; su escala es compartida por los estados de cada árbol.
+    // El balanceo gira el dibujo desde la base; es solo visual (colisiones intactas).
+    const angulo = anguloBalanceoArbol(llave);
+    const pivotX = x + TAMANO_CUADRO / 2;
+    const pivotY = y + TAMANO_CUADRO - 4;
+    ctx.save();
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate(angulo);
+    ctx.translate(-pivotX, -pivotY);
     ctx.drawImage(
         imagen,
         x + (TAMANO_CUADRO - ancho) / 2,
@@ -1506,6 +1532,7 @@ function dibujarArbolCanvas(sprite, x, y) {
         ancho,
         alto
     );
+    ctx.restore();
     ctx.imageSmoothingEnabled = suavizadoAnterior;
     ctx.globalAlpha = alphaAnterior;
 }
@@ -4852,7 +4879,7 @@ function dibujar() {
                     if (spriteMapa.esMina) dibujarMinaCanvas(spriteMapa, x, y);
                     else if (spriteMapa.esMolino) dibujarMolinoCanvas(x, y, '5-8');
                     else if (spriteMapa.esTocon) dibujarToconCanvas(spriteMapa, x, y);
-                    else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y);
+                    else if (spriteMapa.esArbol) dibujarArbolCanvas(spriteMapa, x, y, llave);
                     else if (NFT_HALO[tipo]) dibujarNFTHalo(tipo, x, y);
                     else dibujarSpriteCanvas(spriteMapa.src, x, y, spriteMapa.altura, spriteMapa.fallback, tipo === 81 ? 0.6 : 1);
                     if (CLASE_POR_TIPO_COMEDERO[tipo]) dibujarNivelComedero(x, y, tipo, libres.find(objeto => objeto.id === llave)?.comida ?? 0);
@@ -5822,12 +5849,21 @@ function manejarAccion(e) {
 
         if (e.button === 0 && herramientaSeleccionada === "hacha") {
             if (tipoActual === 2) {
+                const ahora = Date.now();
+                const previo = golpesArbol[llave];
+                const golpes = previo && ahora - previo.ultimo <= VENTANA_GOLPES_MS ? previo.n + 1 : 1;
+                balanceoArbol[llave] = ahora;
+                if (golpes < GOLPES_PARA_TALAR) {
+                    golpesArbol[llave] = { n: golpes, ultimo: ahora };
+                    return;
+                }
                 const maderaExtra = calcularExtra(habilidadesJugador.tala.nivel);
                 const cantidadMadera = Math.round((maderaExtra ? 20 : 10) * (1 + sumaEfectoNFT('madera')));
                 if (!puedeAgregarAlInventario('madera', cantidadMadera)) return;
                 if (!gastarEnergia(3)) return;
                 if (!agregarAlInventario('madera', cantidadMadera)) return;
                 escribirTipo(3); tiemposTocon[llave] = Date.now();
+                delete golpesArbol[llave];
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
                 ganarXPHabilidad('tala', 'talar'); registrarMision('talar');
                 ganarXP(1); actualizarUI();
