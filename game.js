@@ -1489,7 +1489,7 @@ function dibujarToconCanvas(sprite, x, y) {
 // Talar un árbol normal requiere varios golpes de hacha; cada clic cuenta.
 const GOLPES_PARA_TALAR = 3;
 const VENTANA_GOLPES_MS = 4000;
-const DURACION_BALANCEO_MS = 350;
+const DURACION_BALANCEO_MS = 450;
 const golpesArbol = {};   // llave -> { n, ultimo }; solo en sesión, no se guarda
 const balanceoArbol = {}; // llave -> instante del último golpe
 
@@ -1501,7 +1501,8 @@ function anguloBalanceoArbol(llave) {
         delete balanceoArbol[llave];
         return 0;
     }
-    return Math.sin(t * Math.PI * 2) * 0.07 * (1 - t);
+    // Temblor de golpe: varias oscilaciones rápidas que se amortiguan.
+    return Math.sin(t * Math.PI * 6) * 0.12 * (1 - t);
 }
 
 function dibujarArbolCanvas(sprite, x, y, llave = '') {
@@ -1528,6 +1529,8 @@ function dibujarArbolCanvas(sprite, x, y, llave = '') {
     ctx.translate(pivotX, pivotY);
     ctx.rotate(angulo);
     ctx.translate(-pivotX, -pivotY);
+    // Pequeño empuje lateral en el mismo ritmo del temblor.
+    ctx.translate(angulo * 30, 0);
     ctx.drawImage(
         imagen,
         x + (TAMANO_CUADRO - ancho) / 2,
