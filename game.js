@@ -3412,6 +3412,30 @@ function registrarMision(tipo, cantidad = 1) {
     });
 }
 
+// Hay al menos una misión completada que todavía no se ha reclamado.
+function hayMisionPorReclamar() {
+    return MISIONES.some(mision => !progresoMision(mision).reclamada && misionCompletada(mision));
+}
+
+// Muestra u oculta el signo de interrogación rojo en el botón de Misiones.
+let marcaMisionVisible = false;
+function actualizarMarcaMisiones() {
+    const visible = hayMisionPorReclamar();
+    if (visible === marcaMisionVisible) return;
+    marcaMisionVisible = visible;
+    const boton = document.getElementById('btn-misiones');
+    if (!boton) return;
+    let marca = boton.querySelector('.marca-mision');
+    if (visible && !marca) {
+        marca = document.createElement('span');
+        marca.className = 'marca-mision';
+        marca.textContent = '?';
+        boton.appendChild(marca);
+    } else if (!visible && marca) {
+        marca.remove();
+    }
+}
+
 function reclamarMision(id) {
     const mision = MISIONES.find(item => item.id === id);
     if (!mision) return;
@@ -6416,6 +6440,7 @@ function actualizarUI() {
 
 function gameLoop() {
     actualizarTemporada();
+    actualizarMarcaMisiones();
     procesarTrabajos();
     actualizarNecesidades();
     actualizarBotonRayo();
