@@ -330,7 +330,8 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         y: dy + puntos.humo.y * alto,
         particulas,
         // La lechería usa gris medio: el gris claro se pierde sobre la nieve.
-        colores: efecto.tipo === 'lecheria' ? [[150, 150, 150], [105, 105, 105]] : [[235, 235, 235], [190, 190, 190]],
+        // Color fijo por bocanada: si cambia con la vida se forma una nube gris marcada al final.
+        color: efecto.tipo === 'lecheria' ? [170, 170, 170] : [205, 205, 205],
         transformacion: ctx.getTransform()
     });
 }
@@ -349,14 +350,12 @@ function dibujarHumoPendiente() {
             const entrada = Math.min(1, vida / 0.2);
             ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
             // Tres bocanadas suaves, dibujadas sin crear un arreglo temporal por partícula.
-            // Mezcla continua de claro a oscuro: un salto de color a mitad de vida se veía como parpadeo.
-            const claro = humo.colores[0], oscuro = humo.colores[1];
-            const mezcla = Math.min(1, Math.max(0, vida));
-            const color = [0, 1, 2].map(i => Math.round(claro[i] + (oscuro[i] - claro[i]) * mezcla)).join(', ');
+            const color = humo.color.join(', ');
             const dibujarBocanada = (x, y, r) => {
                 const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
-                degradado.addColorStop(0, `rgba(${color}, 1)`);
-                degradado.addColorStop(0.6, `rgba(${color}, 0.85)`);
+                // Degradado suave hasta cero: sin borde definido, así no se forma una nube marcada.
+                degradado.addColorStop(0, `rgba(${color}, 0.9)`);
+                degradado.addColorStop(0.45, `rgba(${color}, 0.45)`);
                 degradado.addColorStop(1, `rgba(${color}, 0)`);
                 ctx.fillStyle = degradado;
                 ctx.beginPath();
