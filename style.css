@@ -1088,7 +1088,7 @@
     z-index: 2;
 }
 
-.toptip-cultivo {
+.toptip-cultivo, .toptip-cofre {
     position: fixed;
     z-index: 9999;
     pointer-events: none;
@@ -1500,4 +1500,17 @@
 .cofre-cantidad {
     width: 64px;
     margin: 0 6px;
+}
+
+.cofre-nombre-fila {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+.cofre-nombre-fila label { font-weight: bold; }
+.cofre-nombre-fila input {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
 }

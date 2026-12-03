@@ -4318,8 +4318,26 @@ function abrirCofre(id) {
     if (!cofre) return;
     if (!Array.isArray(contenidoCofres[id])) contenidoCofres[id] = Array(4).fill(null);
     cofreAbiertoId = id;
+    document.getElementById('cofre-nombre-input').value = cofre.nombreCofre ?? '';
     renderizarCofre();
     document.getElementById('modal-cofre').style.display = 'flex';
+}
+
+// Nombre visible del cofre; si el jugador no le puso nombre, se usa el genérico.
+function nombreVisibleCofre(cofre) {
+    return cofre?.nombreCofre || 'Cofre de madera';
+}
+
+// Guarda el nombre que el jugador escribió para el cofre abierto.
+function guardarNombreCofre() {
+    const cofre = libres.find(objeto => objeto.id === cofreAbiertoId && objeto.tipo === 106);
+    if (!cofre) return;
+    const nombre = document.getElementById('cofre-nombre-input').value.trim().slice(0, 24);
+    if (nombre) cofre.nombreCofre = nombre;
+    else delete cofre.nombreCofre;
+    document.getElementById('cofre-titulo').textContent = nombreVisibleCofre(cofre);
+    guardarProgresoLocal();
+    notificar(nombre ? `Cofre renombrado a «${nombre}».` : 'Nombre del cofre quitado.');
 }
 
 function cerrarCofre() {
@@ -4356,6 +4374,8 @@ function recursosInventarioCofre() {
 }
 
 function renderizarCofre() {
+    const cofreActual = libres.find(objeto => objeto.id === cofreAbiertoId && objeto.tipo === 106);
+    if (cofreActual) document.getElementById('cofre-titulo').textContent = nombreVisibleCofre(cofreActual);
     const inventario = document.getElementById('cofre-inventario');
     const casillas = document.getElementById('cofre-casillas');
     const contenido = contenidoCofres[cofreAbiertoId] ?? Array(4).fill(null);
@@ -5269,6 +5289,31 @@ function actualizarToptipCultivo(e) {
     if (listo) {
         toptipCultivo.style.left = `${e.clientX + 14}px`;
         toptipCultivo.style.top = `${e.clientY - 30}px`;
+    }
+}
+
+// Toptip con el nombre del cofre al pasar el cursor sobre él.
+let toptipCofre = null;
+function actualizarToptipCofre(e) {
+    if (!toptipCofre) {
+        toptipCofre = document.createElement('div');
+        toptipCofre.className = 'toptip-cofre';
+        toptipCofre.style.display = 'none';
+        document.body.appendChild(toptipCofre);
+    }
+    if (e.target !== canvas) {
+        toptipCofre.style.display = 'none';
+        return;
+    }
+    const { x: mouseX, y: mouseY } = coordenadasMapa(e.clientX, e.clientY);
+    const { x: offsetX, y: offsetY } = desplazamientoMapa();
+    const cofre = libreEnPunto(mouseX - offsetX, mouseY - offsetY);
+    const esCofre = cofre && cofre.tipo === 106;
+    toptipCofre.style.display = esCofre ? 'block' : 'none';
+    if (esCofre) {
+        toptipCofre.textContent = nombreVisibleCofre(cofre);
+        toptipCofre.style.left = `${e.clientX + 14}px`;
+        toptipCofre.style.top = `${e.clientY - 30}px`;
     }
 }
 
@@ -6268,6 +6313,7 @@ canvas.addEventListener('mousedown', (e) => {
 window.addEventListener('mousemove', (e) => {
     posicionCursorCliente = { x: e.clientX, y: e.clientY };
     actualizarToptipCultivo(e);
+    actualizarToptipCofre(e);
     if (arrastre) {
         const dx = e.clientX - arrastre.x;
         const dy = e.clientY - arrastre.y;
@@ -6379,6 +6425,7 @@ function revisarCultivosPodridos() {
 window.setInterval(revisarCultivosPodridos, 5000);
 
 Object.assign(window, {
+    guardarNombreCofre,
     expandirGranja,
     cerrarExpansion,
     cambiarPestanaTienda,

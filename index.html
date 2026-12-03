@@ -157,6 +157,11 @@
     <div id="modal-cofre" role="dialog" aria-modal="true" aria-labelledby="cofre-titulo">
         <section class="cofre-dialog">
             <h2 id="cofre-titulo">Cofre de madera</h2>
+            <div class="cofre-nombre-fila">
+                <label for="cofre-nombre-input">Nombre del cofre</label>
+                <input type="text" id="cofre-nombre-input" maxlength="24" placeholder="Ej: Cofre de semillas" autocomplete="off">
+                <button type="button" onclick="guardarNombreCofre()">Guardar nombre</button>
+            </div>
             <div class="cofre-contenido">
                 <section class="cofre-panel" aria-labelledby="cofre-inventario-titulo">
                     <h3 id="cofre-inventario-titulo">Tu inventario</h3>
