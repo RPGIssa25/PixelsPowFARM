@@ -2825,7 +2825,8 @@ const RECETAS_ESTACION = {
     molino: ESTACIONES.molino.recetas.map(receta => ({
         id: receta.id,
         nombre: receta.nombre,
-        icono: receta.icono,
+        // Las comidas de animales no traen icono: sin él el trabajo se descartaba al recargar.
+        icono: receta.icono ?? '🌾',
         sprite: receta.sprite,
         ingredientes: receta.ingredientes,
         salida: { [receta.id]: 1 },
