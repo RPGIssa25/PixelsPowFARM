@@ -341,30 +341,28 @@ function dibujarHumoPendiente() {
     HUMO_PENDIENTE.forEach(humo => {
         ctx.save();
         ctx.setTransform(humo.transformacion);
+        ctx.globalAlpha = 1;
+        const color = humo.color.join(', ');
         humo.particulas.forEach(p => {
             const vida = (ahora - p.nace) / 3200;
-            const cx = humo.x + Math.sin(vida * 6 + (p.fase ?? 0)) * 4;
-            const cy = humo.y - vida * 46;
-            const radio = 6 + vida * 10;
-            // Entrada gradual: la nube nace transparente para no aparecer de golpe (ese salto se veía como parpadeo).
-            const entrada = Math.min(1, vida / 0.2);
-            ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
-            // Tres bocanadas suaves, dibujadas sin crear un arreglo temporal por partícula.
-            const color = humo.color.join(', ');
-            const dibujarBocanada = (x, y, r) => {
+            if (vida < 0 || vida >= 1) return;
+            // Curva que vale 0 al nacer y al desaparecer: la bocanada se funde sin parpadear ni dejar borde.
+            const alfa = Math.sin(Math.PI * vida) * Math.sin(Math.PI * vida) * 0.5;
+            const cx = humo.x + Math.sin(vida * 4 + (p.fase ?? 0)) * 3;
+            const cy = humo.y - vida * 40;
+            const radio = 6 + vida * 8;
+            const bocanada = (x, y, r) => {
                 const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
-                // Degradado suave hasta cero: sin borde definido, así no se forma una nube marcada.
-                degradado.addColorStop(0, `rgba(${color}, 0.9)`);
-                degradado.addColorStop(0.45, `rgba(${color}, 0.45)`);
+                degradado.addColorStop(0, `rgba(${color}, ${alfa})`);
                 degradado.addColorStop(1, `rgba(${color}, 0)`);
                 ctx.fillStyle = degradado;
                 ctx.beginPath();
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
             };
-            dibujarBocanada(cx, cy, radio);
-            dibujarBocanada(cx - radio * 0.6, cy + radio * 0.25, radio * 0.8);
-            dibujarBocanada(cx + radio * 0.6, cy + radio * 0.2, radio * 0.85);
+            bocanada(cx, cy, radio);
+            bocanada(cx - radio * 0.6, cy + radio * 0.25, radio * 0.8);
+            bocanada(cx + radio * 0.6, cy + radio * 0.2, radio * 0.85);
         });
         ctx.restore();
     });
