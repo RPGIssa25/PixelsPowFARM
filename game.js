@@ -4603,38 +4603,46 @@ function dibujarAnimalEnMapa(animal, x, y) {
     if (animal.productoListo) dibujarBurbujaProducto(x, tope, definicion.iconoProducto);
 }
 
-// Nubecita de pensamiento en diagonal sobre la cabeza del animal: "+1" y el producto listo.
-// Desaparece sola al recoger, porque productoListo vuelve a false.
+// Globo de diálogo blanco sobre la cabeza del animal: nube de lóbulos sin borde y colita hacia la cabeza.
+// Muestra "+1" y el producto listo. Desaparece sola al recoger, porque productoListo vuelve a false.
 function dibujarBurbujaProducto(x, tope, icono) {
     const hx = x + TAMANO_CUADRO / 2;
     const cabeza = tope + 6; // tope ya deja 6 px sobre la cabeza
-    const nubeX = hx + 40;
-    const nubeY = cabeza - 32;
+    const cx = hx + 18;      // centro de la nube
+    const cy = cabeza - 20;
+    const punta = { x: hx + 4, y: cabeza - 2 }; // la colita toca la cabeza
     ctx.save();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
-    ctx.strokeStyle = "#555";
-    ctx.lineWidth = 1.5;
-    // Burbujitas que conectan la cabeza con la nube.
-    [[hx + 18, cabeza - 4, 2.5], [hx + 26, cabeza - 13, 4]].forEach(([bx, by, r]) => {
-        ctx.beginPath();
-        ctx.arc(bx, by, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-    });
-    // Cuerpo de la nube.
+    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1.5;
     ctx.beginPath();
-    ctx.ellipse(nubeX, nubeY, 22, 13, 0, 0, Math.PI * 2);
+    // Colita: triángulo desde la base izquierda de la nube hasta la cabeza.
+    ctx.moveTo(cx - 9, cy + 6);
+    ctx.lineTo(cx - 3, cy + 7);
+    ctx.lineTo(punta.x, punta.y);
+    ctx.closePath();
     ctx.fill();
-    ctx.stroke();
-    // Contenido: "+1" y el icono del producto a su lado.
+    // Cuerpo con lóbulos.
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 14, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx - 7, cy - 4, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx + 6, cy - 5, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Contenido: "+1" y el icono del producto.
+    ctx.shadowColor = "transparent";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#222";
-    ctx.font = "bold 13px Arial";
+    ctx.fillStyle = "#333";
+    ctx.font = "bold 11px Arial";
     ctx.textAlign = "right";
-    ctx.fillText("+1", nubeX - 2, nubeY);
-    ctx.font = "14px Arial";
+    ctx.fillText("+1", cx - 1, cy);
+    ctx.font = "12px Arial";
     ctx.textAlign = "left";
-    ctx.fillText(icono, nubeX + 2, nubeY);
+    ctx.fillText(icono, cx + 1, cy);
     ctx.restore();
 }
 
