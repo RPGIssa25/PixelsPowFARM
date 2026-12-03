@@ -4783,6 +4783,39 @@ function dibujarPeces(ahora) {
     }
 }
 
+// Notificación verde al recoger de árboles, animales y minas. Dura 3 segundos.
+const DURACION_NOTIFICACION_RECOGIDA_MS = 3000;
+const notificacionesRecogida = [];
+
+function mostrarRecogidaVerde(x, y, texto) {
+    notificacionesRecogida.push({ x, y, texto, inicio: Date.now() });
+}
+
+function dibujarNotificacionesRecogida(offsetX, offsetY) {
+    const ahora = Date.now();
+    for (let i = notificacionesRecogida.length - 1; i >= 0; i--) {
+        const notificacion = notificacionesRecogida[i];
+        const transcurrido = ahora - notificacion.inicio;
+        if (transcurrido >= DURACION_NOTIFICACION_RECOGIDA_MS) {
+            notificacionesRecogida.splice(i, 1);
+            continue;
+        }
+        const avance = transcurrido / DURACION_NOTIFICACION_RECOGIDA_MS;
+        const x = offsetX + notificacion.x;
+        const y = offsetY + notificacion.y - TAMANO_CUADRO * 1.5 - avance * 14;
+        ctx.save();
+        ctx.font = 'bold 18px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#0b3d1e';
+        ctx.strokeText(notificacion.texto, x, y);
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillText(notificacion.texto, x, y);
+        ctx.restore();
+    }
+}
+
 function dibujar() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -4934,6 +4967,7 @@ function dibujar() {
         const posicion = posicionVisualDeObjeto('animal', animal);
         dibujarAnimalEnMapa(animal, offsetX + posicion.x - TAMANO_CUADRO / 2, offsetY + posicion.y - TAMANO_CUADRO);
     });
+    dibujarNotificacionesRecogida(offsetX, offsetY);
 
     if (objetoMoviendose?.parcelaId) {
         const parcela = parcelas.find(objeto => objeto.id === objetoMoviendose.parcelaId);
@@ -5874,6 +5908,7 @@ function manejarAccion(e) {
                 if (!puedeAgregarAlInventario('madera', cantidadMadera)) return;
                 if (!gastarEnergia(3)) return;
                 if (!agregarAlInventario('madera', cantidadMadera)) return;
+                mostrarRecogidaVerde(px, py, `+${cantidadMadera}`);
                 escribirTipo(3); tiemposTocon[llave] = Date.now();
                 delete golpesArbol[llave];
                 if (maderaExtra) notificar("¡Has obtenido madera extra!");
@@ -5892,6 +5927,7 @@ function manejarAccion(e) {
                 if (!puedeAgregarAlInventario('metal', cantidad)) return;
                 if (!gastarEnergia(3)) return;
                 if (!agregarAlInventario('metal', cantidad)) return;
+                mostrarRecogidaVerde(px, py, `+${cantidad}`);
                 escribirTipo(61); 
                 tiemposMina[llave] = Date.now(); 
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
@@ -5903,6 +5939,7 @@ function manejarAccion(e) {
                 if (!puedeAgregarAlInventario('hierro', cantidad)) return;
                 if (!gastarEnergia(4)) return;
                 if (!agregarAlInventario('hierro', cantidad)) return;
+                mostrarRecogidaVerde(px, py, `+${cantidad}`);
                 escribirTipo(62); 
                 tiemposMina[llave] = Date.now(); 
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
@@ -5914,6 +5951,7 @@ function manejarAccion(e) {
                 if (!puedeAgregarAlInventario('cobre', cantidad)) return;
                 if (!gastarEnergia(6)) return;
                 if (!agregarAlInventario('cobre', cantidad)) return;
+                mostrarRecogidaVerde(px, py, `+${cantidad}`);
                 escribirTipo(63); 
                 tiemposMina[llave] = Date.now(); 
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
@@ -5925,6 +5963,7 @@ function manejarAccion(e) {
                 if (!puedeAgregarAlInventario('oro', cantidad)) return;
                 if (!gastarEnergia(8)) return;
                 if (!agregarAlInventario('oro', cantidad)) return;
+                mostrarRecogidaVerde(px, py, `+${cantidad}`);
                 escribirTipo(65); 
                 tiemposMina[llave] = Date.now(); 
                 if (mineralExtra) notificar("¡Has obtenido mineral extra!");
@@ -5963,6 +6002,7 @@ function manejarAccion(e) {
                     // Recoger el producto cuesta energía: gallina 1, cerdo 2, vaca 4.
                     if (!gastarEnergia(ENERGIA_RECOGER_ANIMAL[animalEnCasilla.tipo] ?? 1)) return;
                     if (!agregarAlInventario(producto, cantidad)) return;
+                    mostrarRecogidaVerde(px, py, `+${cantidad}`);
                     animalEnCasilla.productoListo = false;
                     animalEnCasilla.tiempoProduccion = Date.now();
                     ganarXPHabilidad('ganaderia', 'recolectar'); registrarMision('recolectar');
