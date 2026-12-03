@@ -2871,6 +2871,8 @@ function datosProductoExtra(id) {
 }
 Object.entries(RECETAS_ESTACION).forEach(([estacion, recetas]) => recetas.forEach(receta => {
     Object.keys(receta.salida ?? {}).forEach(id => {
+        // Los objetos que se colocan en la land (como el cofre) van en Equipo, no en Recursos.
+        if (objetosEquipables.some(objeto => objeto.estado === id)) return;
         if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, sprite: receta.sprite, id: `txt-producto-${id}`, estado: id });
     });
 }));
