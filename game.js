@@ -4600,12 +4600,42 @@ function dibujarAnimalEnMapa(animal, x, y) {
     ctx.fillRect(barraX, yComida, anchoBarra, 3);
     ctx.fillStyle = animal.comida > 0 ? "#2ecc71" : "#e74c3c";
     ctx.fillRect(barraX, yComida, anchoBarra * Math.max(0, animal.comida) / 100, 3);
-    if (animal.productoListo) {
-        ctx.font = "16px Arial";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(definicion.iconoProducto, x + TAMANO_CUADRO / 2, tope - 18);
-    }
+    if (animal.productoListo) dibujarBurbujaProducto(x, tope, definicion.iconoProducto);
+}
+
+// Nubecita de pensamiento en diagonal sobre la cabeza del animal: "+1" y el producto listo.
+// Desaparece sola al recoger, porque productoListo vuelve a false.
+function dibujarBurbujaProducto(x, tope, icono) {
+    const hx = x + TAMANO_CUADRO / 2;
+    const cabeza = tope + 6; // tope ya deja 6 px sobre la cabeza
+    const nubeX = hx + 40;
+    const nubeY = cabeza - 32;
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.strokeStyle = "#555";
+    ctx.lineWidth = 1.5;
+    // Burbujitas que conectan la cabeza con la nube.
+    [[hx + 18, cabeza - 4, 2.5], [hx + 26, cabeza - 13, 4]].forEach(([bx, by, r]) => {
+        ctx.beginPath();
+        ctx.arc(bx, by, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    });
+    // Cuerpo de la nube.
+    ctx.beginPath();
+    ctx.ellipse(nubeX, nubeY, 22, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Contenido: "+1" y el icono del producto a su lado.
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#222";
+    ctx.font = "bold 13px Arial";
+    ctx.textAlign = "right";
+    ctx.fillText("+1", nubeX - 2, nubeY);
+    ctx.font = "14px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText(icono, nubeX + 2, nubeY);
+    ctx.restore();
 }
 
 const AGUA = "#2980b9";
