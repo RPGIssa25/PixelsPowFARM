@@ -2417,18 +2417,19 @@ function cargarProgresoLocal() {
         ));
     }
     if (progreso.trabajosEstaciones && typeof progreso.trabajosEstaciones === 'object') {
+        // Un trabajo sin icono no se descarta (eso borraba recursos al recargar): recibe un icono de respaldo.
         trabajosEstaciones = Object.fromEntries(Object.entries(progreso.trabajosEstaciones).filter(([, trabajo]) =>
-            trabajo && typeof trabajo.nombre === 'string' && typeof trabajo.icono === 'string' &&
+            trabajo && typeof trabajo.nombre === 'string' &&
             typeof trabajo.estacion === 'string' && Number.isFinite(trabajo.fin) &&
             trabajo.salida && typeof trabajo.salida === 'object'
-        ));
+        ).map(([llave, trabajo]) => [llave, { ...trabajo, icono: typeof trabajo.icono === 'string' ? trabajo.icono : '📦' }]));
     }
 
     if (progreso.productosListosEstaciones && typeof progreso.productosListosEstaciones === 'object') {
         productosListosEstaciones = Object.fromEntries(Object.entries(progreso.productosListosEstaciones).filter(([, p]) =>
-            p && typeof p.nombre === 'string' && typeof p.icono === 'string' && typeof p.estacion === 'string' &&
+            p && typeof p.nombre === 'string' && typeof p.estacion === 'string' &&
             typeof p.tipo === 'string' && p.salida && typeof p.salida === 'object'
-        ));
+        ).map(([llave, p]) => [llave, { ...p, icono: typeof p.icono === 'string' ? p.icono : '📦' }]));
     }
 
     if (progreso.combustibleEstaciones && typeof progreso.combustibleEstaciones === 'object') {
