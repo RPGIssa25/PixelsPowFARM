@@ -2856,11 +2856,20 @@ const RECETAS_ESTACION = {
 
 // Productos de estaciones, recetas de cocina y puentes que no están en la lista de recursos de la mochila.
 // Sin estar registrados no se pueden recoger (salía "Inventario Lleno") y no cuentan para la capacidad.
-[
+const PRODUCTOS_EXTRA_INVENTARIO = [
     ...Object.keys(NOMBRES_EXTRA),
     ...Object.values(RECETAS_ESTACION).flat().flatMap(receta => Object.keys(receta.salida ?? {})),
     ...RECETAS_COCINA.map(receta => receta.id)
-].forEach(id => IDS_INVENTARIO.add(id));
+];
+PRODUCTOS_EXTRA_INVENTARIO.forEach(id => IDS_INVENTARIO.add(id));
+
+// Nombre e icono de un producto extra, para mostrarlo en el cofre.
+function datosProductoExtra(id) {
+    const receta = Object.values(RECETAS_ESTACION).flat().find(item => item.salida && id in item.salida)
+        ?? RECETAS_COCINA.find(item => item.id === id);
+    const icono = receta?.icono ?? (id.startsWith('puenteExpansion') ? '🌉' : '📦');
+    return { nombre: receta?.nombre ?? NOMBRES_EXTRA[id] ?? id, icono };
+}
 Object.entries(RECETAS_ESTACION).forEach(([estacion, recetas]) => recetas.forEach(receta => {
     Object.keys(receta.salida ?? {}).forEach(id => {
         if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, sprite: receta.sprite, id: `txt-producto-${id}`, estado: id });
@@ -4377,6 +4386,12 @@ function recursosInventarioCofre() {
             estado: objeto.estado
         });
         estadosIncluidos.add(objeto.estado);
+    });
+    // Productos de carpintería, cocina, conservas y puentes: el cofre los acepta igual que el inventario.
+    PRODUCTOS_EXTRA_INVENTARIO.forEach(id => {
+        if (estadosIncluidos.has(id)) return;
+        recursos.push({ ...datosProductoExtra(id), estado: id });
+        estadosIncluidos.add(id);
     });
     return recursos;
 }
