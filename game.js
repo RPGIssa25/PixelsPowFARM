@@ -291,9 +291,8 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         }
         particulas.length = cantidadVivas;
 
-        if (encendida && particulas.length < 10 &&
-            (!particulas.length || ahora - particulas[particulas.length - 1].nace > 450)) {
-            // La fase se fija al nacer: así el vaivén no cambia de forma errática entre cuadros.
+        if (encendida && particulas.length < 20 &&
+            (!particulas.length || ahora - particulas[particulas.length - 1].nace > 220)) {
             particulas.push({ nace: ahora, fase: Math.random() * Math.PI * 2 });
         }
 
@@ -331,7 +330,7 @@ function dibujarEfectosIndustria(industria, x, y, sprite) {
         y: dy + puntos.humo.y * alto,
         particulas,
         // La lechería usa gris medio: el gris claro se pierde sobre la nieve.
-        colores: efecto.tipo === 'lecheria' ? ['150, 150, 150', '105, 105, 105'] : ['235, 235, 235', '190, 190, 190'],
+        colores: efecto.tipo === 'lecheria' ? [[150, 150, 150], [105, 105, 105]] : [[235, 235, 235], [190, 190, 190]],
         transformacion: ctx.getTransform()
     });
 }
@@ -341,19 +340,19 @@ function dibujarHumoPendiente() {
     HUMO_PENDIENTE.forEach(humo => {
         ctx.save();
         ctx.setTransform(humo.transformacion);
-        // Con el zoom lejos, las tres bocanadas se vuelven puntos que titilan: se dibuja una sola.
-        const lejos = camara.zoom < 0.8;
         humo.particulas.forEach(p => {
             const vida = (ahora - p.nace) / 3200;
-            const cx = humo.x + Math.sin(vida * 6 + (p.fase ?? 0)) * 2;
-            const cy = humo.y - vida * 36;
-            const radio = 4 + vida * 6;
-            // Entrada y salida suavizadas (curva en S) para que la nube no aparezca ni desaparezca de golpe.
-            const e = Math.min(1, vida / 0.25);
-            const entrada = e * e * (3 - 2 * e);
-            ctx.globalAlpha = 0.5 * entrada * (1 - vida) * (1 - vida * 0.3);
+            const cx = humo.x + Math.sin(vida * 6 + (p.fase ?? 0)) * 4;
+            const cy = humo.y - vida * 46;
+            const radio = 6 + vida * 10;
+            // Entrada gradual: la nube nace transparente para no aparecer de golpe (ese salto se veía como parpadeo).
+            const entrada = Math.min(1, vida / 0.2);
+            ctx.globalAlpha = 0.95 * entrada * (1 - vida) * (1 - vida * 0.3);
             // Tres bocanadas suaves, dibujadas sin crear un arreglo temporal por partícula.
-            const color = vida < 0.5 ? humo.colores[0] : humo.colores[1];
+            // Mezcla continua de claro a oscuro: un salto de color a mitad de vida se veía como parpadeo.
+            const claro = humo.colores[0], oscuro = humo.colores[1];
+            const mezcla = Math.min(1, Math.max(0, vida));
+            const color = [0, 1, 2].map(i => Math.round(claro[i] + (oscuro[i] - claro[i]) * mezcla)).join(', ');
             const dibujarBocanada = (x, y, r) => {
                 const degradado = ctx.createRadialGradient(x, y, 0, x, y, r);
                 degradado.addColorStop(0, `rgba(${color}, 1)`);
@@ -364,13 +363,9 @@ function dibujarHumoPendiente() {
                 ctx.arc(x, y, r, 0, Math.PI * 2);
                 ctx.fill();
             };
-            if (lejos) {
-                dibujarBocanada(cx, cy, radio * 1.1);
-            } else {
-                dibujarBocanada(cx, cy, radio);
-                dibujarBocanada(cx - radio * 0.6, cy + radio * 0.25, radio * 0.8);
-                dibujarBocanada(cx + radio * 0.6, cy + radio * 0.2, radio * 0.85);
-            }
+            dibujarBocanada(cx, cy, radio);
+            dibujarBocanada(cx - radio * 0.6, cy + radio * 0.25, radio * 0.8);
+            dibujarBocanada(cx + radio * 0.6, cy + radio * 0.2, radio * 0.85);
         });
         ctx.restore();
     });
