@@ -3059,6 +3059,16 @@ function encenderParrilla() {
     renderizarEstacion();
 }
 
+// Energía que consume una industria al empezar una receta, según su duración base.
+// Mínimo 5. Pozo no pasa por aquí (no consume energía).
+function costoEnergiaIndustria(duracionMs) {
+    const minutos = duracionMs / MINUTO;
+    if (minutos <= 5) return 5;
+    if (minutos <= 10) return 6;
+    if (minutos <= 20) return 9;
+    return 12;
+}
+
 function fabricar() {
     if (!fabricacionSeleccionada) return;
     const { tipo, llave, receta: idReceta } = fabricacionSeleccionada;
@@ -3090,6 +3100,8 @@ function fabricar() {
         notificar('La parrilla está apagada. Primero enciéndela con el botón Encender (1 Carbón).');
         return;
     }
+
+    if (!gastarEnergia(costoEnergiaIndustria(receta.duracion))) return;
 
     Object.entries(receta.ingredientes).forEach(([id, cantidad]) => { estado[id] -= cantidad; });
     const duracionReal = Math.round(receta.duracion * Math.max(0.3, 1 + sumaEfectoNFT('cocina')));
@@ -5900,7 +5912,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('cobre', cantidad)) return;
-                if (!gastarEnergia(4)) return;
+                if (!gastarEnergia(6)) return;
                 if (!agregarAlInventario('cobre', cantidad)) return;
                 escribirTipo(63); 
                 tiemposMina[llave] = Date.now(); 
@@ -5911,7 +5923,7 @@ function manejarAccion(e) {
                 const mineralExtra = calcularExtra(habilidadesJugador.mineria.nivel);
                 const cantidad = Math.round(3 * (mineralExtra ? 2 : 1) * (1 + sumaEfectoNFT('mineria')));
                 if (!puedeAgregarAlInventario('oro', cantidad)) return;
-                if (!gastarEnergia(5)) return;
+                if (!gastarEnergia(8)) return;
                 if (!agregarAlInventario('oro', cantidad)) return;
                 escribirTipo(65); 
                 tiemposMina[llave] = Date.now(); 
