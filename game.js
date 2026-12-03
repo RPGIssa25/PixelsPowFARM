@@ -2853,6 +2853,14 @@ const RECETAS_ESTACION = {
         { id: 'encurtidoCebolla', nombre: 'Encurtido de cebolla', icono: '🧅', ingredientes: {"cebolla":3,"oregano":1}, salida: { encurtidoCebolla: 1 }, duracion: 10 * MINUTO, nivelRequerido: 8 }
     ],
 };
+
+// Productos de estaciones, recetas de cocina y puentes que no están en la lista de recursos de la mochila.
+// Sin estar registrados no se pueden recoger (salía "Inventario Lleno") y no cuentan para la capacidad.
+[
+    ...Object.keys(NOMBRES_EXTRA),
+    ...Object.values(RECETAS_ESTACION).flat().flatMap(receta => Object.keys(receta.salida ?? {})),
+    ...RECETAS_COCINA.map(receta => receta.id)
+].forEach(id => IDS_INVENTARIO.add(id));
 Object.entries(RECETAS_ESTACION).forEach(([estacion, recetas]) => recetas.forEach(receta => {
     Object.keys(receta.salida ?? {}).forEach(id => {
         if (!recursosMochila.some(recurso => recurso.estado === id)) recursosMochila.push({ nombre: receta.nombre, icono: receta.icono, sprite: receta.sprite, id: `txt-producto-${id}`, estado: id });
