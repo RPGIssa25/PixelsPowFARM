@@ -107,7 +107,7 @@ export const ASSETS_PNG = [
     'assets/industrias/mesa_carpinteria_nueva_retorno.png',
     'assets/industrias/lecheria_vertical_chibi.png',
     'assets/industrias/licuadora_nueva.png',
-    'assets/industrias/pozo_chibi.png',
+    'assets/industrias/pozo_chibi_v2.png',
     'assets/industrias/maquina_aceite_chibi.png',
     'assets/land_invierno.png',
     'assets/land_otoño.png',
