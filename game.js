@@ -55,7 +55,9 @@ const SPRITES_POR_TIPO = {
     81: { src: 'assets/colmena_llena.png', fallback: '🪹', altura: 0.95, huella: { anchoImagen: 307, altoImagen: 432, izq: 21, arr: 119, der: 288, aba: 373 } },
     90: { src: 'assets/granjero.png', fallback: '🧑‍🌾', altura: 0.8, huella: { anchoImagen: 512, altoImagen: 384, izq: 156, arr: 15, der: 479, aba: 365 } },
     91: { src: 'assets/industrias/pozo_chibi_v2.png', fallback: '🪣', altura: 2, huella: null },
-    106: { src: 'assets/industrias/cofre_madera_chibi.png', fallback: '📦', altura: 1, huella: null }
+    106: { src: 'assets/industrias/cofre_madera_chibi.png', fallback: '📦', altura: 1, huella: null },
+    // Sin PNG todavía: si la imagen no carga se dibuja el emoji de fallback.
+    107: { src: 'assets/espantapajaro.png', fallback: '🌾', altura: 1, huella: null }
 };
 const SPRITE_PARCELA = {
     src: 'assets/cultivos/parcela_seca_2.png',
@@ -713,6 +715,7 @@ let estado = {
     comidaVaca: 0,
     comederoGallina: 0, comederoVaca: 0, comederoCerdo: 0,
     cofreMadera: 0,
+    espantapajaro: 0,
     harina: 0,
     azucar: 0,
     masa: 0,
@@ -849,6 +852,8 @@ const objetosEquipables = [
 ];
 // Comederos: se equipan en la hotbar como cualquier objeto de mochila y se colocan con el mismo flujo de las industrias.
 Object.values(COMEDEROS).forEach(c => objetosEquipables.push({ id: c.herramienta, nombre: c.nombre, icono: c.icono, tipo: 'inventario', estado: c.herramienta }));
+// Espantapájaros: se compra en la tienda y solo se coloca dentro de la land de la expansión 3 (ver colocarIndustria).
+objetosEquipables.push({ id: 'espantapajaro', nombre: 'Espantapájaros', icono: '🌾', tipo: 'inventario', estado: 'espantapajaro' });
 NFTS.forEach(nft => objetosEquipables.push({ id: `nft_${nft.id}`, nombre: nft.nombre, icono: nft.icono, tipo: 'inventario', estado: `nft_${nft.id}`, nftId: nft.id, sprite: RUTA_NFT(nft) }));
 // Receta de la mesa de carpintería para cada comedero (usa madera).
 function recetasComederos() {
@@ -985,13 +990,13 @@ let cultivoEnParcela = {};
 let industrias = [];
 // Todas las entidades del mundo se guardan en coordenadas; no hay entidades ocupando celdas.
 let libres = [];
-const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105, 106, ...NFTS.map(nft => TIPO_NFT[nft.id])];
+const TIPOS_LIBRES = [2, 3, 60, 61, 62, 63, 64, 65, 66, 68, 70, 71, 72, 73, 74, 75, 76, 78, 79, 80, 81, 82, 87, 89, 91, 54, 90, 77, 100, 101, 102, 103, 104, 105, 106, 107,...NFTS.map(nft => TIPO_NFT[nft.id])];
 const TIPOS_INDUSTRIA = [50, 51, 52, 53, 55, 56, 57, 58];
 const TIPOS_ARBOL = [2, 3, 70, 71, 72, 73, 74, 75, 76, 78, 79, 82, 87, 89];
 const TIPOS_MINA = [60, 61, 62, 63, 64, 65, 66, 68];
 const NOMBRE_ESTACION_POR_TIPO = { 50: 'horno', 51: 'parrilla', 52: 'mesa', 53: 'fundicion', 55: 'lecheria', 56: 'prensa', 57: 'licuadora', 58: 'conserva' };
-const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105, cofreMadera: 106 };
-const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo', cofreMadera: 'cofreMadera' };
+const HERRAMIENTA_A_TIPO = { horno: 50, parrilla: 51, mesa: 52, fundicion: 53, lecheria: 55, prensa: 56, licuadora: 57, conserva: 58, pozo: 91, comederoGallina: 101, comederoVaca: 103, comederoCerdo: 105, cofreMadera: 106, espantapajaro: 107 };
+const CONTEO_ESTACION = { pozo: 'pozos', horno: 'hornos', parrilla: 'parrillas', mesa: 'mesas', fundicion: 'fundiciones', lecheria: 'lecherias', prensa: 'prensas', licuadora: 'licuadoras', conserva: 'conservas', comederoGallina: 'comederoGallina', comederoVaca: 'comederoVaca', comederoCerdo: 'comederoCerdo', cofreMadera: 'cofreMadera', espantapajaro: 'espantapajaro' };
 NFTS.forEach(nft => {
     HERRAMIENTA_A_TIPO[`nft_${nft.id}`] = TIPO_NFT[nft.id];
     CONTEO_ESTACION[`nft_${nft.id}`] = `nft_${nft.id}`;
@@ -3808,6 +3813,18 @@ function abrirTienda() {
         item.append(detalle, boton);
         panelIndustrias.appendChild(item);
     });
+    const itemEspantapajaros = document.createElement('div');
+    itemEspantapajaros.className = 'shop-item';
+    const detalleEspantapajaros = document.createElement('span');
+    detalleEspantapajaros.textContent = `Espantapájaros (${PRECIO_ESPANTAPAJAROS_PRUEBA} monedas) · Tienes ${estado.espantapajaro}`;
+    const bloqueadoEspantapajaros = expansionActual < 3;
+    const botonEspantapajaros = document.createElement('button');
+    botonEspantapajaros.className = 'btn-comprar';
+    botonEspantapajaros.textContent = bloqueadoEspantapajaros ? 'Requiere expansión 3' : 'Comprar';
+    botonEspantapajaros.disabled = bloqueadoEspantapajaros;
+    botonEspantapajaros.addEventListener('click', comprarEspantapajaros);
+    itemEspantapajaros.append(detalleEspantapajaros, botonEspantapajaros);
+    panelIndustrias.appendChild(itemEspantapajaros);
 
     const panelAnimales = crearPanelTienda('animales');
     Object.entries(ANIMALES).forEach(([tipo, animal]) => {
@@ -3901,6 +3918,20 @@ function comprarEstacion(id) {
     estado.dinero -= PRECIO_ESTACION_PRUEBA;
     agregarAlInventario(objeto.estado);
     notificar(`¡Compraste ${objeto.nombre}! Ya la puedes colocar.`);
+    actualizarUI();
+    abrirTienda();
+}
+
+// Precio de prueba del espantapájaros. Solo se vende desde la expansión 3.
+const PRECIO_ESPANTAPAJAROS_PRUEBA = 10;
+
+function comprarEspantapajaros() {
+    if (expansionActual < 3) { notificar('Necesitas completar la expansión 3 para comprar el espantapájaros.'); return; }
+    if (!puedeAgregarAlInventario('espantapajaro')) return;
+    if (estado.dinero < PRECIO_ESPANTAPAJAROS_PRUEBA) { notificar(`Necesitas ${PRECIO_ESPANTAPAJAROS_PRUEBA} monedas para comprar el espantapájaros.`); return; }
+    estado.dinero -= PRECIO_ESPANTAPAJAROS_PRUEBA;
+    agregarAlInventario('espantapajaro');
+    notificar('¡Compraste un espantapájaros! Colócalo en la land de la expansión 3.');
     actualizarUI();
     abrirTienda();
 }
@@ -5184,6 +5215,12 @@ function colocarIndustria(herramienta, px, py) {
     if (expansionRequerida && expansionActual < expansionRequerida) {
         notificar(`${herramienta} se desbloquea al completar la expansión ${expansionRequerida}.`);
         return;
+    }
+    // El espantapájaros solo puede colocarse dentro de la land de la expansión 3 (índice 2 en zonasExpansion).
+    if (tipo === 107) {
+        const land = zonasExpansion[2];
+        const dentroDeLand = px >= land.x && px < land.x + land.ancho && py >= land.y && py < land.y + land.alto;
+        if (!dentroDeLand) { notificar('El espantapájaros solo se puede colocar en la land de la expansión 3.'); return; }
     }
     if (cantidadDisponible(conteo) < 1) { notificar(`No tienes ${herramienta} para colocar.`); return; }
     const candidato = { id: tipo === 106 ? nuevoIdCofre() : `i${Date.now()}-${Math.floor(Math.random() * 1000)}`, tipo, x: px, y: py + 32, ...dimensionesColision(tipo), ...(herramienta.startsWith('nft_') ? { nftId: herramienta.slice(4) } : {}) };
