@@ -4613,9 +4613,10 @@ function dibujarBurbujaProducto(x, tope, icono) {
     const cabeza = tope + 6; // tope ya deja 6 px sobre la cabeza
     const ancho = 46;
     const alto = ancho * imagen.naturalHeight / imagen.naturalWidth;
-    // En el PNG, la colita cae al 49 % del ancho y al 87 % del alto: esa punta queda cerca de la cabeza.
-    const dx = (hx - 28) - 0.49 * ancho;
-    const dy = (cabeza - 1) - 0.87 * alto;
+    // En el PNG, la colita cae al 49 % del ancho y al 87 % del alto: la punta entra un poco en la cabeza.
+    // Es temporal, así que puede tapar la barra de comida.
+    const dx = (hx - 2) - 0.49 * ancho;
+    const dy = (cabeza + 2) - 0.87 * alto;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
@@ -4625,10 +4626,10 @@ function dibujarBurbujaProducto(x, tope, icono) {
     const cy = dy + alto * 0.45;
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#333";
-    ctx.font = "bold 10px Arial";
+    ctx.font = "bold 8px Arial";
     ctx.textAlign = "right";
     ctx.fillText("+1", cx - 1, cy);
-    ctx.font = "11px Arial";
+    ctx.font = "9px Arial";
     ctx.textAlign = "left";
     ctx.fillText(icono, cx + 1, cy);
     ctx.restore();
