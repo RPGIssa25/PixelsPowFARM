@@ -4603,44 +4603,32 @@ function dibujarAnimalEnMapa(animal, x, y) {
     if (animal.productoListo) dibujarBurbujaProducto(x, tope, definicion.iconoProducto);
 }
 
-// Globo de diálogo blanco sobre la cabeza del animal: nube de lóbulos sin borde y colita hacia la cabeza.
+// Globo de pensamiento (assets/pensar.png) a la izquierda del animal, con la colita hacia su cabeza.
 // Muestra "+1" y el producto listo. Desaparece sola al recoger, porque productoListo vuelve a false.
+const SPRITE_PENSAR = 'assets/pensar.png';
 function dibujarBurbujaProducto(x, tope, icono) {
+    const imagen = obtenerImagenSprite(SPRITE_PENSAR);
+    if (!imagen || !imagen.complete || !imagen.naturalWidth) return;
     const hx = x + TAMANO_CUADRO / 2;
     const cabeza = tope + 6; // tope ya deja 6 px sobre la cabeza
-    const cx = hx + 18;      // centro de la nube
-    const cy = cabeza - 20;
-    const punta = { x: hx + 4, y: cabeza - 2 }; // la colita toca la cabeza
+    const ancho = 46;
+    const alto = ancho * imagen.naturalHeight / imagen.naturalWidth;
+    // En el PNG, la colita cae al 49 % del ancho y al 87 % del alto: esa punta queda cerca de la cabeza.
+    const dx = (hx - 28) - 0.49 * ancho;
+    const dy = (cabeza - 1) - 0.87 * alto;
     ctx.save();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
-    ctx.shadowColor = "rgba(0, 0, 0, 0.22)";
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetY = 1.5;
-    ctx.beginPath();
-    // Colita: triángulo desde la base izquierda de la nube hasta la cabeza.
-    ctx.moveTo(cx - 9, cy + 6);
-    ctx.lineTo(cx - 3, cy + 7);
-    ctx.lineTo(punta.x, punta.y);
-    ctx.closePath();
-    ctx.fill();
-    // Cuerpo con lóbulos.
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, 14, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx - 7, cy - 4, 6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx + 6, cy - 5, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-    // Contenido: "+1" y el icono del producto.
-    ctx.shadowColor = "transparent";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(imagen, Math.round(dx), Math.round(dy), Math.round(ancho), Math.round(alto));
+    // "+1" y el icono centrados en el cuerpo blanco del globo.
+    const cx = dx + ancho / 2;
+    const cy = dy + alto * 0.45;
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#333";
-    ctx.font = "bold 11px Arial";
+    ctx.font = "bold 10px Arial";
     ctx.textAlign = "right";
     ctx.fillText("+1", cx - 1, cy);
-    ctx.font = "12px Arial";
+    ctx.font = "11px Arial";
     ctx.textAlign = "left";
     ctx.fillText(icono, cx + 1, cy);
     ctx.restore();
