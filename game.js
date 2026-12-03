@@ -3429,7 +3429,7 @@ function actualizarMarcaMisiones() {
     if (visible && !marca) {
         marca = document.createElement('span');
         marca.className = 'marca-mision';
-        marca.textContent = '?';
+        marca.textContent = '!';
         boton.appendChild(marca);
     } else if (!visible && marca) {
         marca.remove();
